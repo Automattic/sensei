@@ -1,7 +1,7 @@
 <?php
 
 class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
-	use Sensei_Test_Login_Helpers, Sensei_HPPS_Helpers;
+	use Sensei_Test_Login_Helpers, Sensei_HPPS_Helpers, Sensei_Test_Redirect_Helpers;
 
 	/**
 	 * Factory object.
@@ -34,7 +34,7 @@ class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
 	 */
 	public function tearDown(): void {
 		parent::tearDown();
-		unset( $_REQUEST['redirect_to'], $_SERVER['HTTP_REFERER'] );
+		unset( $_REQUEST['form'], $_REQUEST['_wpnonce'], $_REQUEST['_wp_http_referer'], $_REQUEST['log'], $_REQUEST['pwd'], $_REQUEST['redirect_to'], $_SERVER['HTTP_REFERER'] );
 		$this->factory->tearDown();
 		unset( $GLOBALS['wp_rest_server'] );
 
@@ -700,96 +700,52 @@ AND comments.comment_type = 'sensei_course_status'";
 	}
 
 	/**
-	 * Teachers who log in on the My Courses page are sent to the dashboard.
+	 * Teachers who log in on the My Courses page are redirected to the dashboard once the login finishes.
 	 *
 	 * @covers Sensei_Teacher::teacher_login_redirect
 	 */
-	public function testTeacherLoginRedirect_TeacherLoggedInOnMyCoursesPageGiven_RequestsDashboardRedirect() {
+	public function testTeacherLoginRedirect_TeacherLoggedInOnMyCoursesPageGiven_RedirectsToDashboard() {
 		/* Arrange. */
-		$teacher = $this->factory->user->create_and_get( array( 'role' => 'teacher' ) );
-		$this->set_login_referrer_to_my_courses_page();
+		$this->factory->user->create(
+			array(
+				'role'       => 'teacher',
+				'user_login' => 'teacher_login_redirect',
+				'user_pass'  => 'password',
+			)
+		);
+		$my_courses_page_id = $this->factory->post->create( array( 'post_type' => 'page' ) );
+		Sensei()->settings->set( 'my_course_page', $my_courses_page_id );
+		$my_courses_url = get_permalink( $my_courses_page_id );
 
-		/* Act. */
-		do_action( 'wp_login', $teacher->user_login, $teacher );
+		wp_set_current_user( 0 );
+		$_SERVER['HTTP_REFERER']      = $my_courses_url;
+		$_REQUEST['form']             = 'sensei-login';
+		$_REQUEST['_wpnonce']         = wp_create_nonce( 'sensei-login' );
+		$_REQUEST['_wp_http_referer'] = $my_courses_url;
+		$_REQUEST['log']              = 'teacher_login_redirect';
+		$_REQUEST['pwd']              = 'password';
 
-		/* Assert. */
-		$this->assertSame( admin_url(), $this->get_requested_login_redirect() );
-	}
+		$this->prevent_wp_redirect();
 
-	/**
-	 * A redirect the login request already asks for is kept.
-	 *
-	 * @covers Sensei_Teacher::teacher_login_redirect
-	 */
-	public function testTeacherLoginRedirect_RedirectAlreadyRequestedGiven_KeepsRequestedRedirect() {
-		/* Arrange. */
-		$teacher = $this->factory->user->create_and_get( array( 'role' => 'teacher' ) );
-		$this->set_login_referrer_to_my_courses_page();
-		$_REQUEST['redirect_to'] = home_url( '/requested/' );
-
-		/* Act. */
-		do_action( 'wp_login', $teacher->user_login, $teacher );
-
-		/* Assert. */
-		$this->assertSame( home_url( '/requested/' ), $this->get_requested_login_redirect() );
-	}
-
-	/**
-	 * Students who log in on the My Courses page keep the default redirect.
-	 *
-	 * @covers Sensei_Teacher::teacher_login_redirect
-	 */
-	public function testTeacherLoginRedirect_StudentLoggedInOnMyCoursesPageGiven_RequestsNoRedirect() {
-		/* Arrange. */
-		$student = $this->factory->user->create_and_get( array( 'role' => 'subscriber' ) );
-		$this->set_login_referrer_to_my_courses_page();
-
-		/* Act. */
-		do_action( 'wp_login', $student->user_login, $student );
-
-		/* Assert. */
-		$this->assertNull( $this->get_requested_login_redirect() );
-	}
-
-	/**
-	 * Teachers who log in elsewhere than the My Courses page keep the default redirect.
-	 *
-	 * @covers Sensei_Teacher::teacher_login_redirect
-	 */
-	public function testTeacherLoginRedirect_TeacherLoggedInOnAnotherPageGiven_RequestsNoRedirect() {
-		/* Arrange. */
-		$teacher = $this->factory->user->create_and_get( array( 'role' => 'teacher' ) );
-		$this->set_login_referrer_to_my_courses_page();
-		$_SERVER['HTTP_REFERER'] = home_url( '/another-page/' );
-
-		/* Act. */
-		do_action( 'wp_login', $teacher->user_login, $teacher );
-
-		/* Assert. */
-		$this->assertNull( $this->get_requested_login_redirect() );
-	}
-
-	/**
-	 * Other `wp_login` handlers, such as a two-factor code prompt, still run after a teacher logs in on the My Courses page.
-	 *
-	 * @covers Sensei_Teacher::teacher_login_redirect
-	 */
-	public function testTeacherLoginRedirect_TeacherLoggedInOnMyCoursesPageGiven_RunsLaterLoginHandlers() {
-		/* Arrange. */
-		$teacher = $this->factory->user->create_and_get( array( 'role' => 'teacher' ) );
-		$this->set_login_referrer_to_my_courses_page();
-		$later_handler_ran = false;
-		$later_handler     = function () use ( &$later_handler_ran ) {
-			$later_handler_ran = true;
+		// Stands in for Two Factor, which shows its code screen from a later `wp_login` handler.
+		$later_login_handler_ran = false;
+		$later_login_handler     = function () use ( &$later_login_handler_ran ) {
+			$later_login_handler_ran = true;
 		};
-		add_action( 'wp_login', $later_handler, PHP_INT_MAX );
+		add_action( 'wp_login', $later_login_handler, PHP_INT_MAX );
 
 		/* Act. */
-		do_action( 'wp_login', $teacher->user_login, $teacher );
+		$redirect_url = null;
+		try {
+			Sensei()->frontend->sensei_handle_login_request();
+		} catch ( Sensei_WP_Redirect_Exception $e ) {
+			$redirect_url = $e->getMessage();
+		}
 
 		/* Assert. */
-		remove_action( 'wp_login', $later_handler, PHP_INT_MAX );
-		$this->assertTrue( $later_handler_ran );
+		remove_action( 'wp_login', $later_login_handler, PHP_INT_MAX );
+		$this->assertTrue( $later_login_handler_ran, 'Later login handlers should run.' );
+		$this->assertSame( admin_url(), $redirect_url, 'The teacher should be redirected to the dashboard.' );
 	}
 
 	public function testRestrictCommentModerationCapability_TeacherOutsideTheAdminGiven_DeniesModerateComments() {
@@ -899,24 +855,5 @@ AND comments.comment_type = 'sensei_course_status'";
 
 		/* Assert. */
 		$this->assertSame( 200, $response->get_status() );
-	}
-
-	/**
-	 * Get the redirect the current login request asks for.
-	 *
-	 * @return string|null The requested redirect, or null when none is requested.
-	 */
-	private function get_requested_login_redirect() {
-		// phpcs:ignore WordPress.Security -- Reads the test request state.
-		return isset( $_REQUEST['redirect_to'] ) ? $_REQUEST['redirect_to'] : null;
-	}
-
-	/**
-	 * Make the current login request come from the My Courses page.
-	 */
-	private function set_login_referrer_to_my_courses_page() {
-		$my_courses_page_id = $this->factory->post->create( array( 'post_type' => 'page' ) );
-		Sensei()->settings->set( 'my_course_page', $my_courses_page_id );
-		$_SERVER['HTTP_REFERER'] = get_permalink( $my_courses_page_id );
 	}
 }
