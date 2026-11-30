@@ -145,7 +145,10 @@
 		"@wordpress/style-engine": "2.33.1",
 		"@wordpress/sync": "1.33.1",
 		"@wordpress/upload-media": "0.18.5",
-		"@wordpress/widgets": "4.33.9"
+		"@wordpress/widgets": "4.33.9",
+		"@wp-playground/storage": {
+			"isomorphic-git": "^1.44.19"
+		}
 	},
 	"scripts": {
 		"archive": "composer archive --file=$npm_package_name --format=zip",
