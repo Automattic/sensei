@@ -268,9 +268,21 @@ class Student_Progress_Migration extends Migration_Abstract {
 	 * @return array The rows to insert.
 	 */
 	private function prepare_comment_rows( $progress_comment, $meta ): array {
-		$type = 'sensei_course_status' === $progress_comment->comment_type ? 'course' : 'lesson';
+		$type   = 'sensei_course_status' === $progress_comment->comment_type ? 'course' : 'lesson';
+		$status = Comment_Progress::resolve_status( $type, $progress_comment->comment_approved, $meta['status'] ?? null );
+		if ( null === $status ) {
+			$this->add_error(
+				sprintf(
+					/* translators: %1$d: progress comment ID, %2$d: post ID. */
+					__( 'Skipped progress for trashed comment ID %1$d because its original status could not be determined. Review the saved pre-trash status for post ID %2$d.', 'sensei-lms' ),
+					$progress_comment->comment_ID,
+					$progress_comment->comment_post_ID
+				)
+			);
+			return array();
+		}
 
-		$progress_comment->comment_approved = Comment_Progress::resolve_status( $type, $progress_comment->comment_approved, $meta['status'] ?? null ) ?? 'in-progress';
+		$progress_comment->comment_approved = $status;
 
 		switch ( $progress_comment->comment_type ) {
 			case 'sensei_course_status':

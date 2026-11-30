@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Skip and report progress with unknown pre-trash status during HPPS migration.

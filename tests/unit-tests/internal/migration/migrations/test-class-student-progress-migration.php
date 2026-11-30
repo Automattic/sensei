@@ -265,6 +265,119 @@ class Student_Progress_Migration_Test extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * A batch can migrate later comments even when some progress cannot be recovered.
+	 *
+	 * @dataProvider unknown_trash_status_cases
+	 * @covers \Sensei\Internal\Migration\Migrations\Student_Progress_Migration::run
+	 */
+	public function testRun_OriginalTrashStatusWasUnknown_SkipsProgressAndContinues( string $type, $saved_status ): void {
+		$course     = $this->factory->get_course_with_lessons( array( 'question_count' => 1 ) );
+		$post_id    = 'course' === $type ? $course['course_id'] : $course['lesson_ids'][0];
+		$student_id = $this->factory->user->create();
+		$trash_key  = '_wp_trash_meta_comments_status';
+		$comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post_id,
+				'user_id'          => $student_id,
+				'comment_type'     => "sensei_{$type}_status",
+				'comment_approved' => 'complete',
+			)
+		);
+		wp_trash_post( $post_id );
+		delete_post_meta( $post_id, $trash_key );
+		if ( null !== $saved_status ) {
+			update_post_meta( $post_id, $trash_key, array( $comment_id => $saved_status ) );
+		}
+		$original_statuses = get_post_meta( $post_id, $trash_key, false );
+		$later_course_id   = $this->factory->course->create();
+		$later_comment_id  = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $later_course_id,
+				'user_id'          => $student_id,
+				'comment_type'     => 'sensei_course_status',
+				'comment_approved' => 'complete',
+			)
+		);
+
+		$processed = $this->migration->run( false );
+
+		self::assertSame( 2, $processed, 'Count the unresolved comment and continue through the later comment.' );
+		self::assertSame( $later_comment_id, (int) get_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME ), 'Advance the checkpoint through the later comment.' );
+		self::assertSame(
+			array(
+				array(
+					'user_id' => $student_id,
+					'post_id' => $later_course_id,
+					'status'  => 'complete',
+					'type'    => 'course',
+				),
+			),
+			$this->get_table_based_progress(),
+			'Only the later supported progress should be copied.'
+		);
+		self::assertSame(
+			array( "Skipped progress for trashed comment ID {$comment_id} because its original status could not be determined. Review the saved pre-trash status for post ID {$post_id}." ),
+			$this->migration->get_errors(),
+			'Report the comment and where to investigate its missing history.'
+		);
+		self::assertSame( 'post-trashed', get_comment( $comment_id )->comment_approved, 'Leave the trashed progress comment intact.' );
+		self::assertSame( $original_statuses, get_post_meta( $post_id, $trash_key, false ), 'Leave the historical status metadata intact.' );
+	}
+
+	/**
+	 * Cases where the pre-trash status cannot establish progress.
+	 *
+	 * @return array
+	 */
+	public static function unknown_trash_status_cases(): array {
+		return array(
+			'missing course status'     => array( 'course', null ),
+			'malformed lesson status'   => array( 'lesson', array( 'complete' ) ),
+			'unsupported lesson status' => array( 'lesson', 'trash' ),
+		);
+	}
+
+	/**
+	 * Retrying a batch leaves existing progress intact and advances past a skipped comment.
+	 *
+	 * @covers \Sensei\Internal\Migration\Migrations\Student_Progress_Migration::run
+	 */
+	public function testRun_UnknownTrashStatusWasRetried_PreservesExistingProgress(): void {
+		global $wpdb;
+		$course       = $this->factory->get_course_with_lessons( array( 'question_count' => 1 ) );
+		$lesson_id    = $course['lesson_ids'][0];
+		$quiz_id      = $course['quiz_ids'][0];
+		$student_id   = $this->factory->user->create();
+		$comment_id   = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $lesson_id,
+				'user_id'          => $student_id,
+				'comment_type'     => 'sensei_lesson_status',
+				'comment_approved' => 'post-trashed',
+			)
+		);
+		$repository   = new Tables_Based_Lesson_Progress_Repository( $wpdb );
+		$completed_at = new \DateTimeImmutable( '2024-05-01 15:45:00', new \DateTimeZone( 'UTC' ) );
+		$existing     = $repository->create( $lesson_id, $student_id );
+		$existing->complete( $completed_at );
+		$repository->save( $existing );
+
+		$this->migration->run( false );
+		update_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME, 0 );
+		$retried   = $this->migration->run( false );
+		$remaining = $this->migration->run( false );
+
+		$progress = $repository->get( $lesson_id, $student_id );
+		self::assertSame( 1, $retried, 'Handle the unresolved comment again if the checkpoint is rewound.' );
+		self::assertSame( 0, $remaining, 'An entirely unresolved batch must advance its checkpoint.' );
+		self::assertSame( $comment_id, (int) get_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME ), 'Checkpoint the unresolved comment.' );
+		self::assertSame( $existing->get_id(), $progress->get_id(), 'Keep the original progress row.' );
+		self::assertSame( 'complete', $progress->get_status(), 'Keep the existing progress status.' );
+		self::assertSame( $completed_at->getTimestamp(), $progress->get_completed_at()->getTimestamp(), 'Keep the existing completion date.' );
+		self::assertNull( ( new Tables_Based_Quiz_Progress_Repository( $wpdb ) )->get( $quiz_id, $student_id ), 'Do not infer quiz progress from the existing lesson row.' );
+	}
+
+	/**
 	 * Failed quizzes stay undated while optional lessons retain their completion.
 	 *
 	 * @dataProvider failed_quiz_completion_cases
