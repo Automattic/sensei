@@ -59,10 +59,11 @@ class Tables_Based_Course_Lessons_Repository {
 	 * @since $$next-version$$
 	 *
 	 * @param Course_Lesson $course_lesson The row to save.
+	 * @return bool Whether the row was written.
 	 */
-	public function save( Course_Lesson $course_lesson ): void {
+	public function save( Course_Lesson $course_lesson ): bool {
 		if ( ! $this->is_table_installed() ) {
-			return;
+			return false;
 		}
 
 		$now = ( new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) )->format( 'Y-m-d H:i:s' );
@@ -100,7 +101,7 @@ class Tables_Based_Course_Lessons_Repository {
 		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$this->wpdb->query( $query );
+		return false !== $this->wpdb->query( $query );
 	}
 
 	/**
@@ -151,10 +152,11 @@ class Tables_Based_Course_Lessons_Repository {
 	 *
 	 * @param int      $lesson_id        Lesson ID.
 	 * @param int|null $except_course_id Course whose row is kept.
+	 * @return bool Whether the rows were deleted.
 	 */
-	public function delete_for_lesson( int $lesson_id, ?int $except_course_id = null ): void {
+	public function delete_for_lesson( int $lesson_id, ?int $except_course_id = null ): bool {
 		if ( ! $this->is_table_installed() ) {
-			return;
+			return false;
 		}
 
 		$values     = array( $lesson_id );
@@ -171,7 +173,7 @@ class Tables_Based_Course_Lessons_Repository {
 		);
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$this->wpdb->query( $query );
+		return false !== $this->wpdb->query( $query );
 	}
 
 	/**

@@ -139,16 +139,78 @@ class Course_Lessons_Sync_Service {
 	 * @param int $lesson_id Lesson ID.
 	 */
 	public function sync_lesson( int $lesson_id ): void {
-		$course_lesson = $this->get_course_lesson( $lesson_id );
+		$this->write( $lesson_id, $this->get_course_lesson( $lesson_id ) );
+	}
+
+	/**
+	 * Write the rows of the given lessons that are missing or differ from their metas.
+	 *
+	 * @internal
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param int[] $lesson_ids Lesson IDs.
+	 * @return array{written: int, failed: int[]} How many lessons were written, and the lessons whose row could not be.
+	 */
+	public function sync_lessons( array $lesson_ids ): array {
+		update_postmeta_cache( $lesson_ids );
+
+		$rows_by_lesson = $this->table_repo->get_by_lesson_ids( $lesson_ids );
+
+		$written = 0;
+		$failed  = array();
+		foreach ( $lesson_ids as $lesson_id ) {
+			$course_lesson = $this->get_course_lesson( $lesson_id );
+			$expected_rows = $course_lesson ? array( $this->to_array( $course_lesson ) ) : array();
+			$current_rows  = array_map( array( $this, 'to_array' ), $rows_by_lesson[ $lesson_id ] ?? array() );
+			if ( $current_rows === $expected_rows ) {
+				continue;
+			}
+
+			if ( $this->write( $lesson_id, $course_lesson ) ) {
+				++$written;
+			} else {
+				$failed[] = $lesson_id;
+			}
+		}
+
+		return array(
+			'written' => $written,
+			'failed'  => $failed,
+		);
+	}
+
+	/**
+	 * Write the row of a lesson, or remove its rows when it has none.
+	 *
+	 * @param int                $lesson_id     Lesson ID.
+	 * @param Course_Lesson|null $course_lesson The row the lesson should have.
+	 * @return bool Whether the table was written.
+	 */
+	private function write( int $lesson_id, ?Course_Lesson $course_lesson ): bool {
 		if ( null === $course_lesson ) {
-			$this->table_repo->delete_for_lesson( $lesson_id );
-			return;
+			return $this->table_repo->delete_for_lesson( $lesson_id );
 		}
 
 		// Rows are keyed by (course, lesson): when the lesson changed course, the row of the old course
 		// is still there and has to go. Saving first keeps the current row's id.
-		$this->table_repo->save( $course_lesson );
-		$this->table_repo->delete_for_lesson( $lesson_id, $course_lesson->get_course_id() );
+		return $this->table_repo->save( $course_lesson )
+			&& $this->table_repo->delete_for_lesson( $lesson_id, $course_lesson->get_course_id() );
+	}
+
+	/**
+	 * The columns of a row, for a strict comparison.
+	 *
+	 * @param Course_Lesson $course_lesson Row.
+	 * @return array
+	 */
+	private function to_array( Course_Lesson $course_lesson ): array {
+		return array(
+			$course_lesson->get_course_id(),
+			$course_lesson->get_module_term_id(),
+			$course_lesson->get_lesson_order(),
+			$course_lesson->get_prerequisite_lesson_id(),
+		);
 	}
 
 	/**
