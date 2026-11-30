@@ -114,6 +114,7 @@
 		"@wordpress/interactivity": "6.33.3",
 		"@wordpress/interactivity-router": "2.33.3",
 		"@wordpress/is-shallow-equal": "5.33.1",
+		"katex": "^0.18.2",
 		"@wordpress/keyboard-shortcuts": "5.33.1",
 		"@wordpress/media-utils": "5.33.1",
 		"@wordpress/notices": "5.33.1",
