@@ -92,6 +92,16 @@ abstract class Migration_Abstract {
 	}
 
 	/**
+	 * Clear the collected migration errors.
+	 *
+	 * @since $$next-version$$
+	 * @return void
+	 */
+	public function clear_errors(): void {
+		$this->errors = array();
+	}
+
+	/**
 	 * Add an error message to the errors list unless it's there already.
 	 *
 	 * @param string $error The error message to add.

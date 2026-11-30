@@ -129,13 +129,6 @@ class Migration_Job_Scheduler {
 	private $jobs = array();
 
 	/**
-	 * Number of errors already reported by each job in this request.
-	 *
-	 * @var array<string, int>
-	 */
-	private $reported_job_error_counts = array();
-
-	/**
 	 * Migration_Job_Scheduler constructor.
 	 *
 	 * @param Action_Scheduler $action_scheduler Action_Scheduler instance.
@@ -409,10 +402,7 @@ class Migration_Job_Scheduler {
 
 		$job->run();
 
-		$job_errors = $job->get_errors();
-		$errors     = array_slice( $job_errors, $this->reported_job_error_counts[ $job_name ] ?? 0 );
-		// A CLI runner can reuse the job across callbacks, retaining errors from earlier batches.
-		$this->reported_job_error_counts[ $job_name ] = count( $job_errors );
+		$errors = $job->get_errors();
 		if ( $errors ) {
 			$this->add_error( $errors );
 		}
@@ -447,7 +437,6 @@ class Migration_Job_Scheduler {
 		delete_option( Quiz_Migration::LAST_COMMENT_ID_OPTION_NAME );
 		delete_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME );
 		delete_option( self::RETRY_COUNT_OPTION_NAME );
-		$this->reported_job_error_counts = array();
 	}
 
 	/**

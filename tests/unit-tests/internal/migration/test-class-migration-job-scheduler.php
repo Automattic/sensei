@@ -126,6 +126,27 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * A worker that reuses a job keeps only the current batch's errors in memory.
+	 *
+	 * @covers \Sensei\Internal\Migration\Migration_Job_Scheduler::run_job
+	 */
+	public function testRunJob_JobWasReused_KeepsOnlyCurrentBatchErrors(): void {
+		$student_id = $this->factory->user->create();
+		$this->create_unverifiable_course_progress( $student_id );
+		$second_error  = $this->create_unverifiable_course_progress( $student_id );
+		$job           = new Migration_Job( 'current_batch_errors', new Student_Progress_Migration( 1 ) );
+		$job_scheduler = new Migration_Job_Scheduler( new Action_Scheduler() );
+		$job_scheduler->clear_state();
+		$job_scheduler->register_job( $job );
+
+		$job_scheduler->run_job( 'current_batch_errors' );
+		$job_scheduler->run_job( 'current_batch_errors' );
+		$actual = $job->get_errors();
+
+		self::assertSame( array( $second_error ), $actual );
+	}
+
+	/**
 	 * Migration keeps a bounded sample and counts new omitted reports once per callback.
 	 *
 	 * @covers \Sensei\Internal\Migration\Migration_Job_Scheduler::run_job
