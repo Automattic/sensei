@@ -577,9 +577,10 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 	/**
 	 * A malformed start date must be reported without hiding later progress errors.
 	 *
+	 * @dataProvider malformed_start_date_cases
 	 * @covers \Sensei\Internal\Migration\Validations\Progress_Validation::run
 	 */
-	public function testRun_SavedStartDateWasMalformed_ReportsDateAndLaterProgressErrors(): void {
+	public function testRun_SavedStartDateWasMalformed_ReportsDateAndLaterProgressErrors( string $saved_start ): void {
 		/* Arrange. */
 		global $wpdb;
 
@@ -596,7 +597,7 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 				'comment_approved' => 'in-progress',
 			)
 		);
-		add_comment_meta( $comment_id, 'start', 'unparseable date' );
+		add_comment_meta( $comment_id, 'start', $saved_start );
 		( new Tables_Based_Course_Progress_Repository( $wpdb ) )->create( $course_id, $student_id, false );
 
 		foreach ( array(
@@ -627,7 +628,7 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 						'course_id'  => $course_id,
 						'user_id'    => $student_id,
 						'comment_id' => $comment_id,
-						'started_at' => 'unparseable date',
+						'started_at' => $saved_start,
 					),
 				),
 				array(
@@ -655,7 +656,20 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 			),
 			'Report the original bad date and the later missing course and lesson records.'
 		);
-		self::assertSame( 'unparseable date', get_comment_meta( $comment_id, 'start', true ), 'Validation must preserve the stored start date.' );
+		self::assertSame( $saved_start, get_comment_meta( $comment_id, 'start', true ), 'Validation must preserve the stored start date.' );
+	}
+
+	/**
+	 * Saved starts that cannot identify a fixed historical date.
+	 *
+	 * @return array
+	 */
+	public static function malformed_start_date_cases(): array {
+		return array(
+			'unparseable'                 => array( 'unparseable date' ),
+			'relative to the current day' => array( 'yesterday' ),
+			'time without a date'         => array( '12:30:00' ),
+		);
 	}
 
 	/**

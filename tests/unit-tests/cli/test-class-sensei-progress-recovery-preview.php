@@ -488,17 +488,52 @@ class Sensei_Progress_Recovery_Preview_Test extends \WP_UnitTestCase {
 	/**
 	 * Shared lesson progress does not prove that its quiz was attempted.
 	 *
+	 * @dataProvider unattempted_quiz_cases
 	 * @covers \Sensei_Progress_Recovery_Preview::inspect
 	 */
-	public function testInspect_QuizWasNeverAttempted_ProposesNoQuizProgress(): void {
-		$factory   = new \Sensei_Factory();
-		$lesson_id = $factory->lesson->create();
-		$quiz_id   = $factory->maybe_create_quiz_for_lesson( $lesson_id );
-		$this->create_progress( 'lesson', $lesson_id, 456, 'comments' );
+	public function testInspect_QuizWasNeverAttempted_ProposesNoQuizProgress(
+		string $lesson_status,
+		string $stored_start,
+		bool $has_quiz_visit,
+		string $expected_status,
+		string $expected_start,
+		?string $expected_review
+	): void {
+		/* Arrange. */
+		$factory    = new \Sensei_Factory();
+		$lesson_id  = $factory->lesson->create();
+		$quiz_id    = $factory->maybe_create_quiz_for_lesson( $lesson_id );
+		$student_id = self::factory()->user->create();
+		delete_post_meta( $quiz_id, '_pass_required' );
+		$this->create_progress( 'lesson', $lesson_id, $student_id, 'comments', $lesson_status, $stored_start );
+		if ( $has_quiz_visit ) {
+			$this->create_progress( 'quiz', $quiz_id, $student_id, 'tables' );
+		}
 
-		$preview = ( new Sensei_Progress_Recovery_Preview() )->inspect( 'quiz', $quiz_id, 456, 'comments' );
+		/* Act. */
+		$preview = ( new Sensei_Progress_Recovery_Preview() )->inspect( 'quiz', $quiz_id, $student_id, 'comments' );
 
-		self::assertSame( array(), $preview['records'][0]['progress']['changes'], 'Shared lesson progress must not invent a quiz attempt.' );
+		/* Assert. */
+		$progress = $preview['records'][0]['progress'];
+		self::assertSame( array(), $progress['changes'], 'Shared lesson progress must not invent a quiz attempt.' );
+		self::assertSame( $expected_status, $progress['status'], 'Only a malformed date needs review.' );
+		self::assertSame( $expected_start, $progress['comments']['started_at'], 'Show the normalized date or the saved malformed value.' );
+		self::assertSame( $expected_review, $progress['review'] ?? null, 'Explain why a malformed date needs review.' );
+	}
+
+	/**
+	 * Shared lesson progress with and without an independent quiz visit.
+	 *
+	 * @return array
+	 */
+	public static function unattempted_quiz_cases(): array {
+		$malformed = 'Malformed progress start date in the comments store.';
+
+		return array(
+			'lesson only with a valid offset'    => array( 'in-progress', '2025-01-01T01:30:00+01:30', false, 'equivalent', '2025-01-01 00:00:00', null ),
+			'lesson only with a malformed start' => array( 'in-progress', 'unparseable date', false, 'unverifiable', 'unparseable date', $malformed ),
+			'completed lesson and quiz visit with a malformed start' => array( 'passed', 'unparseable date', true, 'unverifiable', 'unparseable date', $malformed ),
+		);
 	}
 
 	/**

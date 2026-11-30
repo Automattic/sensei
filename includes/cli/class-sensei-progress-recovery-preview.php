@@ -158,7 +158,7 @@ class Sensei_Progress_Recovery_Preview {
 			'changes'  => array(),
 		);
 
-		if ( in_array( 'status', $inspection['ignored_fields'] ?? array(), true ) ) {
+		if ( $errors && in_array( 'status', $inspection['ignored_fields'] ?? array(), true ) ) {
 			$result['status'] = 'unverifiable';
 			$result['review'] = implode(
 				' ',

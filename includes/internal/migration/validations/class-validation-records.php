@@ -454,7 +454,8 @@ class Validation_Records {
 		$start    = self::get_metadata( 'comment', (int) $comment->comment_ID, 'start', $records );
 		$timezone = wp_timezone();
 		// Submission validation compares grades and answers without using the model's dates.
-		$date = self::parse_start_date( $start ? $start : 'now', $timezone ) ?? new DateTimeImmutable( $comment->comment_date, $timezone );
+		$date = $start ? self::parse_start_date( $start, $timezone ) : new DateTimeImmutable( 'now', $timezone );
+		$date = $date ?? new DateTimeImmutable( $comment->comment_date, $timezone );
 
 		return new Comments_Based_Submission(
 			(int) $comment->comment_ID,
@@ -467,15 +468,26 @@ class Validation_Records {
 	}
 
 	/**
-	 * Parse a saved start date without accepting invalid dates that PHP normalizes.
+	 * Parse a saved start date using only a fixed calendar date.
 	 *
 	 * @param mixed        $start    The stored start date.
 	 * @param DateTimeZone $timezone The timezone of the stored date.
 	 * @return DateTimeImmutable|null
 	 */
 	private static function parse_start_date( $start, DateTimeZone $timezone ): ?DateTimeImmutable {
-		$date = is_string( $start ) ? date_create_immutable( $start, $timezone ) : false;
-		return $date && empty( DateTimeImmutable::getLastErrors()['warning_count'] ) ? $date : null;
+		if ( ! is_string( $start ) ) {
+			return null;
+		}
+
+		$parts = date_parse( $start );
+		if ( $parts['error_count'] || $parts['warning_count']
+			|| false === $parts['year'] || false === $parts['month'] || false === $parts['day']
+		) {
+			return null;
+		}
+
+		$date = date_create_immutable( $start, $timezone );
+		return false === $date ? null : $date;
 	}
 
 	/**

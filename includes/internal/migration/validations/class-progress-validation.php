@@ -168,8 +168,10 @@ class Progress_Validation {
 			$comments_data['started_at'] = $malformed_start['started_at'];
 		}
 
-		// Only report progress mismatches outside these expected differences between stores.
-		if ( null === $trashed_comment && ! $has_expected_quiz_visit_difference && ! $has_only_lesson_activity ) {
+		// Shared lesson activity cannot be used to propose changes to quiz progress.
+		if ( $has_expected_quiz_visit_difference || $has_only_lesson_activity ) {
+			$ignored_fields = array( 'status', 'started_at', 'completed_at' );
+		} elseif ( null === $trashed_comment ) {
 			if ( $comments_data && $tables_data ) {
 				$this->compare_progress( $comments_data, $tables_data, null !== $malformed_start );
 
