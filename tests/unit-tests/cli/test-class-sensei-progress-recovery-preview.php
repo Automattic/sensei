@@ -571,6 +571,11 @@ class Sensei_Progress_Recovery_Preview_Test extends \WP_UnitTestCase {
 		$record = $preview['records'][0];
 		self::assertSame( 'different', $record['progress']['status'], 'A malformed date must prevent an equivalent result.' );
 		self::assertSame( 'unparseable date', $record['progress']['comments']['started_at'], 'Show the malformed value for the inspected comment.' );
+		self::assertSame(
+			'Malformed progress start date in the comments store. Confirm the intended values from external evidence before replacing either copy.',
+			$record['progress']['review'],
+			'Explain why the malformed date is excluded from proposed repairs.'
+		);
 		self::assertSame( array(), $record['progress']['changes'], 'Do not propose copying the invalid date to HPPS.' );
 		self::assertSame(
 			array(
