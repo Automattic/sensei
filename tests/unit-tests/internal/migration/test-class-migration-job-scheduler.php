@@ -3,6 +3,7 @@
 namespace SenseiTest\Internal\Migration;
 
 use Sensei\Internal\Action_Scheduler\Action_Scheduler;
+use Sensei\Internal\Migration\Migration_Abstract;
 use Sensei\Internal\Migration\Migration_Job;
 use Sensei\Internal\Migration\Migration_Job_Scheduler;
 
@@ -395,6 +396,33 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 		/* Assert. */
 		$actual = get_option( Migration_Job_Scheduler::STARTED_OPTION_NAME );
 		$this->assertFalse( $actual );
+	}
+
+	/**
+	 * Clearing the state also clears what each registered migration keeps, such as its cursor.
+	 */
+	public function testClearState_JobRegistered_ClearsTheMigrationState(): void {
+		/* Arrange. */
+		$action_scheduler = $this->createMock( Action_Scheduler::class );
+		$job_scheduler    = new Migration_Job_Scheduler( $action_scheduler );
+		$migration        = new class() extends Migration_Abstract {
+			public $cleared = false;
+
+			public function run( bool $dry_run = true ) {
+				return 0;
+			}
+
+			public function clear_state(): void {
+				$this->cleared = true;
+			}
+		};
+		$job_scheduler->register_job( new Migration_Job( 'foo', $migration ) );
+
+		/* Act. */
+		$job_scheduler->clear_state();
+
+		/* Assert. */
+		$this->assertTrue( $migration->cleared );
 	}
 
 	public function testGetErrors_WhenNoErrors_ReturnsEmptyArray(): void {

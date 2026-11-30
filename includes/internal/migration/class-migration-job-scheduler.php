@@ -8,8 +8,6 @@
 namespace Sensei\Internal\Migration;
 
 use Sensei\Internal\Action_Scheduler\Action_Scheduler;
-use Sensei\Internal\Migration\Migrations\Quiz_Migration;
-use Sensei\Internal\Migration\Migrations\Student_Progress_Migration;
 use Sensei\Internal\Services\Progress_Storage_Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -376,8 +374,9 @@ class Migration_Job_Scheduler {
 		delete_option( self::STARTED_OPTION_NAME );
 		delete_option( self::COMPLETED_OPTION_NAME );
 		delete_option( self::ERRORS_OPTION_NAME );
-		delete_option( Quiz_Migration::LAST_COMMENT_ID_OPTION_NAME );
-		delete_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME );
+		foreach ( $this->jobs as $job ) {
+			$job->clear_state();
+		}
 		delete_option( self::RETRY_COUNT_OPTION_NAME );
 	}
 

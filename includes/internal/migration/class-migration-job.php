@@ -64,6 +64,17 @@ class Migration_Job {
 	}
 
 	/**
+	 * Clear the migration state.
+	 *
+	 * @internal
+	 *
+	 * @since $$next-version$$
+	 */
+	public function clear_state(): void {
+		$this->migration->clear_state();
+	}
+
+	/**
 	 * Get job errors.
 	 *
 	 * @internal
