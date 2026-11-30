@@ -46,7 +46,7 @@ class Migration_Job_Scheduler {
 	public const ERRORS_OPTION_NAME = 'sensei_lms_migration_job_errors';
 
 	/**
-	 * Number of error reports omitted from the stored sample.
+	 * Legacy omitted-error counter, read when importing an existing sample.
 	 *
 	 * @since $$next-version$$
 	 * @var string
@@ -237,16 +237,7 @@ class Migration_Job_Scheduler {
 	 * @return array
 	 */
 	public function get_errors(): array {
-		$errors  = array_values( array_unique( (array) get_option( self::ERRORS_OPTION_NAME, array() ) ) );
-		$omitted = count( $errors ) - self::MAX_STORED_ERRORS;
-		if ( $omitted > 0 ) {
-			// Keep stored diagnostics bounded even when no further migration jobs run.
-			$errors = array_slice( $errors, 0, self::MAX_STORED_ERRORS );
-			update_option( self::ERRORS_OPTION_NAME, $errors, false );
-			update_option( self::OMITTED_ERRORS_OPTION_NAME, max( 0, (int) get_option( self::OMITTED_ERRORS_OPTION_NAME, 0 ) ) + $omitted, false );
-		}
-
-		return $errors;
+		return $this->get_error_summary()['errors'];
 	}
 
 	/**
@@ -258,9 +249,36 @@ class Migration_Job_Scheduler {
 	 * @return int Omitted reports, which can include repeated errors across retries.
 	 */
 	public function get_omitted_error_count(): int {
-		$this->get_errors();
+		return $this->get_error_summary()['omitted'];
+	}
 
-		return max( 0, (int) get_option( self::OMITTED_ERRORS_OPTION_NAME, 0 ) );
+	/**
+	 * Read a bounded view of the stored summary without changing migration state.
+	 *
+	 * @internal
+	 * @since $$next-version$$
+	 *
+	 * @return array{errors: array, omitted: int} Error details and omitted report count.
+	 */
+	public function get_error_summary(): array {
+		return $this->prepare_error_summary( array() );
+	}
+
+	/**
+	 * Combine stored and new reports into a bounded summary.
+	 *
+	 * @param array $new_errors Error reports from the current migration callback.
+	 * @return array{errors: array, omitted: int} Error details and omitted report count.
+	 */
+	private function prepare_error_summary( array $new_errors ): array {
+		$stored  = (array) get_option( self::ERRORS_OPTION_NAME, array() );
+		$errors  = array_values( array_unique( array_merge( (array) ( $stored['errors'] ?? $stored ), $new_errors ) ) );
+		$omitted = max( 0, (int) ( $stored['omitted'] ?? get_option( self::OMITTED_ERRORS_OPTION_NAME, 0 ) ) );
+
+		return array(
+			'errors'  => array_slice( $errors, 0, self::MAX_STORED_ERRORS ),
+			'omitted' => $omitted + max( 0, count( $errors ) - self::MAX_STORED_ERRORS ),
+		);
 	}
 
 	/**
@@ -468,12 +486,8 @@ class Migration_Job_Scheduler {
 	 * @param array $errors The errors to add.
 	 */
 	private function add_error( array $errors ) {
-		$migration_errors = array_values( array_unique( array_merge( $this->get_errors(), $errors ) ) );
-		$omitted          = count( $migration_errors ) - self::MAX_STORED_ERRORS;
-		if ( $omitted > 0 ) {
-			update_option( self::OMITTED_ERRORS_OPTION_NAME, $this->get_omitted_error_count() + $omitted, false );
-		}
-		update_option( self::ERRORS_OPTION_NAME, array_slice( $migration_errors, 0, self::MAX_STORED_ERRORS ), false );
+		// Store the sample and its count together.
+		update_option( self::ERRORS_OPTION_NAME, $this->prepare_error_summary( $errors ), false );
 	}
 
 	/**
@@ -513,12 +527,12 @@ class Migration_Job_Scheduler {
 		$started   = get_option( self::STARTED_OPTION_NAME, 0 );
 		$completed = get_option( self::COMPLETED_OPTION_NAME, 0 );
 		$duration  = $completed - $started;
-		$errors    = $this->get_errors();
+		$summary   = $this->get_error_summary();
 		sensei_log_event(
 			'hpps_migration_complete',
 			array(
 				'duration' => $duration,
-				'errors'   => count( $errors ) + $this->get_omitted_error_count(),
+				'errors'   => count( $summary['errors'] ) + $summary['omitted'],
 			)
 		);
 	}
