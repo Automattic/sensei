@@ -20,6 +20,7 @@ use Sensei\Internal\Emails\Email_Customization;
 use Sensei\Internal\Installer\Updates_Factory;
 use Sensei\Internal\Migration\Migration_Job;
 use Sensei\Internal\Migration\Migration_Job_Scheduler;
+use Sensei\Internal\Migration\Migrations\Course_Lessons_Migration;
 use Sensei\Internal\Migration\Migrations\Quiz_Migration;
 use Sensei\Internal\Migration\Migrations\Student_Progress_Migration;
 use Sensei\Internal\Quiz_Submission\Answer\Repositories\Answer_Repository_Factory;
@@ -462,6 +463,13 @@ class Sensei_Main {
 	public $migration_scheduler;
 
 	/**
+	 * Scheduler of the fill of the course lessons table.
+	 *
+	 * @var Migration_Job_Scheduler|null
+	 */
+	public $course_lessons_migration_scheduler;
+
+	/**
 	 * Action scheduler.
 	 *
 	 * @var Action_Scheduler|null
@@ -879,9 +887,11 @@ class Sensei_Main {
 		// Init course lessons query service.
 		( new Meta_Based_Course_Lessons_Query_Service() )->init();
 
-		// Init course lessons sync service.
+		// Init course lessons sync service and the fill of its table.
 		if ( $this->feature_flags->is_enabled( 'course_lessons_table' ) ) {
-			( new Course_Lessons_Sync_Service( $this->course_lessons_repository, new Tables_Based_Course_Lessons_Repository( $wpdb ) ) )->init();
+			$course_lessons_sync_service = new Course_Lessons_Sync_Service( $this->course_lessons_repository, new Tables_Based_Course_Lessons_Repository( $wpdb ) );
+			$course_lessons_sync_service->init();
+			$this->init_course_lessons_migration_scheduler( $course_lessons_sync_service );
 		}
 
 		// Init student progress handlers.
@@ -947,6 +957,23 @@ class Sensei_Main {
 			$mailpoet_api = \MailPoet\API\API::MP( 'v1' );
 			new Sensei\Emails\MailPoet\Main( $mailpoet_api );
 		}
+	}
+
+	/**
+	 * Try to initialize the scheduler of the fill of the course lessons table.
+	 *
+	 * @param Course_Lessons_Sync_Service $sync_service Service that writes the rows.
+	 */
+	private function init_course_lessons_migration_scheduler( Course_Lessons_Sync_Service $sync_service ): void {
+		if ( ! $this->action_scheduler ) {
+			return;
+		}
+
+		$this->course_lessons_migration_scheduler = new Migration_Job_Scheduler( $this->action_scheduler, '_course_lessons', 'course_lessons_migration_complete' );
+		$this->course_lessons_migration_scheduler->init();
+		$this->course_lessons_migration_scheduler->register_job(
+			new Migration_Job( 'course_lessons_fill', new Course_Lessons_Migration( $sync_service ) )
+		);
 	}
 
 	/**
