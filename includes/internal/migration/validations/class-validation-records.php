@@ -313,7 +313,7 @@ class Validation_Records {
 	 * @param string     $type    The progress type.
 	 * @param int        $post_id The content ID.
 	 * @param int        $user_id The student ID.
-	 * @param array|null $records Shared rows for one targeted inspection, or null for a fresh read.
+	 * @param array|null $records Shared stored rows and unparseable start dates for inspection.
 	 * @return Comments_Based_Course_Progress|Comments_Based_Lesson_Progress|Comments_Based_Quiz_Progress|null
 	 */
 	public static function get_comments_progress( string $type, int $post_id, int $user_id, ?array &$records = null ): ?object {
@@ -323,15 +323,27 @@ class Validation_Records {
 			return null;
 		}
 
-		$classes = array(
+		$classes  = array(
 			'course' => Comments_Based_Course_Progress::class,
 			'lesson' => Comments_Based_Lesson_Progress::class,
 			'quiz'   => Comments_Based_Quiz_Progress::class,
 		);
-		$class   = $classes[ $type ];
-		$start   = self::get_metadata( 'comment', (int) $comment->comment_ID, 'start', $records );
-		$date    = new DateTimeImmutable( $comment->comment_date, wp_timezone() );
-		$saved   = null;
+		$class    = $classes[ $type ];
+		$start    = self::get_metadata( 'comment', (int) $comment->comment_ID, 'start', $records );
+		$timezone = wp_timezone();
+		$date     = new DateTimeImmutable( $comment->comment_date, $timezone );
+		$saved    = null;
+
+		$started_at = null;
+		if ( null !== $start && ( ! is_string( $start ) || Progress_Start_Date::is_recorded( $start ) ) ) {
+			$started_at = self::parse_start_date( $start, $timezone );
+			if ( null === $started_at ) {
+				$records['malformed_comment_start'] = array(
+					'comment_id' => (int) $comment->comment_ID,
+					'started_at' => is_string( $start ) ? $start : (string) wp_json_encode( $start ),
+				);
+			}
+		}
 
 		if ( 'post-trashed' === $comment->comment_approved ) {
 			$statuses = self::get_metadata( 'post', (int) $comment->comment_post_ID, '_wp_trash_meta_comments_status' );
@@ -355,7 +367,7 @@ class Validation_Records {
 			'quiz' === $type ? $post_id : (int) $comment->comment_post_ID,
 			(int) $comment->user_id,
 			$status,
-			Progress_Start_Date::is_recorded( $start ) ? new DateTimeImmutable( $start, wp_timezone() ) : null,
+			$started_at,
 			null !== $completed_at ? new DateTimeImmutable( $completed_at, new DateTimeZone( 'UTC' ) ) : null,
 			$date,
 			$date
@@ -438,9 +450,11 @@ class Validation_Records {
 			return null;
 		}
 
-		$grade = self::get_metadata( 'comment', (int) $comment->comment_ID, 'grade', $records );
-		$start = self::get_metadata( 'comment', (int) $comment->comment_ID, 'start', $records );
-		$date  = new DateTimeImmutable( $start ? $start : 'now', wp_timezone() );
+		$grade    = self::get_metadata( 'comment', (int) $comment->comment_ID, 'grade', $records );
+		$start    = self::get_metadata( 'comment', (int) $comment->comment_ID, 'start', $records );
+		$timezone = wp_timezone();
+		// Submission validation compares grades and answers without using the model's dates.
+		$date = self::parse_start_date( $start ? $start : 'now', $timezone ) ?? new DateTimeImmutable( $comment->comment_date, $timezone );
 
 		return new Comments_Based_Submission(
 			(int) $comment->comment_ID,
@@ -450,6 +464,18 @@ class Validation_Records {
 			$date,
 			$date
 		);
+	}
+
+	/**
+	 * Parse a saved start date without accepting invalid dates that PHP normalizes.
+	 *
+	 * @param mixed        $start    The stored start date.
+	 * @param DateTimeZone $timezone The timezone of the stored date.
+	 * @return DateTimeImmutable|null
+	 */
+	private static function parse_start_date( $start, DateTimeZone $timezone ): ?DateTimeImmutable {
+		$date = is_string( $start ) ? date_create_immutable( $start, $timezone ) : false;
+		return $date && empty( DateTimeImmutable::getLastErrors()['warning_count'] ) ? $date : null;
 	}
 
 	/**

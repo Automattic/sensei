@@ -502,6 +502,58 @@ class Sensei_Progress_Recovery_Preview_Test extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * A malformed quiz start must stay out of repair proposals without hiding submission drift.
+	 *
+	 * @covers \Sensei_Progress_Recovery_Preview::inspect
+	 */
+	public function testInspect_QuizStartWasMalformed_WithholdsDateAndShowsSubmissionDifference(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$factory    = new \Sensei_Factory();
+		$lesson_id  = $factory->lesson->create();
+		$quiz_id    = $factory->maybe_create_quiz_for_lesson( $lesson_id );
+		$question   = $factory->question->create( array( 'quiz_id' => $quiz_id ) );
+		$student_id = self::factory()->user->create();
+		$comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $lesson_id,
+				'user_id'          => $student_id,
+				'comment_type'     => 'sensei_lesson_status',
+				'comment_approved' => 'ungraded',
+			)
+		);
+		add_comment_meta( $comment_id, 'start', 'unparseable date' );
+		add_comment_meta( $comment_id, 'questions_asked', (string) $question );
+		add_comment_meta( $comment_id, 'grade', '80' );
+		$this->create_progress( 'quiz', $quiz_id, $student_id, 'tables', 'ungraded' );
+		( new Tables_Based_Submission_Repository( $wpdb ) )->create( $quiz_id, $student_id, 20 );
+
+		/* Act. */
+		$preview = ( new Sensei_Progress_Recovery_Preview() )->inspect( 'quiz', $quiz_id, $student_id, 'comments' );
+
+		/* Assert. */
+		$record = $preview['records'][0];
+		self::assertSame( 'different', $record['progress']['status'], 'A malformed date must prevent an equivalent result.' );
+		self::assertSame( 'unparseable date', $record['progress']['comments']['started_at'], 'Show the malformed value for the inspected comment.' );
+		self::assertSame( array(), $record['progress']['changes'], 'Do not propose copying the invalid date to HPPS.' );
+		self::assertSame(
+			array(
+				array(
+					'if_confirmed' => 'replace',
+					'from'         => 'comments',
+					'to'           => 'tables',
+					'field'        => 'final_grade',
+					'before'       => 20.0,
+					'after'        => 80.0,
+				),
+			),
+			$record['submission']['changes'],
+			'The malformed progress date must not hide the still-comparable final grade.'
+		);
+	}
+
+	/**
 	 * A lost lesson start must stay excluded even when status needs review.
 	 *
 	 * @covers \Sensei_Progress_Recovery_Preview::inspect

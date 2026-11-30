@@ -44,6 +44,13 @@ class Progress_Validation {
 	private array $reported_trash_comments = array();
 
 	/**
+	 * Comment IDs whose malformed start date has already been reported.
+	 *
+	 * @var array<int, bool>
+	 */
+	private array $reported_malformed_start_comments = array();
+
+	/**
 	 * Run the validation.
 	 *
 	 * @internal
@@ -51,9 +58,10 @@ class Progress_Validation {
 	 * @since 4.19.1
 	 */
 	public function run(): void {
-		$this->errors                  = array();
-		$this->warnings                = array();
-		$this->reported_trash_comments = array();
+		$this->errors                            = array();
+		$this->warnings                          = array();
+		$this->reported_trash_comments           = array();
+		$this->reported_malformed_start_comments = array();
 
 		if ( ! $this->is_progress_migration_complete() ) {
 			$this->add_error( 'The progress migration is not complete. Please run the progress migration first.' );
@@ -81,9 +89,10 @@ class Progress_Validation {
 	 * @return array Normalized copies, differences, and excluded fields.
 	 */
 	public function inspect( string $type, int $post_id, int $user_id, ?array &$records = null ): array {
-		$this->errors                  = array();
-		$this->warnings                = array();
-		$this->reported_trash_comments = array();
+		$this->errors                            = array();
+		$this->warnings                          = array();
+		$this->reported_trash_comments           = array();
+		$this->reported_malformed_start_comments = array();
 
 		return $this->inspect_progress( $type, $post_id, $user_id, $records );
 	}
@@ -103,11 +112,30 @@ class Progress_Validation {
 		$tables   = Validation_Records::get_tables_progress( $type, $post_id, $user_id, $records );
 
 		// Excluded fields stay visible in the output, but cannot become proposed repair changes.
-		$ignored_fields = array();
-		$cannot_verify  = isset( $records['unverifiable_trash_status'] );
+		$ignored_fields  = array();
+		$trashed_comment = $records['unverifiable_trash_status'] ?? null;
+		$malformed_start = $records['malformed_comment_start'] ?? null;
 
-		if ( isset( $records['unverifiable_trash_status'] ) ) {
-			$comment_id = (int) $records['unverifiable_trash_status'];
+		if ( $malformed_start ) {
+			$ignored_fields[] = 'started_at';
+			$comment_id       = $malformed_start['comment_id'];
+			if ( ! isset( $this->reported_malformed_start_comments[ $comment_id ] ) ) {
+				$this->add_error(
+					'Malformed progress start date in the comments store.',
+					array_merge(
+						array(
+							$type . '_id' => $post_id,
+							'user_id'     => $user_id,
+						),
+						$malformed_start
+					)
+				);
+				$this->reported_malformed_start_comments[ $comment_id ] = true;
+			}
+		}
+
+		if ( null !== $trashed_comment ) {
+			$comment_id = (int) $trashed_comment;
 			// Lesson and quiz validation can inspect the same shared comment.
 			if ( ! isset( $this->reported_trash_comments[ $comment_id ] ) ) {
 				$this->add_error(
@@ -134,18 +162,24 @@ class Progress_Validation {
 		$has_only_lesson_activity = ! $tables && $comments instanceof Comments_Based_Quiz_Progress
 			&& ! $this->has_recorded_quiz_activity( $comments, $records );
 
+		$comments_data = $comments ? $this->get_progress_data( $comments ) : null;
+		$tables_data   = $tables ? $this->get_progress_data( $tables ) : null;
+		if ( $comments_data && $malformed_start ) {
+			$comments_data['started_at'] = $malformed_start['started_at'];
+		}
+
 		// Only report progress mismatches outside these expected differences between stores.
-		if ( ! $cannot_verify && ! $has_expected_quiz_visit_difference && ! $has_only_lesson_activity ) {
-			if ( $comments && $tables ) {
-				$this->compare_progress( $comments, $tables );
+		if ( null === $trashed_comment && ! $has_expected_quiz_visit_difference && ! $has_only_lesson_activity ) {
+			if ( $comments_data && $tables_data ) {
+				$this->compare_progress( $comments_data, $tables_data, null !== $malformed_start );
 
 				// The original lesson start may be unverifiable, or these may be separate
 				// lesson/quiz start events. Keep either date out of proposed repairs.
 				$cannot_compare_start = $this->get_warnings() || ( 'quiz' === $type
-					&& Quiz_Progress_Interface::STATUS_IN_PROGRESS === $comments->get_status()
-					&& Quiz_Progress_Interface::STATUS_IN_PROGRESS === $tables->get_status()
+					&& Quiz_Progress_Interface::STATUS_IN_PROGRESS === $comments_data['status']
+					&& Quiz_Progress_Interface::STATUS_IN_PROGRESS === $tables_data['status']
 				);
-				if ( $cannot_compare_start ) {
+				if ( ! $malformed_start && $cannot_compare_start ) {
 					$ignored_fields[] = 'started_at';
 				}
 			} elseif ( $comments || $tables ) {
@@ -154,14 +188,8 @@ class Progress_Validation {
 		}
 
 		return array(
-			'comments'       => $comments ? array_merge(
-				array( 'id' => $comments->get_id() ),
-				$this->get_progress_data( $comments )
-			) : null,
-			'tables'         => $tables ? array_merge(
-				array( 'id' => $tables->get_id() ),
-				$this->get_progress_data( $tables )
-			) : null,
+			'comments'       => $comments && $comments_data ? array_merge( array( 'id' => $comments->get_id() ), $comments_data ) : null,
+			'tables'         => $tables && $tables_data ? array_merge( array( 'id' => $tables->get_id() ), $tables_data ) : null,
 			'errors'         => $this->errors,
 			'warnings'       => $this->warnings,
 			'ignored_fields' => $ignored_fields,
@@ -357,15 +385,16 @@ class Progress_Validation {
 	/**
 	 * Compare the comments and tables based progress.
 	 *
-	 * @param object $comments_based_progress Comments based progress.
-	 * @param object $tables_based_progress   Tables based progress.
+	 * @param array $comments              Comments based progress.
+	 * @param array $tables                Tables based progress.
+	 * @param bool  $start_date_malformed  Whether the comments start date is malformed.
 	 */
-	private function compare_progress( object $comments_based_progress, object $tables_based_progress ): void {
-		$comments = $this->get_progress_data( $comments_based_progress );
-		$tables   = $this->get_progress_data( $tables_based_progress );
-
+	private function compare_progress( array $comments, array $tables, bool $start_date_malformed ): void {
 		$comments_to_compare = $comments;
-		if ( 'quiz' === $comments['type']
+		$tables_to_compare   = $tables;
+		if ( $start_date_malformed ) {
+			unset( $comments_to_compare['started_at'], $tables_to_compare['started_at'] );
+		} elseif ( 'quiz' === $comments['type']
 			&& Quiz_Progress_Interface::STATUS_IN_PROGRESS === $comments['status']
 			&& Quiz_Progress_Interface::STATUS_IN_PROGRESS === $tables['status']
 		) {
@@ -373,7 +402,7 @@ class Progress_Validation {
 			$comments_to_compare['started_at'] = $tables['started_at'];
 		}
 
-		if ( $this->has_unverifiable_lesson_start( $comments, $tables ) ) {
+		if ( ! $start_date_malformed && $this->has_unverifiable_lesson_start( $comments, $tables ) ) {
 			// A matching quiz start explains the difference, but the lost lesson start means
 			// we cannot verify that the HPPS lesson date is correct. Report a warning instead.
 			$this->warnings[] = new Validation_Error(
@@ -389,7 +418,7 @@ class Progress_Validation {
 			$comments_to_compare['started_at'] = $tables['started_at'];
 		}
 
-		if ( $comments_to_compare !== $tables ) {
+		if ( $comments_to_compare !== $tables_to_compare ) {
 			$this->add_error(
 				'Data mismatch between comments and tables based progress.',
 				array(
