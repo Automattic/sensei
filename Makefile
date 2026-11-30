@@ -2,7 +2,7 @@
 
 PLUGIN_NAME := sensei-lms
 WP_ENV := node scripts/sensei-env.cjs
-NODE_MIN_VERSION := 22
+NODE_MIN_VERSION := 24
 WP ?=
 PHP ?=
 
@@ -21,7 +21,7 @@ define check_node
 endef
 
 ## Development environment
-install: ## Install dependencies (requires Node 22+)
+install: ## Install dependencies (requires Node 24.18+ and npm 11.16+)
 	$(check_node)
 	npm install
 
