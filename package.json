@@ -122,6 +122,7 @@
 		"@wordpress/primitives": "4.33.1",
 		"@wordpress/priority-queue": "3.33.1",
 		"@wordpress/private-apis": "^1.33.1",
+		"copy-webpack-plugin": "$copy-webpack-plugin",
 		"@wordpress/rich-text": "7.33.2",
 		"@wordpress/server-side-render": "6.9.5",
 		"@wordpress/viewport": "6.33.1",
