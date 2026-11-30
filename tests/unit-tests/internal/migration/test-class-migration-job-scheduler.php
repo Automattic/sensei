@@ -5,6 +5,7 @@ namespace SenseiTest\Internal\Migration;
 use Sensei\Internal\Action_Scheduler\Action_Scheduler;
 use Sensei\Internal\Migration\Migration_Job;
 use Sensei\Internal\Migration\Migration_Job_Scheduler;
+use Sensei\Internal\Migration\Migrations\Student_Progress_Migration;
 
 /**
  * Class Migration_Job_Scheduler_Test
@@ -122,6 +123,48 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 			[ 'error 1', 'error 2' ],
 			get_option( Migration_Job_Scheduler::ERRORS_OPTION_NAME )
 		);
+	}
+
+	/**
+	 * Migration keeps a bounded sample and counts new omitted reports once per callback.
+	 *
+	 * @covers \Sensei\Internal\Migration\Migration_Job_Scheduler::run_job
+	 */
+	public function testRunJob_ErrorLimitWasExceeded_CapsStoredReportsAndCountsOmissions(): void {
+		$student_id = $this->factory->user->create();
+		$errors     = array();
+		foreach ( range( 1, 3 ) as $index ) {
+			$post_id    = $this->factory->post->create( array( 'post_type' => 'course' ) );
+			$comment_id = wp_insert_comment(
+				array(
+					'comment_post_ID'  => $post_id,
+					'user_id'          => $student_id,
+					'comment_type'     => 'sensei_course_status',
+					'comment_approved' => 'post-trashed',
+				)
+			);
+			$errors[]   = "Skipped progress for trashed comment ID {$comment_id} because its original status could not be determined. Review the saved pre-trash status for post ID {$post_id}.";
+		}
+		$stored_errors   = array_map(
+			static function ( int $index ): string {
+				return 'Previous migration error ' . $index;
+			},
+			range( 1, 98 )
+		);
+		$stored_errors[] = $errors[0];
+		update_option( Migration_Job_Scheduler::ERRORS_OPTION_NAME, $stored_errors );
+		delete_option( 'sensei_lms_migration_job_omitted_error_count' );
+		delete_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME );
+		$job_scheduler = new Migration_Job_Scheduler( new Action_Scheduler() );
+		$job_scheduler->register_job( new Migration_Job( 'limited_error_reporting', new Student_Progress_Migration( 2 ) ) );
+
+		$job_scheduler->run_job( 'limited_error_reporting' );
+		$job_scheduler->run_job( 'limited_error_reporting' );
+		$job_scheduler->run_job( 'limited_error_reporting' );
+
+		self::assertSame( array_merge( $stored_errors, array( $errors[1] ) ), get_option( Migration_Job_Scheduler::ERRORS_OPTION_NAME ), 'Retain the first 100 distinct error details.' );
+		self::assertSame( 1, (int) get_option( 'sensei_lms_migration_job_omitted_error_count' ), 'Count the omitted error once, including when the final callback repeats earlier reports.' );
+		self::assertTrue( $job_scheduler->is_complete(), 'Continue migration despite omitted error details.' );
 	}
 
 	public function testRunJob_WhenJobIsComplete_UpdatesCompletedOption() {
@@ -385,16 +428,19 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 	public function testClearState_DataExists_DeletesData(): void {
 		/* Arrange. */
 		update_option( Migration_Job_Scheduler::STARTED_OPTION_NAME, 1 );
+		update_option( Migration_Job_Scheduler::ERRORS_OPTION_NAME, array( 'Previous error' ) );
+		update_option( 'sensei_lms_migration_job_omitted_error_count', 7 );
 
-		$action_scheduler = $this->createMock( Action_Scheduler::class );
-		$job_scheduler    = new Migration_Job_Scheduler( $action_scheduler );
+		$job_scheduler = new Migration_Job_Scheduler( new Action_Scheduler() );
 
 		/* Act. */
 		$job_scheduler->clear_state();
 
 		/* Assert. */
 		$actual = get_option( Migration_Job_Scheduler::STARTED_OPTION_NAME );
-		$this->assertFalse( $actual );
+		$this->assertFalse( $actual, 'Reset the migration start time.' );
+		self::assertFalse( get_option( Migration_Job_Scheduler::ERRORS_OPTION_NAME ), 'Discard the previous error sample.' );
+		self::assertFalse( get_option( 'sensei_lms_migration_job_omitted_error_count' ), 'Reset the omitted count for the next migration.' );
 	}
 
 	public function testGetErrors_WhenNoErrors_ReturnsEmptyArray(): void {

@@ -46,6 +46,21 @@ class Migration_Job_Scheduler {
 	public const ERRORS_OPTION_NAME = 'sensei_lms_migration_job_errors';
 
 	/**
+	 * Number of error reports omitted from the stored sample.
+	 *
+	 * @since $$next-version$$
+	 * @var string
+	 */
+	public const OMITTED_ERRORS_OPTION_NAME = 'sensei_lms_migration_job_omitted_error_count';
+
+	/**
+	 * Maximum number of migration error details to retain.
+	 *
+	 * @var int
+	 */
+	private const MAX_STORED_ERRORS = 100;
+
+	/**
 	 * Migration job started option name.
 	 *
 	 * @var string
@@ -112,6 +127,13 @@ class Migration_Job_Scheduler {
 	 * @var Migration_Job[]
 	 */
 	private $jobs = array();
+
+	/**
+	 * Number of errors already reported by each job in this request.
+	 *
+	 * @var array<string, int>
+	 */
+	private $reported_job_error_counts = array();
 
 	/**
 	 * Migration_Job_Scheduler constructor.
@@ -206,7 +228,7 @@ class Migration_Job_Scheduler {
 	}
 
 	/**
-	 * Get the unique migration errors.
+	 * Get the retained unique migration errors.
 	 *
 	 * @internal
 	 *
@@ -215,7 +237,30 @@ class Migration_Job_Scheduler {
 	 * @return array
 	 */
 	public function get_errors(): array {
-		return array_values( array_unique( (array) get_option( self::ERRORS_OPTION_NAME, array() ) ) );
+		$errors  = array_values( array_unique( (array) get_option( self::ERRORS_OPTION_NAME, array() ) ) );
+		$omitted = count( $errors ) - self::MAX_STORED_ERRORS;
+		if ( $omitted > 0 ) {
+			// Keep stored diagnostics bounded even when no further migration jobs run.
+			$errors = array_slice( $errors, 0, self::MAX_STORED_ERRORS );
+			update_option( self::ERRORS_OPTION_NAME, $errors, false );
+			update_option( self::OMITTED_ERRORS_OPTION_NAME, max( 0, (int) get_option( self::OMITTED_ERRORS_OPTION_NAME, 0 ) ) + $omitted, false );
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * Get the number of omitted migration error reports.
+	 *
+	 * @internal
+	 * @since $$next-version$$
+	 *
+	 * @return int Omitted reports, which can include repeated errors across retries.
+	 */
+	public function get_omitted_error_count(): int {
+		$this->get_errors();
+
+		return max( 0, (int) get_option( self::OMITTED_ERRORS_OPTION_NAME, 0 ) );
 	}
 
 	/**
@@ -346,8 +391,12 @@ class Migration_Job_Scheduler {
 
 		$job->run();
 
-		if ( $job->get_errors() ) {
-			$this->add_error( $job->get_errors() );
+		$job_errors = $job->get_errors();
+		$errors     = array_slice( $job_errors, $this->reported_job_error_counts[ $job_name ] ?? 0 );
+		// A CLI runner can reuse the job across callbacks, retaining errors from earlier batches.
+		$this->reported_job_error_counts[ $job_name ] = count( $job_errors );
+		if ( $errors ) {
+			$this->add_error( $errors );
 		}
 
 		if ( $job->is_complete() ) {
@@ -376,9 +425,11 @@ class Migration_Job_Scheduler {
 		delete_option( self::STARTED_OPTION_NAME );
 		delete_option( self::COMPLETED_OPTION_NAME );
 		delete_option( self::ERRORS_OPTION_NAME );
+		delete_option( self::OMITTED_ERRORS_OPTION_NAME );
 		delete_option( Quiz_Migration::LAST_COMMENT_ID_OPTION_NAME );
 		delete_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME );
 		delete_option( self::RETRY_COUNT_OPTION_NAME );
+		$this->reported_job_error_counts = array();
 	}
 
 	/**
@@ -417,9 +468,12 @@ class Migration_Job_Scheduler {
 	 * @param array $errors The errors to add.
 	 */
 	private function add_error( array $errors ) {
-		$migration_errors = (array) get_option( self::ERRORS_OPTION_NAME, array() );
-		$migration_errors = array_values( array_unique( array_merge( $migration_errors, $errors ) ) );
-		update_option( self::ERRORS_OPTION_NAME, $migration_errors );
+		$migration_errors = array_values( array_unique( array_merge( $this->get_errors(), $errors ) ) );
+		$omitted          = count( $migration_errors ) - self::MAX_STORED_ERRORS;
+		if ( $omitted > 0 ) {
+			update_option( self::OMITTED_ERRORS_OPTION_NAME, $this->get_omitted_error_count() + $omitted, false );
+		}
+		update_option( self::ERRORS_OPTION_NAME, array_slice( $migration_errors, 0, self::MAX_STORED_ERRORS ), false );
 	}
 
 	/**
@@ -464,7 +518,7 @@ class Migration_Job_Scheduler {
 			'hpps_migration_complete',
 			array(
 				'duration' => $duration,
-				'errors'   => count( $errors ),
+				'errors'   => count( $errors ) + $this->get_omitted_error_count(),
 			)
 		);
 	}

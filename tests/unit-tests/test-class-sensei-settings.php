@@ -418,6 +418,55 @@ class Sensei_Settings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Large existing error lists are bounded and provide both data validation commands.
+	 *
+	 * @covers Sensei_Settings::render_progress_storage_synchronization
+	 */
+	public function testRenderProgressStorageSynchronization_LegacyErrorsExceededLimit_ShowsOmissionsAndValidationCommands(): void {
+		$original_settings  = Sensei()->settings->settings;
+		$original_scheduler = Sensei()->migration_scheduler;
+		$settings           = get_option( 'sensei-settings', array() );
+
+		$settings['experimental_progress_storage']                 = true;
+		$settings['experimental_progress_storage_synchronization'] = true;
+		update_option( 'sensei-settings', $settings );
+		update_option( Migration_Job_Scheduler::STATUS_OPTION_NAME, Migration_Job_Scheduler::STATUS_COMPLETE );
+		update_option(
+			Migration_Job_Scheduler::ERRORS_OPTION_NAME,
+			array_map(
+				static function ( int $index ): string {
+					return 'Migration error ' . $index;
+				},
+				range( 1, 105 )
+			)
+		);
+		update_option( 'sensei_lms_migration_job_omitted_error_count', 2 );
+		Sensei()->migration_scheduler = new Migration_Job_Scheduler( new Action_Scheduler() );
+
+		ob_start();
+		try {
+			Sensei()->settings->render_progress_storage_synchronization(
+				array(
+					'key'  => 'experimental_progress_storage_synchronization',
+					'data' => array( 'description' => 'Synchronize the student progress between storages.' ),
+				)
+			);
+			$output = ob_get_contents();
+		} finally {
+			ob_end_clean();
+			Sensei()->settings->settings  = $original_settings;
+			Sensei()->migration_scheduler = $original_scheduler;
+		}
+
+		self::assertSame( 10, substr_count( $output, '<li>' ), 'Display at most 10 error details.' );
+		self::assertStringContainsString( '97 additional error reports are not shown.', $output, 'Include retained hidden details and omitted error reports.' );
+		self::assertStringContainsString( '<code>wp sensei progress validate</code>', $output, 'Provide the command for the full progress validation list.' );
+		self::assertStringContainsString( '<code>wp sensei quiz-submission validate</code>', $output, 'Provide the command for the full quiz submission validation list.' );
+		self::assertCount( 100, get_option( Migration_Job_Scheduler::ERRORS_OPTION_NAME ), 'Trim the stored legacy list as well as its display.' );
+		self::assertSame( 7, (int) get_option( 'sensei_lms_migration_job_omitted_error_count' ), 'Persist the omitted legacy count.' );
+	}
+
+	/**
 	 * Simulate Sensei settings update request.
 	 */
 	private function simulateSettingsRequest() {
