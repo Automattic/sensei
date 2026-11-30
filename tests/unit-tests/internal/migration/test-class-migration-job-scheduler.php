@@ -13,11 +13,19 @@ use Sensei\Internal\Migration\Migration_Job_Scheduler;
  * @covers \Sensei\Internal\Migration\Migration_Job_Scheduler
  */
 class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
-	public function testRegisterJob_Always_AddsMigrationJobHook() {
+	/**
+	 * Registering a job hooks it under the scheduler's suffix.
+	 *
+	 * @dataProvider providerSchedulerSuffixes
+	 *
+	 * @param array  $constructor_args Arguments after the action scheduler, none for the default (HPPS) scheduler.
+	 * @param string $expected_hook    Hook the job runs from.
+	 */
+	public function testRegisterJob_Always_AddsMigrationJobHook( array $constructor_args, string $expected_hook ) {
 		/* Arrange. */
 		$action_scheduler = $this->createMock( Action_Scheduler::class );
 		$migration_job    = $this->createMock( Migration_Job::class );
-		$job_scheduler    = new Migration_Job_Scheduler( $action_scheduler );
+		$job_scheduler    = new Migration_Job_Scheduler( $action_scheduler, ...$constructor_args );
 
 		$migration_job->method( 'get_name' )
 			->willReturn( 'foo' );
@@ -28,7 +36,19 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 		/* Assert. */
 		$this->assertSame(
 			10,
-			has_action( 'sensei_lms_migration_job_foo', [ $job_scheduler, 'run_job' ] )
+			has_action( $expected_hook, array( $job_scheduler, 'run_job' ) )
+		);
+	}
+
+	/**
+	 * The default (HPPS) scheduler and a second one, with the hook each gives a job named foo.
+	 *
+	 * @return array
+	 */
+	public function providerSchedulerSuffixes(): array {
+		return array(
+			'default'  => array( array(), 'sensei_lms_migration_job_foo' ),
+			'suffixed' => array( array( '_course_lessons' ), 'sensei_lms_migration_job_foo_course_lessons' ),
 		);
 	}
 
@@ -168,11 +188,19 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 		$job_scheduler->run_job( $migration_job->get_name() );
 	}
 
-	public function testRunJob_WhenJobIsComplete_LogsEvent() {
+	/**
+	 * A completed migration logs the scheduler's event.
+	 *
+	 * @dataProvider providerCompleteEvents
+	 *
+	 * @param array  $constructor_args Arguments after the action scheduler, none for the default (HPPS) scheduler.
+	 * @param string $complete_event   Event the scheduler logs.
+	 */
+	public function testRunJob_WhenJobIsComplete_LogsEvent( array $constructor_args, string $complete_event ) {
 		/* Arrange. */
 		$action_scheduler = $this->createMock( Action_Scheduler::class );
 		$migration_job    = $this->createMock( Migration_Job::class );
-		$job_scheduler    = new Migration_Job_Scheduler( $action_scheduler );
+		$job_scheduler    = new Migration_Job_Scheduler( $action_scheduler, ...$constructor_args );
 
 		$migration_job->method( 'is_complete' )
 			->willReturn( true );
@@ -182,8 +210,8 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 		$job_scheduler->register_job( $migration_job );
 
 		$has_logged_event = false;
-		$sensei_log_event = function ( $log_event, $event_name ) use ( &$has_logged_event ) {
-			if ( 'hpps_migration_complete' === $event_name ) {
+		$sensei_log_event = function ( $log_event, $event_name ) use ( &$has_logged_event, $complete_event ) {
+			if ( $complete_event === $event_name ) {
 				$has_logged_event = true;
 			}
 		};
@@ -194,6 +222,18 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 
 		/* Assert. */
 		$this->assertTrue( $has_logged_event );
+	}
+
+	/**
+	 * The default (HPPS) completion event and the one a second scheduler gives.
+	 *
+	 * @return array
+	 */
+	public function providerCompleteEvents(): array {
+		return array(
+			'default' => array( array(), 'hpps_migration_complete' ),
+			'custom'  => array( array( '', 'course_lessons_migration_complete' ), 'course_lessons_migration_complete' ),
+		);
 	}
 
 	public function testRunJob_WhenJobIsNotComplete_SchedulesAction() {
@@ -243,6 +283,30 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 
 		/* Act. */
 		$job_scheduler->run_job( $migration_job_1->get_name() );
+	}
+
+	/**
+	 * A scheduler with a suffix keeps its state apart from the default (HPPS) scheduler's.
+	 */
+	public function testRunJob_SuffixGiven_StoresStatusUnderSuffixedOption(): void {
+		/* Arrange. */
+		$action_scheduler = $this->createMock( Action_Scheduler::class );
+		$migration_job    = $this->createMock( Migration_Job::class );
+		$job_scheduler    = new Migration_Job_Scheduler( $action_scheduler, '_course_lessons' );
+
+		$migration_job->method( 'is_complete' )
+			->willReturn( true );
+		$migration_job->method( 'get_name' )
+			->willReturn( 'foo' );
+
+		$job_scheduler->register_job( $migration_job );
+
+		/* Act. */
+		$job_scheduler->run_job( $migration_job->get_name() );
+
+		/* Assert. */
+		$this->assertSame( Migration_Job_Scheduler::STATUS_COMPLETE, get_option( 'sensei_lms_migration_job_status_course_lessons' ), 'The status should be stored under the suffixed option.' );
+		$this->assertFalse( get_option( Migration_Job_Scheduler::STATUS_OPTION_NAME ), 'The default scheduler status should stay untouched.' );
 	}
 
 	public function testIsInProgress_WasInProgress_ReturnsTrue(): void {
