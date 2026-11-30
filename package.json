@@ -142,6 +142,7 @@
 		"@wordpress/reusable-blocks": "5.33.9",
 		"@wordpress/router": "1.33.1",
 		"@wordpress/shortcode": "4.33.1",
+		"qs": "^6.16.1",
 		"@wordpress/style-engine": "2.33.1",
 		"@wordpress/sync": "1.33.1",
 		"@wordpress/upload-media": "0.18.5",
