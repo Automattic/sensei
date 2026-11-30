@@ -1,7 +1,7 @@
 <?php
 
 class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
-	use Sensei_Test_Login_Helpers, Sensei_HPPS_Helpers;
+	use Sensei_Test_Login_Helpers, Sensei_HPPS_Helpers, Sensei_Test_Redirect_Helpers;
 
 	/**
 	 * Factory object.
@@ -34,6 +34,7 @@ class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
 	 */
 	public function tearDown(): void {
 		parent::tearDown();
+		unset( $_REQUEST['form'], $_REQUEST['_wpnonce'], $_REQUEST['_wp_http_referer'], $_REQUEST['log'], $_REQUEST['pwd'], $_REQUEST['redirect_to'], $_SERVER['HTTP_REFERER'] );
 		$this->factory->tearDown();
 		unset( $GLOBALS['wp_rest_server'] );
 
@@ -696,6 +697,55 @@ AND comments.comment_type = 'sensei_course_status'";
 		}
 
 		$this->assertSame( array( $own_learner ), $learner_ids, 'Only learners from the teacher-owned course should be exported.' );
+	}
+
+	/**
+	 * Teachers who log in on the My Courses page are redirected to the dashboard once the login finishes.
+	 *
+	 * @covers Sensei_Teacher::teacher_login_redirect
+	 */
+	public function testTeacherLoginRedirect_TeacherLoggedInOnMyCoursesPageGiven_RedirectsToDashboard() {
+		/* Arrange. */
+		$this->factory->user->create(
+			array(
+				'role'       => 'teacher',
+				'user_login' => 'teacher_login_redirect',
+				'user_pass'  => 'password',
+			)
+		);
+		$my_courses_page_id = $this->factory->post->create( array( 'post_type' => 'page' ) );
+		Sensei()->settings->set( 'my_course_page', $my_courses_page_id );
+		$my_courses_url = get_permalink( $my_courses_page_id );
+
+		wp_set_current_user( 0 );
+		$_SERVER['HTTP_REFERER']      = $my_courses_url;
+		$_REQUEST['form']             = 'sensei-login';
+		$_REQUEST['_wpnonce']         = wp_create_nonce( 'sensei-login' );
+		$_REQUEST['_wp_http_referer'] = $my_courses_url;
+		$_REQUEST['log']              = 'teacher_login_redirect';
+		$_REQUEST['pwd']              = 'password';
+
+		$this->prevent_wp_redirect();
+
+		// Stands in for Two Factor, which shows its code screen from a later `wp_login` handler.
+		$later_login_handler_ran = false;
+		$later_login_handler     = function () use ( &$later_login_handler_ran ) {
+			$later_login_handler_ran = true;
+		};
+		add_action( 'wp_login', $later_login_handler, PHP_INT_MAX );
+
+		/* Act. */
+		$redirect_url = null;
+		try {
+			Sensei()->frontend->sensei_handle_login_request();
+		} catch ( Sensei_WP_Redirect_Exception $e ) {
+			$redirect_url = $e->getMessage();
+		}
+
+		/* Assert. */
+		remove_action( 'wp_login', $later_login_handler, PHP_INT_MAX );
+		$this->assertTrue( $later_login_handler_ran, 'Later login handlers should run.' );
+		$this->assertSame( admin_url(), $redirect_url, 'The teacher should be redirected to the dashboard.' );
 	}
 
 	public function testRestrictCommentModerationCapability_TeacherOutsideTheAdminGiven_DeniesModerateComments() {
