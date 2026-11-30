@@ -106,6 +106,7 @@
 		"@wordpress/a11y": "4.33.1",
 		"@wordpress/blob": "4.33.1",
 		"@wordpress/block-library": "9.33.10",
+		"colord": "^2.9.4",
 		"@wordpress/commands": "1.33.5",
 		"@wordpress/date": "5.33.1",
 		"@wordpress/deprecated": "4.33.1",
