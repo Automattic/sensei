@@ -104,6 +104,45 @@ class Tables_Based_Course_Lessons_Repository {
 	}
 
 	/**
+	 * Get the rows of the given lessons, oldest first, indexed by lesson ID.
+	 *
+	 * @internal
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param int[] $lesson_ids Lesson IDs.
+	 * @return Course_Lesson[][] Rows of each lesson, indexed by lesson ID; a lesson without rows has no entry.
+	 */
+	public function get_by_lesson_ids( array $lesson_ids ): array {
+		if ( ! $lesson_ids || ! $this->is_table_installed() ) {
+			return array();
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $lesson_ids ), '%d' ) );
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name and %d placeholders are safe.
+		$query = $this->wpdb->prepare(
+			"SELECT course_id, lesson_id, module_term_id, lesson_order, prerequisite_lesson_id FROM {$this->get_table_name()} WHERE lesson_id IN ( {$placeholders} ) ORDER BY id",
+			$lesson_ids
+		);
+		// phpcs:enable
+
+		$course_lessons = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		foreach ( (array) $this->wpdb->get_results( $query ) as $row ) {
+			$course_lessons[ (int) $row->lesson_id ][] = new Course_Lesson(
+				(int) $row->course_id,
+				(int) $row->lesson_id,
+				(int) $row->module_term_id,
+				null === $row->lesson_order ? null : (int) $row->lesson_order,
+				(int) $row->prerequisite_lesson_id
+			);
+		}
+
+		return $course_lessons;
+	}
+
+	/**
 	 * Delete the rows of a lesson.
 	 *
 	 * @internal
