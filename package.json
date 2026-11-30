@@ -96,6 +96,7 @@
 		"wp-hookdoc": "0.2.0"
 	},
 	"overrides": {
+		"markdownlint-cli": "^0.50.1",
 		"basic-ftp": "5.2.1",
 		"form-data": "4.0.4",
 		"prettier": "npm:wp-prettier@3.0.3",
