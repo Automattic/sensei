@@ -519,6 +519,48 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 		$this->assertSame( $expected, $actual );
 	}
 
+	/**
+	 * A migration counts as scheduled only through the jobs of its own instance.
+	 *
+	 * @dataProvider providerHasScheduledJob
+	 *
+	 * @param string $scheduled_suffix Suffix of the scheduler that scheduled the job.
+	 * @param bool   $expected         Whether the course lessons scheduler has a job scheduled.
+	 *
+	 * @covers \Sensei\Internal\Migration\Migration_Job_Scheduler::has_scheduled_job
+	 */
+	public function testHasScheduledJob_JobScheduledByAScheduler_ReturnsWhetherItIsItsOwn( string $scheduled_suffix, bool $expected ): void {
+		/* Arrange. */
+		_as_reset();
+		$migration_job = $this->createMock( Migration_Job::class );
+		$migration_job->method( 'get_name' )->willReturn( 'foo' );
+
+		$job_scheduler = new Migration_Job_Scheduler( new Action_Scheduler(), '_course_lessons' );
+		$job_scheduler->register_job( $migration_job );
+
+		$scheduling_scheduler = new Migration_Job_Scheduler( new Action_Scheduler(), $scheduled_suffix );
+		$scheduling_scheduler->register_job( $migration_job );
+		$scheduling_scheduler->schedule();
+
+		/* Act. */
+		$actual = $job_scheduler->has_scheduled_job();
+
+		/* Assert. */
+		$this->assertSame( $expected, $actual );
+	}
+
+	/**
+	 * Who scheduled the job, and whether the course lessons scheduler sees it.
+	 *
+	 * @return array
+	 */
+	public function providerHasScheduledJob(): array {
+		return array(
+			'its own job'                 => array( '_course_lessons', true ),
+			'the default instance\'s job' => array( '', false ),
+		);
+	}
+
 	public function testInit_Always_AddsUnexpectedShutdownHook(): void {
 		/* Arrange. */
 		$action_scheduler = $this->createMock( Action_Scheduler::class );

@@ -42,6 +42,7 @@ use Sensei\Internal\Student_Progress\Services\Lesson_Deleted_Handler;
 use Sensei\Internal\Student_Progress\Services\Lesson_Progress_Removal;
 use Sensei\Internal\Student_Progress\Services\Quiz_Deleted_Handler;
 use Sensei\Internal\Student_Progress\Services\User_Deleted_Handler;
+use Sensei\Internal\Tools\Course_Lessons_Fill_Tool;
 use Sensei\Internal\Tools\Progress_Tables_Eraser;
 use Sensei\WPML\WPML;
 
@@ -974,6 +975,8 @@ class Sensei_Main {
 		$this->course_lessons_migration_scheduler->register_job(
 			new Migration_Job( 'course_lessons_fill', new Course_Lessons_Migration( $sync_service ) )
 		);
+
+		( new Course_Lessons_Fill_Tool( $this->course_lessons_migration_scheduler ) )->init();
 	}
 
 	/**

@@ -239,6 +239,55 @@ class Migration_Job_Scheduler {
 	}
 
 	/**
+	 * Get when the migration started.
+	 *
+	 * @internal
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @return float|null Unix timestamp, or null when it has not started.
+	 */
+	public function get_started_at(): ?float {
+		$started = get_option( self::STARTED_OPTION_NAME . $this->suffix );
+
+		return $started ? (float) $started : null;
+	}
+
+	/**
+	 * Get when the migration finished.
+	 *
+	 * @internal
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @return float|null Unix timestamp, or null when it has not finished.
+	 */
+	public function get_completed_at(): ?float {
+		$completed = get_option( self::COMPLETED_OPTION_NAME . $this->suffix );
+
+		return $completed ? (float) $completed : null;
+	}
+
+	/**
+	 * Check if a job of the migration is waiting or running in Action Scheduler.
+	 *
+	 * @internal
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @return bool
+	 */
+	public function has_scheduled_job(): bool {
+		foreach ( $this->jobs as $job ) {
+			if ( $this->action_scheduler->has_scheduled_action( $this->get_job_hook_name( $job ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Schedule a job.
 	 *
 	 * @param Migration_Job $job The migration job.
