@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix lessons and questions sent to WPML translation together with their course losing their translations or their quiz.
