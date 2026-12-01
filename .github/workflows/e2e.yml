@@ -57,7 +57,7 @@ jobs:
               run: npm run build:assets
 
             - name: Install Playwright
-              run: npx playwright install --with-deps chromium
+              run: npx playwright install chromium
 
             - name: Test environment tooling
               run: npm run test:env
