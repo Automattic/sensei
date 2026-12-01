@@ -6,9 +6,21 @@ async function main( args ) {
 	const command = args.shift();
 	if ( ! command || [ 'help', '--help' ].includes( command ) ) {
 		console.log(
-			'Usage: node scripts/sensei-env.cjs start|stop|status|list|destroy|prune|retry|exec|run|logs|reset tests\nstart options: --name NAME, --clone-from ID|sensei-lms, --no-clone\nSee docs/development/worktree-environments.md.'
+			'Usage: node scripts/sensei-env.cjs start|stop|status|list|destroy|prune|migrate|retry|exec|run|logs|reset tests\nstart options: --name NAME, --clone-from ID|sensei-lms, --no-clone\ndestroy --id ID: remove an exact non-primary environment without its checkout\nmigrate [--from ORIGINAL_HOME]: preserve existing IDs when upgrading a registry\nSee docs/development/worktree-environments.md.'
 		);
 		return;
+	}
+	if ( command === 'migrate' ) {
+		if ( args.length && ( args.length !== 2 || args[ 0 ] !== '--from' ) ) {
+			throw new Error( 'Usage: migrate [--from ORIGINAL_HOME]' );
+		}
+		return registry.lock( 'ports', () => registry.migrate( args[ 1 ] ) );
+	}
+	if ( command === 'destroy' && args.length ) {
+		if ( args.length !== 2 || args[ 0 ] !== '--id' ) {
+			throw new Error( 'Usage: destroy [--id ID]' );
+		}
+		return environment.destroy( environment.selectForDestroy( args[ 1 ] ) );
 	}
 	if ( [ 'list', 'prune' ].includes( command ) ) {
 		const states = registry

@@ -60,13 +60,197 @@ function gitMetadata( worktree ) {
 		commonDir: canonicalPath( output[ 1 ] ),
 	};
 }
-function identity( worktree, metadata = gitMetadata( worktree ) ) {
-	// Separate private registries must never share Docker volumes.
+function createExclusive( file, content ) {
+	fs.mkdirSync( path.dirname( file ), { recursive: true, mode: 0o700 } );
+	const temporary = `${ file }.${ process.pid }.${ crypto
+		.randomBytes( 8 )
+		.toString( 'hex' ) }.tmp`;
+	fs.writeFileSync( temporary, content, { flag: 'wx', mode: 0o600 } );
+	try {
+		// Linking publishes a complete file without replacing another process's identity.
+		fs.linkSync( temporary, file );
+		return true;
+	} catch ( error ) {
+		if ( error.code !== 'EEXIST' ) {
+			throw error;
+		}
+		return false;
+	} finally {
+		fs.unlinkSync( temporary );
+	}
+}
+function persistentId( file ) {
+	if ( ! fs.existsSync( file ) ) {
+		createExclusive( file, crypto.randomBytes( 16 ).toString( 'hex' ) );
+	}
+	const id = fs.readFileSync( file, 'utf8' ).trim();
+	if ( ! /^[a-f0-9]{32}$/.test( id ) ) {
+		throw new Error( `Invalid environment identity: ${ file }` );
+	}
+	return id;
+}
+function registryId() {
+	return persistentId( path.join( home(), 'registry-id' ) );
+}
+function worktreeId( metadata ) {
+	return persistentId( path.join( metadata.gitDir, 'sensei-worktree-id' ) );
+}
+function bindingPath( metadata, namespace ) {
+	return path.join(
+		metadata.gitDir,
+		'sensei-environments',
+		namespace + '.json'
+	);
+}
+function ownership( worktree, metadata = gitMetadata( worktree ) ) {
+	return {
+		identityVersion: 2,
+		registryId: registryId(),
+		worktreeId: worktreeId( metadata ),
+	};
+}
+function legacyIdentity( metadata, originalHome ) {
 	return crypto
 		.createHash( 'sha256' )
-		.update( `${ home() }\0${ metadata.gitDir }` )
+		.update( `${ originalHome }\0${ metadata.gitDir }` )
 		.digest( 'hex' )
 		.slice( 0, 16 );
+}
+function matchesCheckout( state, worktree, metadata ) {
+	return (
+		state.worktree === canonicalPath( worktree ) &&
+		state.gitDir === metadata.gitDir &&
+		state.commonDir === metadata.commonDir
+	);
+}
+function identity( worktree, metadata = gitMetadata( worktree ) ) {
+	const owner = ownership( worktree, metadata );
+	const file = bindingPath( metadata, owner.registryId );
+	const binding = readJSON( file );
+	if ( binding ) {
+		if (
+			binding.worktreeId !== owner.worktreeId ||
+			! /^(?:[a-f0-9]{16}|[a-f0-9]{32})$/.test( binding.id )
+		) {
+			throw new Error(
+				'Environment binding does not match this worktree.'
+			);
+		}
+		return binding.id;
+	}
+	const candidates = records().filter( ( state ) => {
+		if ( state.identityVersion === 2 ) {
+			return state.worktreeId === owner.worktreeId;
+		}
+		// Legacy records cannot follow a reused Git metadata pointer to a new checkout.
+		if ( ! matchesCheckout( state, worktree, metadata ) ) {
+			return false;
+		}
+		const born = fs.statSync( metadata.gitDir ).birthtimeMs;
+		if (
+			! state.createdAt ||
+			! born ||
+			! Number.isFinite( Date.parse( state.createdAt ) )
+		) {
+			throw new Error(
+				`Legacy environment ${ state.id } requires explicit migrate.`
+			);
+		}
+		return born <= Date.parse( state.createdAt );
+	} );
+	if ( candidates.length > 1 ) {
+		throw new Error( 'Ambiguous environment ownership.' );
+	}
+	const state = candidates[ 0 ];
+	// Older helpers only enumerate 16-character IDs; keep new records out of their parser.
+	const id = state ? state.id : crypto.randomBytes( 16 ).toString( 'hex' );
+	if (
+		! createExclusive(
+			file,
+			JSON.stringify( { id, worktreeId: owner.worktreeId } )
+		)
+	) {
+		return identity( worktree, metadata );
+	}
+	if ( state && state.identityVersion !== 2 ) {
+		writeJSON( path.join( directory( id ), 'state.json' ), {
+			...state,
+			...owner,
+		} );
+	}
+	return id;
+}
+function releaseBinding( state ) {
+	if ( ! state.registryId || ! state.worktreeId ) {
+		return;
+	}
+	const marker = path.join( state.gitDir, 'sensei-worktree-id' );
+	if (
+		! fs.existsSync( marker ) ||
+		fs.readFileSync( marker, 'utf8' ).trim() !== state.worktreeId
+	) {
+		return;
+	}
+	const file = bindingPath( state, state.registryId );
+	const binding = readJSON( file );
+	if ( binding?.id === state.id ) {
+		fs.unlinkSync( file );
+	}
+}
+function migrate( originalHome = home() ) {
+	if ( ! path.isAbsolute( originalHome ) ) {
+		throw new Error( 'Original registry home must be absolute.' );
+	}
+	const states = records( originalHome );
+	const namespace = registryId();
+	const updates = states
+		.filter( ( state ) => state.identityVersion !== 2 )
+		.map( ( state ) => {
+			let owner = {
+				identityVersion: 2,
+				registryId: namespace,
+				worktreeId: null,
+			};
+			let binding;
+			if ( fs.existsSync( path.join( state.worktree, '.git' ) ) ) {
+				const metadata = gitMetadata( state.worktree );
+				const born = fs.statSync( metadata.gitDir ).birthtimeMs;
+				if (
+					! matchesCheckout( state, state.worktree, metadata ) ||
+					( state.createdAt && born > Date.parse( state.createdAt ) )
+				) {
+					throw new Error(
+						`Changed checkout ownership: ${ state.id }`
+					);
+				}
+				owner = ownership( state.worktree, metadata );
+				binding = bindingPath( metadata, namespace );
+				const previous = readJSON( binding );
+				if (
+					previous &&
+					( previous.id !== state.id ||
+						previous.worktreeId !== owner.worktreeId )
+				) {
+					throw new Error(
+						`Changed environment binding: ${ state.id }`
+					);
+				}
+			}
+			return { state, owner, binding };
+		} );
+	for ( const { state, owner, binding } of updates ) {
+		if ( binding ) {
+			writeJSON( binding, {
+				id: state.id,
+				worktreeId: owner.worktreeId,
+			} );
+		}
+		writeJSON( path.join( directory( state.id ), 'state.json' ), {
+			...state,
+			...owner,
+		} );
+	}
+	return records();
 }
 function nameSlug( value ) {
 	const slug = value
@@ -104,12 +288,20 @@ const configPath = ( state ) =>
 				'.wp-env.json'
 		  )
 		: path.join( directory( state.id ), '.wp-env.json' );
-function records() {
+function readRegistryId() {
+	const file = path.join( home(), 'registry-id' );
+	return fs.existsSync( file )
+		? fs.readFileSync( file, 'utf8' ).trim()
+		: null;
+}
+function records( originalHome = home() ) {
 	const root = path.join( home(), 'environments' );
 	return fs.existsSync( root )
 		? fs
 				.readdirSync( root )
-				.filter( ( id ) => /^[a-f0-9]{16}$/.test( id ) )
+				.filter( ( id ) =>
+					/^(?:[a-f0-9]{16}|[a-f0-9]{32})$/.test( id )
+				)
 				.map( ( id ) => {
 					const state = readJSON(
 						path.join( root, id, 'state.json' ),
@@ -118,7 +310,17 @@ function records() {
 					if (
 						! state ||
 						state.id !== id ||
-						identity( state.worktree, state ) !== id ||
+						( state.identityVersion === 2
+							? ! /^[a-f0-9]{32}$/.test(
+									state.registryId || ''
+							  ) ||
+							  state.registryId !== readRegistryId() ||
+							  ( state.worktreeId !== null &&
+									! /^[a-f0-9]{32}$/.test(
+										state.worktreeId || ''
+									) )
+							: state.identityVersion !== undefined ||
+							  legacyIdentity( state, originalHome ) !== id ) ||
 						! path.isAbsolute( state.gitDir || '' ) ||
 						( state.name !== undefined &&
 							( typeof state.name !== 'string' ||
@@ -140,7 +342,23 @@ function records() {
 					}
 					if ( state.gitDir !== state.commonDir ) {
 						const pointer = path.join( state.gitDir, 'gitdir' );
-						if ( fs.existsSync( pointer ) ) {
+						if (
+							fs.existsSync( pointer ) &&
+							state.identityVersion === 2 &&
+							state.worktreeId &&
+							fs.existsSync(
+								path.join( state.gitDir, 'sensei-worktree-id' )
+							) &&
+							fs
+								.readFileSync(
+									path.join(
+										state.gitDir,
+										'sensei-worktree-id'
+									),
+									'utf8'
+								)
+								.trim() === state.worktreeId
+						) {
 							state.worktree = canonicalPath(
 								path.dirname(
 									fs.readFileSync( pointer, 'utf8' ).trim()
@@ -211,7 +429,23 @@ async function allocatePorts() {
 }
 function orphaned( state ) {
 	if ( state.gitDir && fs.existsSync( state.commonDir ) ) {
-		return ! fs.existsSync( state.gitDir );
+		if ( ! fs.existsSync( state.gitDir ) ) {
+			return true;
+		}
+		if ( state.identityVersion === 2 && state.worktreeId ) {
+			const file = path.join( state.gitDir, 'sensei-worktree-id' );
+			return (
+				fs.existsSync( file ) &&
+				fs.readFileSync( file, 'utf8' ).trim() !== state.worktreeId
+			);
+		}
+		const pointer = path.join( state.gitDir, 'gitdir' );
+		return (
+			fs.existsSync( pointer ) &&
+			canonicalPath(
+				path.dirname( fs.readFileSync( pointer, 'utf8' ).trim() )
+			) !== state.worktree
+		);
 	}
 	if ( fs.existsSync( state.worktree ) ) {
 		return false;
@@ -240,6 +474,9 @@ module.exports = {
 	readJSON,
 	writeJSON,
 	identity,
+	ownership,
+	migrate,
+	releaseBinding,
 	nameSlug,
 	environmentName,
 	projectName,

@@ -107,7 +107,9 @@ async function existing( state, commands ) {
 		);
 	}
 	if (
-		/[\/]environments[\/][a-f0-9]{16}[\/]runtime[\/]/.test( compose ) &&
+		/[\/]environments[\/](?:[a-f0-9]{16}|[a-f0-9]{32})[\/]runtime[\/]/.test(
+			compose
+		) &&
 		! compose.startsWith(
 			path.join( registry.directory( state.id ), 'runtime' ) + path.sep
 		)
