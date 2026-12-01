@@ -50,19 +50,23 @@ trait WPML_API {
 	 *
 	 * @see https://wpml.org/wpml-hook/wpml_get_element_translations/
 	 *
+	 * @since $$next-version$$ Added the `$all_statuses` parameter.
+	 *
 	 * @param int    $element_id   Element ID.
 	 * @param string $element_type Element type. Prefix with 'post_' for post types and with 'tax_' for taxonomies.
+	 * @param bool   $all_statuses Whether to include the translations WPML leaves out outside the admin,
+	 *                             such as the ones that have a translation job but no post yet.
 	 *
 	 * @return array
 	 */
-	public function get_element_translations( $element_id, $element_type ) {
+	public function get_element_translations( $element_id, $element_type, $all_statuses = false ) {
 		$trid = $this->get_element_trid( $element_id, $element_type );
 		if ( ! $trid ) {
 			return array();
 		}
 
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-		$translations = apply_filters( 'wpml_get_element_translations', null, $trid, $element_type );
+		$translations = apply_filters( 'wpml_get_element_translations', null, $trid, $element_type, false, $all_statuses );
 		if ( ! $translations ) {
 			return array();
 		}
@@ -79,7 +83,9 @@ trait WPML_API {
 	 * @return bool
 	 */
 	public function has_translation_in_language( $element_id, $element_type, $language_code ) {
-		$existing_translations = $this->get_element_translations( $element_id, $element_type );
+		// A translation that has a job but no post yet counts: copying the element then
+		// would replace the job and discard its translation.
+		$existing_translations = $this->get_element_translations( $element_id, $element_type, true );
 		return isset( $existing_translations[ $language_code ] );
 	}
 
