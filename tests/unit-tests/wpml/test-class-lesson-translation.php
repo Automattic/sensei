@@ -184,6 +184,7 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 		$translated_quiz = get_post( $translated_quiz_id );
 		$this->assertSame( 'Lección 1', $translated_quiz->post_title, 'The translated quiz title should be synced from the translated lesson.' );
 		$this->assertSame( 'leccion-1', $translated_quiz->post_name, 'The translated quiz slug should be synced from the translated lesson.' );
+		$this->assertSame( $translated_lesson_id, $translated_quiz->post_parent, 'The translated quiz should be a child of the translated lesson.' );
 	}
 
 	public function testUpdateLessonTranslationsOnLessonTranslationCreated_TranslatedContentWrittenAfterCreation_UpdatesTranslatedQuestion() {
@@ -327,6 +328,73 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 		$this->assertSame(
 			array_merge( $translated_lesson_ids, $orphan_lesson_ids ),
 			Sensei()->course->course_lessons( $translated_course_id, 'any', 'ids' )
+		);
+	}
+
+	/**
+	 * A quiz or a question translated after its lesson is linked to the translated lesson's quiz.
+	 *
+	 * @covers \Sensei\WPML\Lesson_Translation::update_quiz_translations_on_quiz_or_question_translation_created
+	 *
+	 * @dataProvider providerPostTypeTranslatedAfterItsLesson
+	 *
+	 * @param string $completed_post_type Post type whose translation completes last.
+	 */
+	public function testUpdateQuizTranslationsOnQuizOrQuestionTranslationCreated_TranslationCompletedAfterTheLessonGiven_LinksTheTranslatedQuizToItsLessonAndQuestion( $completed_post_type ) {
+		/* Arrange. */
+		$course_with_lessons  = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 1,
+				'question_count' => 1,
+			)
+		);
+		$original_lesson_id   = $course_with_lessons['lesson_ids'][0];
+		$original_quiz_id     = $course_with_lessons['quiz_ids'][0];
+		$original_question_id = \Sensei()->quiz->get_questions( $original_quiz_id )[0]->ID;
+
+		$translated_ids = array(
+			'lesson'   => $this->factory->lesson->create(),
+			'quiz'     => $this->factory->quiz->create(),
+			'question' => $this->factory->post->create( array( 'post_type' => 'question' ) ),
+		);
+
+		$this->simulate_wpml_language_pair(
+			array(
+				$original_lesson_id   => $translated_ids['lesson'],
+				$original_quiz_id     => $translated_ids['quiz'],
+				$original_question_id => $translated_ids['question'],
+			)
+		);
+		// Every post already has its translation, so nothing is copied.
+		add_filter( 'wpml_element_trid', '__return_true' );
+		$existing_translations = function () {
+			return array( 'es' => new \stdClass() );
+		};
+		add_filter( 'wpml_get_element_translations', $existing_translations );
+
+		$lesson_translation = new Lesson_Translation();
+
+		/* Act. */
+		$lesson_translation->update_quiz_translations_on_quiz_or_question_translation_created( $translated_ids[ $completed_post_type ] );
+
+		/* Clean up & Assert. */
+		$this->remove_wpml_language_pair_filters();
+		remove_filter( 'wpml_element_trid', '__return_true' );
+		remove_filter( 'wpml_get_element_translations', $existing_translations );
+		$this->assertSame( $translated_ids['quiz'], (int) get_post_meta( $translated_ids['question'], '_quiz_id', true ), 'The translated question should belong to the translated quiz.' );
+		$this->assertSame( $translated_ids['lesson'], (int) get_post_meta( $translated_ids['quiz'], '_quiz_lesson', true ), 'The translated quiz should point to the translated lesson.' );
+		$this->assertSame( $translated_ids['quiz'], (int) get_post_meta( $translated_ids['lesson'], '_lesson_quiz', true ), 'The translated lesson should point to the translated quiz.' );
+	}
+
+	/**
+	 * Post types whose translation can complete after their lesson's.
+	 *
+	 * @return array
+	 */
+	public function providerPostTypeTranslatedAfterItsLesson() {
+		return array(
+			'question translated last' => array( 'question' ),
+			'quiz translated last'     => array( 'quiz' ),
 		);
 	}
 

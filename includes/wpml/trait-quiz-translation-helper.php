@@ -65,13 +65,15 @@ trait Quiz_Translation_Helper {
 
 		// The quiz copy keeps the source-language title and core's title sync
 		// never runs for translation saves; derive it from the translated lesson.
+		// A quiz copied by an earlier version before its lesson was translated has no parent either.
 		$quiz_lesson = get_post( $quiz_lesson_id );
 		if ( $quiz_lesson instanceof \WP_Post ) {
 			wp_update_post(
 				array(
-					'ID'         => $translated_quiz_id,
-					'post_title' => $quiz_lesson->post_title,
-					'post_name'  => $quiz_lesson->post_name,
+					'ID'          => $translated_quiz_id,
+					'post_title'  => $quiz_lesson->post_title,
+					'post_name'   => $quiz_lesson->post_name,
+					'post_parent' => $quiz_lesson_id,
 				)
 			);
 		}
