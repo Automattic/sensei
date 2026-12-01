@@ -55,7 +55,7 @@
 		"whatwg-fetch": "3.6.20"
 	},
 	"devDependencies": {
-		"@babel/core": "7.29.7",
+		"@babel/core": "8.0.10",
 		"@lifeomic/attempt": "3.1.0",
 		"@playwright/test": "1.64.1",
 		"@svgr/webpack": "8.1.0",
