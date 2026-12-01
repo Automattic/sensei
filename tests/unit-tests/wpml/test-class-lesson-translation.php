@@ -66,6 +66,10 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 				return $course_with_lessons['lesson_ids'][0];
 			}
 
+			if ( $course_with_lessons['lesson_ids'][0] === $object_id && 'lesson' === $element_type ) {
+				return $new_lesson_id;
+			}
+
 			if ( $course_with_lessons['course_id'] === $object_id && 'course' === $element_type ) {
 				return $new_course_id;
 			}

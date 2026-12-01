@@ -33,6 +33,13 @@ trait Quiz_Translation_Helper {
 			return;
 		}
 
+		// A lesson whose translation has a job but no post yet has nothing to link the quiz to.
+		// The quiz is linked when the lesson's translation completes.
+		$quiz_lesson_id = $this->get_object_id( $master_lesson_id, 'lesson', false, $target_language );
+		if ( empty( $quiz_lesson_id ) ) {
+			return;
+		}
+
 		$questions       = Sensei()->quiz->get_questions( $master_quiz_id );
 		$question_id_map = array();
 		foreach ( $questions as $question ) {
@@ -52,15 +59,13 @@ trait Quiz_Translation_Helper {
 			return;
 		}
 
-		$quiz_lesson_id = $this->get_object_id( $master_lesson_id, 'lesson', false, $target_language );
-
 		// Update _quiz_lesson and _lesson_quiz field.
 		update_post_meta( $translated_quiz_id, '_quiz_lesson', $quiz_lesson_id );
 		update_post_meta( $quiz_lesson_id, '_lesson_quiz', $translated_quiz_id );
 
 		// The quiz copy keeps the source-language title and core's title sync
 		// never runs for translation saves; derive it from the translated lesson.
-		$quiz_lesson = $quiz_lesson_id ? get_post( $quiz_lesson_id ) : null;
+		$quiz_lesson = get_post( $quiz_lesson_id );
 		if ( $quiz_lesson instanceof \WP_Post ) {
 			wp_update_post(
 				array(
