@@ -86,7 +86,7 @@
 		"jest-when": "3.7.0",
 		"jsdoc": "4.0.5",
 		"lint-staged": "17.6.0",
-		"nock": "13.2.4",
+		"nock": "13.5.6",
 		"resolve-url-loader": "5.0.0",
 		"svg-spritemap-webpack-plugin": "5.1.5",
 		"taffydb": "2.7.3",
