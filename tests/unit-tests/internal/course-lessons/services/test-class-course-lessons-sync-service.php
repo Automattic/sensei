@@ -2,6 +2,9 @@
 
 namespace SenseiTest\Internal\Course_Lessons\Services;
 
+use Sensei\Internal\Course_Lessons\Repositories\Tables_Based_Course_Lessons_Repository;
+use Sensei\Internal\Course_Lessons\Services\Course_Lessons_Sync_Service;
+
 /**
  * Tests for Course_Lessons_Sync_Service.
  *
@@ -437,6 +440,87 @@ class Course_Lessons_Sync_Service_Test extends \WP_UnitTestCase {
 			),
 			$this->get_rows( $lesson_id )
 		);
+	}
+
+	/**
+	 * The fill writes only the lessons whose row is missing or differs from the metas, and counts them.
+	 *
+	 * @covers \Sensei\Internal\Course_Lessons\Services\Course_Lessons_Sync_Service::sync_lessons
+	 */
+	public function testSyncLessons_RowsMissingOrDifferent_WritesThoseLessonsOnly(): void {
+		/* Arrange. */
+		global $wpdb;
+		$course_id  = $this->factory->course->create();
+		$lesson_ids = $this->factory->lesson->create_many( 3, array( 'meta_input' => array( '_lesson_course' => $course_id ) ) );
+		update_post_meta( $lesson_ids[0], '_order_' . $course_id, 1 );
+		update_post_meta( $lesson_ids[1], '_order_' . $course_id, 2 );
+		update_post_meta( $lesson_ids[2], '_order_' . $course_id, 3 );
+		// The hooks wrote the three rows; break two of them behind their back.
+		$table = $wpdb->prefix . 'sensei_lms_course_lessons';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->delete( $table, array( 'lesson_id' => $lesson_ids[0] ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update( $table, array( 'lesson_order' => 9 ), array( 'lesson_id' => $lesson_ids[1] ) );
+
+		/* Act. */
+		$result = $this->create_service()->sync_lessons( $lesson_ids );
+
+		/* Assert. */
+		self::assertSame(
+			array(
+				'written' => 2,
+				'failed'  => array(),
+			),
+			$result,
+			'The missing and the different rows should be written, the row in sync left alone.'
+		);
+		self::assertSame(
+			array( '1', '2', '3' ),
+			array_map(
+				function ( int $lesson_id ) {
+					return $this->get_rows( $lesson_id )[0]['lesson_order'];
+				},
+				$lesson_ids
+			),
+			'Every row should match the metas again.'
+		);
+	}
+
+	/**
+	 * A row of a lesson that has no course is removed by the fill.
+	 *
+	 * @covers \Sensei\Internal\Course_Lessons\Services\Course_Lessons_Sync_Service::sync_lessons
+	 */
+	public function testSyncLessons_RowOfALessonWithoutCourse_DeletesIt(): void {
+		/* Arrange. */
+		global $wpdb;
+		$lesson_id = $this->factory->lesson->create();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->insert(
+			$wpdb->prefix . 'sensei_lms_course_lessons',
+			array(
+				'course_id' => 1,
+				'lesson_id' => $lesson_id,
+			)
+		);
+
+		/* Act. */
+		$result = $this->create_service()->sync_lessons( array( $lesson_id ) );
+
+		/* Assert. */
+		self::assertSame( 1, $result['written'], 'The stray row should count as written.' );
+		self::assertSame( array(), $this->get_rows( $lesson_id ), 'The lesson should have no row.' );
+	}
+
+	/**
+	 * A service over the real repositories, without registering its hooks again.
+	 *
+	 * @return Course_Lessons_Sync_Service
+	 */
+	private function create_service(): Course_Lessons_Sync_Service {
+		global $wpdb;
+
+		return new Course_Lessons_Sync_Service( Sensei()->course_lessons_repository, new Tables_Based_Course_Lessons_Repository( $wpdb ) );
 	}
 
 	/**

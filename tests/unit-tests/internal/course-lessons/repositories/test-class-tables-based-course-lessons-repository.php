@@ -100,6 +100,43 @@ class Tables_Based_Course_Lessons_Repository_Test extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * The rows of the given lessons come back as course lessons indexed by lesson, oldest first, with every column.
+	 *
+	 * @covers \Sensei\Internal\Course_Lessons\Repositories\Tables_Based_Course_Lessons_Repository::get_by_lesson_ids
+	 */
+	public function testGetByLessonIds_RowsExist_ReturnsTheirCourseLessons(): void {
+		/* Arrange. */
+		$this->repository->save( new Course_Lesson( 10, 20, 30, null, 40 ) );
+		$this->repository->save( new Course_Lesson( 11, 20, 0, 2, 0 ) );
+		$this->repository->save( new Course_Lesson( 10, 21, 0, 1, 0 ) );
+
+		/* Act. */
+		$course_lessons = $this->repository->get_by_lesson_ids( array( 20, 22 ) );
+
+		/* Assert. */
+		self::assertSame(
+			array(
+				20 => array(
+					array( 10, 20, 30, null, 40 ),
+					array( 11, 20, 0, 2, 0 ),
+				),
+			),
+			array_map(
+				function ( array $rows ) {
+					return array_map(
+						function ( Course_Lesson $row ) {
+							return array( $row->get_course_id(), $row->get_lesson_id(), $row->get_module_term_id(), $row->get_lesson_order(), $row->get_prerequisite_lesson_id() );
+						},
+						$rows
+					);
+				},
+				$course_lessons
+			),
+			'The rows of lesson 20 should come back in insertion order; lesson 21 was not asked for and lesson 22 has none.'
+		);
+	}
+
+	/**
 	 * Deleting the rows of a lesson keeps the row of the given course only, and the rows of other lessons.
 	 *
 	 * @dataProvider providerDeleteForLesson

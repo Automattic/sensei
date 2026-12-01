@@ -59,10 +59,11 @@ class Tables_Based_Course_Lessons_Repository {
 	 * @since $$next-version$$
 	 *
 	 * @param Course_Lesson $course_lesson The row to save.
+	 * @return bool Whether the row was written.
 	 */
-	public function save( Course_Lesson $course_lesson ): void {
+	public function save( Course_Lesson $course_lesson ): bool {
 		if ( ! $this->is_table_installed() ) {
-			return;
+			return false;
 		}
 
 		$now = ( new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) )->format( 'Y-m-d H:i:s' );
@@ -100,7 +101,46 @@ class Tables_Based_Course_Lessons_Repository {
 		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$this->wpdb->query( $query );
+		return false !== $this->wpdb->query( $query );
+	}
+
+	/**
+	 * Get the rows of the given lessons, oldest first, indexed by lesson ID.
+	 *
+	 * @internal
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param int[] $lesson_ids Lesson IDs.
+	 * @return Course_Lesson[][] Rows of each lesson, indexed by lesson ID; a lesson without rows has no entry.
+	 */
+	public function get_by_lesson_ids( array $lesson_ids ): array {
+		if ( ! $lesson_ids || ! $this->is_table_installed() ) {
+			return array();
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $lesson_ids ), '%d' ) );
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name and %d placeholders are safe.
+		$query = $this->wpdb->prepare(
+			"SELECT course_id, lesson_id, module_term_id, lesson_order, prerequisite_lesson_id FROM {$this->get_table_name()} WHERE lesson_id IN ( {$placeholders} ) ORDER BY id",
+			$lesson_ids
+		);
+		// phpcs:enable
+
+		$course_lessons = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		foreach ( (array) $this->wpdb->get_results( $query ) as $row ) {
+			$course_lessons[ (int) $row->lesson_id ][] = new Course_Lesson(
+				(int) $row->course_id,
+				(int) $row->lesson_id,
+				(int) $row->module_term_id,
+				null === $row->lesson_order ? null : (int) $row->lesson_order,
+				(int) $row->prerequisite_lesson_id
+			);
+		}
+
+		return $course_lessons;
 	}
 
 	/**
@@ -112,10 +152,11 @@ class Tables_Based_Course_Lessons_Repository {
 	 *
 	 * @param int      $lesson_id        Lesson ID.
 	 * @param int|null $except_course_id Course whose row is kept.
+	 * @return bool Whether the rows were deleted.
 	 */
-	public function delete_for_lesson( int $lesson_id, ?int $except_course_id = null ): void {
+	public function delete_for_lesson( int $lesson_id, ?int $except_course_id = null ): bool {
 		if ( ! $this->is_table_installed() ) {
-			return;
+			return false;
 		}
 
 		$values     = array( $lesson_id );
@@ -132,7 +173,7 @@ class Tables_Based_Course_Lessons_Repository {
 		);
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$this->wpdb->query( $query );
+		return false !== $this->wpdb->query( $query );
 	}
 
 	/**
