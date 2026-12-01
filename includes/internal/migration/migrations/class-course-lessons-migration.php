@@ -37,6 +37,21 @@ class Course_Lessons_Migration extends Migration_Abstract {
 	public const WRITTEN_OPTION_NAME = 'sensei_lms_course_lessons_written';
 
 	/**
+	 * Option holding how many lessons the fill could not write.
+	 *
+	 * @var string
+	 */
+	public const FAILED_OPTION_NAME = 'sensei_lms_course_lessons_failed';
+
+	/**
+	 * How many failed lessons get an error. The errors are stored in an option, and a table that rejects
+	 * every write would add one per lesson of the site.
+	 *
+	 * @var int
+	 */
+	private const MAX_ERRORS = 100;
+
+	/**
 	 * Service that writes the rows.
 	 *
 	 * @var Course_Lessons_Sync_Service
@@ -76,17 +91,22 @@ class Course_Lessons_Migration extends Migration_Abstract {
 		}
 
 		$result = $this->sync_service->sync_lessons( $lesson_ids );
+		$failed = (int) get_option( self::FAILED_OPTION_NAME, 0 );
 		foreach ( $result['failed'] as $lesson_id ) {
-			$this->add_error(
-				sprintf(
-					/* translators: %d: Lesson ID. */
-					__( 'The row of lesson %d could not be written.', 'sensei-lms' ),
-					$lesson_id
-				)
-			);
+			++$failed;
+			if ( $failed <= self::MAX_ERRORS ) {
+				$this->add_error(
+					sprintf(
+						/* translators: %d: Lesson ID. */
+						__( 'The row of lesson %d could not be written.', 'sensei-lms' ),
+						$lesson_id
+					)
+				);
+			}
 		}
 
 		update_option( self::WRITTEN_OPTION_NAME, (int) get_option( self::WRITTEN_OPTION_NAME, 0 ) + $result['written'] );
+		update_option( self::FAILED_OPTION_NAME, $failed );
 		update_option( self::LAST_LESSON_ID_OPTION_NAME, end( $lesson_ids ) );
 
 		return count( $lesson_ids );
@@ -114,12 +134,13 @@ class Course_Lessons_Migration extends Migration_Abstract {
 	}
 
 	/**
-	 * Clear the cursor and the count, so the next run starts from the first lesson.
+	 * Clear the cursor and the counts, so the next run starts from the first lesson.
 	 *
 	 * @since $$next-version$$
 	 */
 	public function clear_state(): void {
 		delete_option( self::LAST_LESSON_ID_OPTION_NAME );
 		delete_option( self::WRITTEN_OPTION_NAME );
+		delete_option( self::FAILED_OPTION_NAME );
 	}
 }

@@ -59,14 +59,21 @@ class Course_Lessons_Migration_Test extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * A lesson whose row cannot be written is recorded and the fill goes on, also when the rest of the batch
-	 * was already in sync.
+	 * A lesson whose row cannot be written is counted and the fill goes on, also when the rest of the batch
+	 * was already in sync. Its error is recorded only while the fill has few of them.
 	 *
 	 * @covers \Sensei\Internal\Migration\Migrations\Course_Lessons_Migration::run
+	 *
+	 * @dataProvider providerFailedBefore
+	 *
+	 * @param int $failed_before   Lessons the fill had failed to write before this run.
+	 * @param int $expected_failed Lessons the fill has failed to write after it.
+	 * @param int $expected_errors Errors this run records.
 	 */
-	public function testRun_OneLessonCannotBeWritten_RecordsItAndMovesOn(): void {
+	public function testRun_OneLessonCannotBeWritten_CountsItAndMovesOn( int $failed_before, int $expected_failed, int $expected_errors ): void {
 		/* Arrange. */
 		global $wpdb;
+		update_option( Course_Lessons_Migration::FAILED_OPTION_NAME, $failed_before );
 		$course_id  = $this->factory->course->create();
 		$lesson_ids = $this->factory->lesson->create_many( 2, array( 'meta_input' => array( '_lesson_course' => $course_id ) ) );
 		// The first lesson keeps its row; the second loses it and its write fails.
@@ -91,8 +98,20 @@ class Course_Lessons_Migration_Test extends \WP_UnitTestCase {
 		self::assertSame( 2, $processed, 'The whole batch should be processed.' );
 		self::assertSame( 0, (int) get_option( Course_Lessons_Migration::WRITTEN_OPTION_NAME ), 'Nothing should count as written.' );
 		self::assertSame( $lesson_ids[1], (int) get_option( Course_Lessons_Migration::LAST_LESSON_ID_OPTION_NAME ), 'The cursor should move past the failed lesson.' );
-		self::assertCount( 1, $migration->get_errors(), 'The failed lesson should be recorded once.' );
-		self::assertStringContainsString( (string) $lesson_ids[1], $migration->get_errors()[0], 'The error should name the failed lesson.' );
+		self::assertSame( $expected_failed, (int) get_option( Course_Lessons_Migration::FAILED_OPTION_NAME ), 'The failed lesson should be counted.' );
+		self::assertSame( $expected_errors, substr_count( implode( ' ', $migration->get_errors() ), (string) $lesson_ids[1] ), 'The errors should name the failed lesson, up to the limit.' );
+	}
+
+	/**
+	 * Lessons failed before the run, and the errors a new failed lesson adds.
+	 *
+	 * @return array
+	 */
+	public function providerFailedBefore(): array {
+		return array(
+			'hundredth failure is recorded'           => array( 99, 100, 1 ),
+			'failure after the limit is not recorded' => array( 100, 101, 0 ),
+		);
 	}
 
 	/**
