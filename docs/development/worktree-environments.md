@@ -23,14 +23,35 @@ Build assets in each new worktree; `make up` does not build them. Run
 `npm run build:assets` again after frontend changes, or use `npm run start` to
 rebuild automatically while developing.
 
-Environment identity uses Git's worktree metadata and the private registry location.
-Moving a linked checkout with `git worktree move` keeps its environment, ports, and
-data; run `make up` afterward to refresh the mounts. Cleanup recognizes the moved
-checkout as still registered.
+New environments have a persisted 32-character random ID. Legacy 16-character
+IDs remain valid and are never renamed. Older helpers ignore the new record
+format; use the updated helper to manage new environments. Private registry storage has its own
+identity file, and each Git worktree has an instance marker in its Git metadata.
+Moving the registry or using `git worktree move` keeps the environment ID, ports,
+and data. A newly created worktree gets a different identity even if Git reuses
+an old metadata directory. Run `make up` after a worktree move to refresh mounts.
+
+Existing environments keep their IDs, Docker names, volumes and databases. Normal
+use upgrades an unambiguous existing checkout's ownership record without changing
+its data. To upgrade legacy records explicitly, including environments whose
+checkouts no longer exist, run:
+
+```sh
+node scripts/sensei-env.cjs migrate
+# If legacy private storage has already moved, supply its original absolute path:
+SENSEI_ENV_HOME=/new/private/path node scripts/sensei-env.cjs migrate --from /old/private/path
+```
+
+Migration validates the original path-derived IDs before adding stable ownership
+metadata. It never starts or destroys containers. Changed or ambiguous checkout
+ownership fails instead of attaching the environment to a different worktree.
+Move the entire private registry, including its `registry-id` file; copying it is
+not a way to create an independent environment. Existing Docker bind mounts still
+need their original paths or a deliberate mount refresh after storage moves.
 
 New primary environments use the canonical Docker project `sensei-lms`. New linked
 worktree projects include a readable label and the unchanged stable ID, such as
-`sensei-dev-fix-module-order-1e3c7edc71e25742`. Linked worktrees use their branch
+`sensei-dev-fix-module-order-1e3c7edc71e2574208123456789abcde`. Linked worktrees use their branch
 name, or their folder name when detached. For automatically generated numeric
 worktree folders, the fallback label is `worktree`.
 Names are normalized to lowercase letters, digits, and hyphens and limited to 32
@@ -175,7 +196,7 @@ CI disables cloning.
 
 State lives in `~/.local/share/sensei-dev`, outside worktrees. Override this with an
 absolute `SENSEI_ENV_HOME` if needed; keep it consistent across commands, since
-linked-worktree Docker identities depend on the registry location. The canonical
+a separate private registry creates separate linked-worktree environments. The canonical
 primary project remains `sensei-lms` and cannot be shared across registries. The directory contains
 private settings, ownership records, generated configurations, runtime files,
 and uploads.
@@ -208,7 +229,16 @@ make down
 make destroy
 make env-prune
 make env-prune APPLY=1 IDS=0123456789abcdef,fedcba9876543210
+# Remove one verified, unused environment even if its checkout is gone:
+node scripts/sensei-env.cjs destroy --id 0123456789abcdef
 ```
+
+Exact-ID destruction uses the selected private registry and does not need the
+source checkout. It rejects primary environments. Confirm completion, ownership
+and lack of current users before invoking it; it removes that environment's data,
+even if its containers are running. It never removes Git worktrees or chats.
+Destroying and recreating an environment allocates a fresh ID, so historical
+claims cannot accidentally own its replacement.
 
 `down` stops the current worktree's environment while retaining data. `destroy`
 removes its containers, volumes, runtime files, and uploads. Unrelated private files,

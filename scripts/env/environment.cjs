@@ -77,6 +77,19 @@ function current() {
 	const id = registry.identity( worktree );
 	return registry.records().find( ( state ) => state.id === id );
 }
+function selectForDestroy( id ) {
+	if ( ! /^(?:[a-f0-9]{16}|[a-f0-9]{32})$/.test( id || '' ) ) {
+		throw new Error( 'destroy --id requires an environment ID from list.' );
+	}
+	const state = registry.records().find( ( item ) => item.id === id );
+	if ( ! state ) {
+		throw new Error( `Unknown environment: ${ id }` );
+	}
+	if ( state.primary || state.gitDir === state.commonDir ) {
+		throw new Error( 'Primary environments cannot be destroyed by ID.' );
+	}
+	return state;
+}
 function settingsFor() {
 	const settings = process.env.CI
 		? {}
@@ -124,6 +137,7 @@ async function create( options = {} ) {
 			);
 		const state = {
 			id,
+			...registry.ownership( worktree, metadata ),
 			worktree,
 			name,
 			project: canonical
@@ -512,7 +526,12 @@ async function destroy( state, orphanOnly = false ) {
 		const recorded = registry
 			.records()
 			.find( ( item ) => item.id === state.id );
-		if ( ! recorded || ( orphanOnly && ! registry.orphaned( recorded ) ) ) {
+		if (
+			! recorded ||
+			recorded.project !== state.project ||
+			recorded.worktreeId !== state.worktreeId ||
+			( orphanOnly && ! registry.orphaned( recorded ) )
+		) {
 			throw new Error(
 				'Environment ownership changed; run the cleanup preview again.'
 			);
@@ -545,7 +564,8 @@ async function destroy( state, orphanOnly = false ) {
 				);
 			}
 		}
-		fs.rmSync( registry.directory( state.id ), { recursive: true } );
+		fs.rmSync( registry.directory( recorded.id ), { recursive: true } );
+		registry.releaseBinding( recorded );
 	} );
 }
 async function list( states = registry.records() ) {
@@ -582,6 +602,7 @@ async function list( states = registry.records() ) {
 module.exports = {
 	run,
 	current,
+	selectForDestroy,
 	settingsFor,
 	create,
 	configuration,
