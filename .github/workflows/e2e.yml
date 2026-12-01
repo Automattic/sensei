@@ -58,8 +58,10 @@ jobs:
 
             - name: Configure Ubuntu package mirrors
               run: |
-                  # The Azure mirror can download too slowly to finish within the job timeout.
-                  printf 'https://archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://security.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee /etc/apt/apt-mirrors.txt
+                  # Keep independent mirrors available when a mirror stalls.
+                  printf 'https://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n' | sudo tee /etc/apt/apt-mirrors.txt
+                  # APT retries each URI before failing over to the next mirror.
+                  printf 'Acquire::Retries "0";\nAcquire::http::Timeout "10";\nAcquire::https::Timeout "10";\n' | sudo tee /etc/apt/apt.conf.d/zz-retries
 
             - name: Install Playwright
               run: npx playwright install --with-deps chromium
