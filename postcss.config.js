@@ -18,6 +18,5 @@ module.exports = {
 				},
 			},
 		} ),
-		require( 'postcss-color-function' ),
 	],
 };
