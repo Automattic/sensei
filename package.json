@@ -107,6 +107,8 @@
 		"@wordpress/blob": "4.33.1",
 		"@wordpress/block-library": "9.33.10",
 		"@wordpress/commands": "1.33.5",
+		"minimatch@>=7.0.0 <11.0.1": "^11.0.1",
+		"glob@>=10.0.0 <14.0.0": "^14.0.3",
 		"@wordpress/date": "5.33.1",
 		"@wordpress/deprecated": "4.33.1",
 		"@wordpress/dom": "4.33.1",
