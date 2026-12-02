@@ -16,7 +16,7 @@ module.exports = {
 		'<rootDir>/tests/e2e-playwright/',
 		'<rootDir>/tests/tooling/',
 	],
-	testEnvironment: 'jsdom',
+	testEnvironment: '<rootDir>/tests/jsdom-environment.js',
 	moduleNameMapper: {
 		'^@wordpress/hooks$': '<rootDir>/node_modules/@wordpress/hooks',
 		'\\.svg$': '<rootDir>/tests/__mocks__/svg.js',
@@ -27,4 +27,7 @@ module.exports = {
 		'node_modules/(?!(client-zip|marked|parsel-js|@wordpress)/)',
 	],
 	transform: defaultPreset.transform,
+	testEnvironmentOptions: {
+		customExportConditions: [ 'node', 'node-addons' ],
+	},
 };
