@@ -79,7 +79,7 @@
 		"eslint-import-resolver-typescript": "4.4.5",
 		"eslint-plugin-jest": "29.17.0",
 		"eslint-plugin-playwright": "2.12.1",
-		"globals": "17.13.0",
+		"globals": "17.14.0",
 		"husky": "9.1.7",
 		"jest": "30.5.2",
 		"jest-environment-jsdom": "30.5.2",
@@ -91,7 +91,7 @@
 		"svg-spritemap-webpack-plugin": "5.1.5",
 		"taffydb": "npm:@jsdoc/salty@0.2.12",
 		"typescript": "5.9.3",
-		"typescript-eslint": "8.72.0",
+		"typescript-eslint": "8.72.1",
 		"wp-hookdoc": "0.2.0"
 	},
 	"overrides": {
