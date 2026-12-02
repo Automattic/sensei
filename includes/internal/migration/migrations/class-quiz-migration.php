@@ -82,10 +82,8 @@ class Quiz_Migration extends Migration_Abstract {
 		$processed         = 0;
 		$last_processed_id = null;
 
-		foreach ( $comments as $comment ) {
-			$quiz_id = Validation_Records::get_quiz_id( (int) $comment->comment_post_ID );
-			$records = array();
-			$source  = $quiz_id ? Quiz_Submission_Source::inspect( $quiz_id, (int) $comment->user_id, $records ) : null;
+		foreach ( Validation_Records::read_quiz_migration_records( $comments ) as [ $comment, $quiz_id, $records ] ) {
+			$source = $quiz_id ? Quiz_Submission_Source::inspect( $quiz_id, (int) $comment->user_id, $records ) : null;
 			foreach ( $source['errors'] ?? array() as $error ) {
 				$this->add_error( $error->get_message() . ' ' . (string) wp_json_encode( $error->get_data() ) );
 			}
