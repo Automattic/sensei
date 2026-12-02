@@ -37,8 +37,9 @@ use Sensei\Internal\Student_Progress\Progress_Start_Date;
  * @since 4.28.0
  */
 class Validation_Records {
-	private const BATCH_SIZE        = 200;
-	private const COMMENT_META_KEYS = array( 'start', 'questions_asked', 'grade', 'quiz_answers', 'quiz_grades', 'quiz_answers_feedback' );
+	private const BATCH_SIZE           = 200;
+	private const MIGRATION_BATCH_SIZE = 50;
+	private const COMMENT_META_KEYS    = array( 'start', 'questions_asked', 'grade', 'quiz_answers', 'quiz_grades', 'quiz_answers_feedback' );
 
 	/**
 	 * Get the comment records of a given activity type.
@@ -164,33 +165,175 @@ class Validation_Records {
 	 * @return int The quiz ID, or zero when no quiz exists.
 	 */
 	public static function get_quiz_id( int $lesson_id ): int {
+		$quizzes = self::get_lesson_quizzes( array( $lesson_id ) );
+		return (int) ( $quizzes[ $lesson_id ]->ID ?? 0 );
+	}
+
+	/**
+	 * Load each lesson's selected quiz and its stored parent for source inspection.
+	 *
+	 * @param int[] $lesson_ids The lesson IDs in the batch.
+	 * @return array<int, object> Matching quiz records keyed by lesson ID.
+	 */
+	private static function get_lesson_quizzes( array $lesson_ids ): array {
 		global $wpdb;
 
 		$excluded_statuses = get_post_stati( array( 'exclude_from_search' => true ) );
 		$placeholders      = implode( ', ', array_fill( 0, count( $excluded_statuses ), '%s' ) );
 		$status_condition  = $excluded_statuses ? ' AND post_status NOT IN (' . $placeholders . ')' : '';
+		$status_args       = array_values( $excluded_statuses );
+		$lessons           = implode( ' UNION ALL ', array_fill( 0, count( $lesson_ids ), 'SELECT %d AS lesson_id' ) );
 		$rows              = self::query(
-			'SELECT ID FROM %i WHERE post_parent = %d AND post_type = %s' . $status_condition . ' ORDER BY post_title DESC LIMIT 1',
-			array_merge( array( $wpdb->posts, $lesson_id, 'quiz' ), array_values( $excluded_statuses ) ),
-			'lesson quiz'
+			'SELECT lessons.lesson_id, quiz.ID, quiz.post_parent,
+				CASE WHEN quiz.ID IS NULL THEN (
+					SELECT meta_value FROM %i WHERE post_id = lessons.lesson_id AND meta_key = %s ORDER BY meta_id LIMIT 1
+				) END AS fallback_quiz
+			FROM (' . $lessons . ') AS lessons
+			LEFT JOIN %i AS quiz ON quiz.ID = (
+				SELECT ID FROM %i WHERE post_parent = lessons.lesson_id AND post_type = %s' . $status_condition . '
+				ORDER BY post_title DESC LIMIT 1
+			)',
+			array_merge( array( $wpdb->postmeta, '_lesson_quiz' ), $lesson_ids, array( $wpdb->posts, $wpdb->posts, 'quiz' ), $status_args ),
+			'lesson quizzes'
 		);
 
-		if ( $rows ) {
-			return (int) $rows[0]->ID;
+		$quizzes  = array();
+		$fallback = array();
+		foreach ( $rows as $row ) {
+			if ( $row->ID ) {
+				$quizzes[ (int) $row->lesson_id ] = $row;
+				continue;
+			}
+
+			$quiz_id = (int) maybe_unserialize( $row->fallback_quiz ?? '' );
+			if ( $quiz_id ) {
+				$fallback[ (int) $row->lesson_id ] = $quiz_id;
+			}
 		}
 
-		$quiz_id = (int) self::get_metadata( 'post', $lesson_id, '_lesson_quiz' );
-		if ( ! $quiz_id ) {
-			return 0;
+		if ( ! $fallback ) {
+			return $quizzes;
 		}
 
-		$rows = self::query(
-			'SELECT ID FROM %i WHERE ID = %d AND post_type = %s' . $status_condition . ' LIMIT 1',
-			array_merge( array( $wpdb->posts, $quiz_id, 'quiz' ), array_values( $excluded_statuses ) ),
-			'lesson quiz metadata target'
+		$quiz_ids = array_unique( array_values( $fallback ) );
+		$ids      = implode( ', ', array_fill( 0, count( $quiz_ids ), '%d' ) );
+		$rows     = self::query(
+			'SELECT ID, post_parent FROM %i WHERE ID IN (' . $ids . ') AND post_type = %s' . $status_condition,
+			array_merge( array( $wpdb->posts ), $quiz_ids, array( 'quiz' ), $status_args ),
+			'lesson quiz metadata targets'
 		);
+		$targets  = array_column( $rows, null, 'ID' );
+		foreach ( $fallback as $lesson_id => $quiz_id ) {
+			if ( isset( $targets[ $quiz_id ] ) ) {
+				$quizzes[ $lesson_id ] = $targets[ $quiz_id ];
+			}
+		}
 
-		return $rows ? (int) $rows[0]->ID : 0;
+		return $quizzes;
+	}
+
+	/**
+	 * Prefetch the persisted source records, keeping each quiz and student isolated.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param object[] $comments Selected migration comments, in cursor order.
+	 * @return Generator<int, array{object, int, array}> Comment, resolved quiz ID, and its inspection records.
+	 */
+	public static function read_quiz_migration_records( array $comments ): Generator {
+		global $wpdb;
+
+		foreach ( array_chunk( $comments, self::MIGRATION_BATCH_SIZE ) as $batch ) {
+			$lesson_ids = array_unique( array_map( 'intval', array_column( $batch, 'comment_post_ID' ) ) );
+			$quizzes    = self::get_lesson_quizzes( $lesson_ids );
+			$pairs      = array();
+			$quiz_pairs = array();
+			foreach ( $batch as $comment ) {
+				$quiz    = $quizzes[ (int) $comment->comment_post_ID ] ?? null;
+				$user_id = (int) $comment->user_id;
+				if ( $quiz && $quiz->post_parent && $user_id ) {
+					$parent_id                               = (int) $quiz->post_parent;
+					$quiz_id                                 = (int) $quiz->ID;
+					$pairs[ $parent_id . ':' . $user_id ]    = array( $parent_id, $user_id );
+					$quiz_pairs[ $quiz_id . ':' . $user_id ] = array( $quiz_id, $user_id );
+				}
+			}
+
+			$source_comments = array();
+			$canonical_ids   = array();
+			if ( $pairs ) {
+				$placeholders = implode( ', ', array_fill( 0, count( $pairs ), '(%d, %d)' ) );
+				$rows         = self::query(
+					'SELECT comment_ID, comment_post_ID, user_id, comment_approved, comment_date_gmt FROM %i
+					WHERE comment_type = %s AND (comment_post_ID, user_id) IN (' . $placeholders . ') ORDER BY comment_ID',
+					array_merge( array( $wpdb->comments, 'sensei_lesson_status' ), ...array_values( $pairs ) ),
+					'lesson progress comments'
+				);
+				foreach ( $rows as $row ) {
+					$key = $row->comment_post_ID . ':' . $row->user_id;
+					if ( ! isset( $source_comments[ $key ] ) ) {
+						$canonical_ids[] = (int) $row->comment_ID;
+					}
+					$source_comments[ $key ][] = $row;
+				}
+			}
+
+			$metadata = array();
+			if ( $canonical_ids ) {
+				foreach ( self::read_comment_metadata( $canonical_ids ) as $row ) {
+					$metadata[ (int) $row->comment_id ][] = $row;
+				}
+			}
+
+			// Only view/reset inspection needs the destination rows. Load them on the first check.
+			$load_submissions = static function ( int $quiz_id, int $user_id ) use ( $quiz_pairs ): array {
+				static $submissions;
+				if ( null === $submissions ) {
+					$submissions = self::get_quiz_migration_submissions( $quiz_pairs );
+				}
+				return $submissions[ $quiz_id . ':' . $user_id ] ?? array();
+			};
+
+			foreach ( $batch as $comment ) {
+				$quiz             = $quizzes[ (int) $comment->comment_post_ID ] ?? null;
+				$quiz_id          = (int) ( $quiz->ID ?? 0 );
+				$parent_id        = (int) ( $quiz->post_parent ?? 0 );
+				$matched_comments = $source_comments[ $parent_id . ':' . (int) $comment->user_id ] ?? array();
+				$comment_id       = (int) ( $matched_comments[0]->comment_ID ?? 0 );
+				yield array(
+					$comment,
+					$quiz_id,
+					array(
+						'quiz_parent'      => $parent_id,
+						'comments'         => $matched_comments,
+						'comment_meta'     => $metadata[ $comment_id ] ?? array(),
+						'load_submissions' => $load_submissions,
+					),
+				);
+			}
+		}
+	}
+
+	/**
+	 * Load the existing submissions for quiz/student pairs in the current batch.
+	 *
+	 * @param array $pairs Quiz/student pairs to load.
+	 * @return array Rows grouped by quiz and student.
+	 */
+	private static function get_quiz_migration_submissions( array $pairs ): array {
+		global $wpdb;
+
+		$placeholders = implode( ', ', array_fill( 0, count( $pairs ), '(%d, %d)' ) );
+		$rows         = self::query(
+			'SELECT * FROM %i WHERE (quiz_id, user_id) IN (' . $placeholders . ') ORDER BY id',
+			array_merge( array( $wpdb->prefix . 'sensei_lms_quiz_submissions' ), ...array_values( $pairs ) ),
+			'quiz submission table'
+		);
+		$submissions  = array();
+		foreach ( $rows as $row ) {
+			$submissions[ $row->quiz_id . ':' . $row->user_id ][] = $row;
+		}
+		return $submissions;
 	}
 
 	/**
@@ -249,12 +392,23 @@ class Validation_Records {
 	 * @return object[] Stored metadata rows.
 	 */
 	private static function get_comment_metadata_rows( int $comment_id, ?array &$records = null ): array {
-		global $wpdb;
-
 		$comment_ids = array_column( $records['comments'] ?? array(), 'comment_ID' );
 		$comment_ids = $comment_ids ? $comment_ids : array( $comment_id );
-		$ids         = implode( ', ', array_fill( 0, count( $comment_ids ), '%d' ) );
-		$keys        = implode( ', ', array_fill( 0, count( self::COMMENT_META_KEYS ), '%s' ) );
+		return self::read_comment_metadata( $comment_ids, $records );
+	}
+
+	/**
+	 * Read the selected fields directly in ascending metadata ID order per comment.
+	 *
+	 * @param int[]      $comment_ids The source comment IDs.
+	 * @param array|null $records Shared rows for one targeted inspection.
+	 * @return object[] Stored metadata rows.
+	 */
+	private static function read_comment_metadata( array $comment_ids, ?array &$records = null ): array {
+		global $wpdb;
+
+		$ids  = implode( ', ', array_fill( 0, count( $comment_ids ), '%d' ) );
+		$keys = implode( ', ', array_fill( 0, count( self::COMMENT_META_KEYS ), '%s' ) );
 
 		return self::query(
 			'SELECT meta_id, comment_id, meta_key, meta_value FROM %i
@@ -428,7 +582,7 @@ class Validation_Records {
 	 * @return Comments_Based_Submission|null
 	 */
 	public static function get_comments_submission( int $quiz_id, int $user_id, ?array &$records = null ): ?Comments_Based_Submission {
-		$lesson_id = self::get_lesson_id( $quiz_id );
+		$lesson_id = $records['quiz_parent'] ?? self::get_lesson_id( $quiz_id );
 		$comment   = $lesson_id ? self::get_progress_comment( 'lesson', $lesson_id, $user_id, $records ) : null;
 		if ( ! $comment ) {
 			return null;
@@ -469,6 +623,10 @@ class Validation_Records {
 	 */
 	public static function get_tables_submission( int $quiz_id, int $user_id, ?array &$records = null ): ?Tables_Based_Submission {
 		global $wpdb;
+
+		if ( isset( $records['load_submissions'] ) && ! isset( $records['submissions'] ) ) {
+			$records['submissions'] = $records['load_submissions']( $quiz_id, $user_id );
+		}
 
 		$rows = self::query(
 			'SELECT * FROM %i WHERE quiz_id = %d AND user_id = %d' . ( null === $records ? ' LIMIT 1' : ' ORDER BY id' ),

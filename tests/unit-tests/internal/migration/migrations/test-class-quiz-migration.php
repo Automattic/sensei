@@ -119,6 +119,96 @@ class Quiz_Migration_Test extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * A lesson with multiple child quizzes uses the highest title among the eligible quizzes.
+	 *
+	 * @covers \Sensei\Internal\Migration\Migrations\Quiz_Migration::run
+	 */
+	public function testRun_MoreThanOneChildQuizWasStored_UsesHighestEligibleTitle(): void {
+		$student_id = self::factory()->user->create();
+		$lesson_id  = $this->factory->lesson->create();
+		$lower_quiz = $this->factory->quiz->create(
+			array(
+				'post_parent' => $lesson_id,
+				'post_title'  => 'A lower quiz',
+			)
+		);
+		$quiz_id    = $this->factory->quiz->create(
+			array(
+				'post_parent' => $lesson_id,
+				'post_title'  => 'B selected quiz',
+			)
+		);
+		$trash_quiz = $this->factory->quiz->create(
+			array(
+				'post_parent' => $lesson_id,
+				'post_title'  => 'Z excluded quiz',
+				'post_status' => 'trash',
+			)
+		);
+		update_post_meta( $lesson_id, '_lesson_quiz', $lower_quiz );
+		$comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $lesson_id,
+				'user_id'          => $student_id,
+				'comment_type'     => 'sensei_lesson_status',
+				'comment_approved' => 'graded',
+			)
+		);
+		add_comment_meta( $comment_id, 'grade', '62.75' );
+
+		$this->migration->run( false );
+
+		$submission = Validation_Records::get_tables_submission( $quiz_id, $student_id );
+		self::assertSame( 62.75, $submission ? $submission->get_final_grade() : null, 'The highest eligible title must receive the stored grade.' );
+		self::assertNull( Validation_Records::get_tables_submission( $lower_quiz, $student_id ), 'The fallback must not override an eligible child quiz.' );
+		self::assertNull( Validation_Records::get_tables_submission( $trash_quiz, $student_id ), 'The higher titled trashed quiz must be excluded.' );
+	}
+
+	/**
+	 * Legacy fallback metadata may reference a quiz whose saved parent is another lesson.
+	 *
+	 * @covers \Sensei\Internal\Migration\Migrations\Quiz_Migration::run
+	 */
+	public function testRun_FallbackQuizBelongedToAnotherLesson_CopiesItsParentHistoryForTheSameStudent(): void {
+		$student_id       = self::factory()->user->create();
+		$other_student_id = self::factory()->user->create();
+		$parent_lesson_id = $this->factory->lesson->create();
+		$source_lesson_id = $this->factory->lesson->create();
+		$quiz_id          = $this->factory->quiz->create( array( 'post_parent' => $parent_lesson_id ) );
+		$unused_quiz_id   = $this->factory->quiz->create( array( 'post_parent' => $parent_lesson_id ) );
+		add_post_meta( $source_lesson_id, '_lesson_quiz', $quiz_id );
+		add_post_meta( $source_lesson_id, '_lesson_quiz', $unused_quiz_id );
+
+		$parent_comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $parent_lesson_id,
+				'user_id'          => $student_id,
+				'comment_type'     => 'sensei_lesson_status',
+				'comment_approved' => 'graded',
+			)
+		);
+		add_comment_meta( $parent_comment_id, 'grade', '72.25' );
+		update_option( Quiz_Migration::LAST_COMMENT_ID_OPTION_NAME, $parent_comment_id );
+		foreach ( array( $student_id, $other_student_id ) as $user_id ) {
+			$comment_id = wp_insert_comment(
+				array(
+					'comment_post_ID'  => $source_lesson_id,
+					'user_id'          => $user_id,
+					'comment_type'     => 'sensei_lesson_status',
+					'comment_approved' => 'graded',
+				)
+			);
+			add_comment_meta( $comment_id, 'grade', '36.50' );
+		}
+
+		$this->migration->run( false );
+
+		$submission = Validation_Records::get_tables_submission( $quiz_id, $student_id );
+		self::assertSame( 72.25, $submission ? $submission->get_final_grade() : null, 'The first fallback quiz must receive the matching student grade from its actual parent.' );
+		self::assertNull( Validation_Records::get_tables_submission( $quiz_id, $other_student_id ), 'A missing parent comment must never borrow another student grade.' );
+	}
+
+	/**
 	 * Migration copies one coherent source submission, answers, grades and feedback.
 	 *
 	 * @dataProvider quiz_source_cases
