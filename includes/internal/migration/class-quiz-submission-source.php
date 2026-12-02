@@ -66,8 +66,40 @@ class Quiz_Submission_Source {
 			return $result;
 		}
 
-		$final_grade     = Validation_Records::get_metadata( 'comment', $comment_id, 'grade', $records );
-		$has_final_grade = is_numeric( $final_grade ) || 'NAN' === $final_grade;
+		$final_grade         = Validation_Records::get_metadata( 'comment', $comment_id, 'grade', $records );
+		$has_final_grade     = is_numeric( $final_grade ) || 'NAN' === $final_grade;
+		$questions_asked     = Validation_Records::get_metadata( 'comment', $comment_id, 'questions_asked', $records );
+		$is_completion_grade = 'passed' === $comments[0]->comment_approved
+			&& is_numeric( $final_grade ) && 0.0 === (float) $final_grade;
+		// Marking a course complete can leave a placeholder zero without a quiz attempt.
+		if ( ! $has_question_history && $is_completion_grade ) {
+			$result['submission'] = null;
+			return $result;
+		}
+
+		// Empty entries left by older resets can survive manual course completion.
+		if ( in_array( $comments[0]->comment_approved, array( 'in-progress', 'passed', 'complete' ), true )
+			&& in_array( 'questions_asked', $keys, true ) && in_array( 'grade', $keys, true )
+			&& '' === $final_grade
+			&& '' === $questions_asked && ! $has_answer_history
+			&& ! Validation_Records::get_tables_submission( $quiz_id, $student_id, $records )
+			&& empty( $records['submissions'] )
+		) {
+			return $result;
+		}
+
+		// Older quiz views saved question selections before any answers were saved.
+		// Existing HPPS submissions still need comparison against the source history.
+		if ( ! $has_answer_history && is_string( $questions_asked )
+			&& 1 === preg_match( '/^[1-9][0-9]*(?:,[1-9][0-9]*)*$/D', $questions_asked )
+			&& ( '' === $final_grade || $is_completion_grade )
+			&& ! in_array( $comments[0]->comment_approved, array( 'graded', 'ungraded', 'failed' ), true )
+			&& ! Validation_Records::get_tables_submission( $quiz_id, $student_id, $records )
+			&& empty( $records['submissions'] )
+		) {
+			$result['submission'] = null;
+			return $result;
+		}
 
 		if ( $has_final_grade ) {
 			$numeric_grade = 'NAN' === $final_grade ? 0.0 : (float) $final_grade;

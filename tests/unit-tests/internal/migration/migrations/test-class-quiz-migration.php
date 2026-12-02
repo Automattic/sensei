@@ -521,6 +521,7 @@ class Quiz_Migration_Test extends \WP_UnitTestCase {
 	public static function progress_without_answers(): array {
 		$missing_answers = array( 'Unsupported historical data: saved answers are missing or malformed. This cannot be repaired automatically.' );
 		return array(
+			'course marked complete'        => array( 'passed', 0, array(), array() ),
 			'nonzero grade without history' => array( 'passed', 50, array(), array(), 50.0 ),
 			'unfinished quiz with a grade'  => array( 'in-progress', 0, array(), array(), 0.0 ),
 			'empty question marker exists'  => array( 'passed', 0, array(), array( 'questions_asked' => '' ), 0.0 ),
@@ -544,6 +545,9 @@ class Quiz_Migration_Test extends \WP_UnitTestCase {
 				),
 				array(),
 			),
+			'legacy quiz reset'             => array( 'in-progress', '', array(), array( 'questions_asked' => '' ) ),
+			'reset quiz marked complete'    => array( 'passed', '', array(), array( 'questions_asked' => '' ) ),
+			'completed lesson after reset'  => array( 'complete', '', array(), array( 'questions_asked' => '' ) ),
 			'completed reset with HPPS'     => array( 'passed', '', $missing_answers, array( 'questions_asked' => '' ), 75.0, 75.0 ),
 			'completed reset with grades'   => array(
 				'passed',
@@ -563,6 +567,8 @@ class Quiz_Migration_Test extends \WP_UnitTestCase {
 					'quiz_grades'     => array(),
 				),
 			),
+			'quiz viewed without answers'   => array( 'in-progress', '', array(), array( 'questions_asked' => '123' ) ),
+			'completed quiz later viewed'   => array( 'passed', 0, array(), array( 'questions_asked' => '123' ) ),
 			'graded quiz without answers'   => array( 'graded', '', $missing_answers, array( 'questions_asked' => '123' ) ),
 			'question list with a score'    => array( 'passed', 50, array(), array( 'questions_asked' => '123' ), 50.0 ),
 			'question list with points'     => array(
