@@ -40,11 +40,35 @@ function record( worktree, port = 9000 ) {
 	const id = registry.identity( worktree );
 	const state = {
 		id,
+		...registry.ownership( worktree ),
 		worktree,
 		project: `sensei-dev-${ id }`,
 		...registry.gitMetadata( worktree ),
 		port,
 		testsPort: port + 1,
+	};
+	registry.writeJSON(
+		path.join( registry.directory( id ), 'state.json' ),
+		state
+	);
+	return state;
+}
+
+function legacyRecord( worktree, primary = false ) {
+	const metadata = registry.gitMetadata( worktree );
+	const id = require( 'node:crypto' )
+		.createHash( 'sha256' )
+		.update( registry.home() + '\0' + metadata.gitDir )
+		.digest( 'hex' )
+		.slice( 0, 16 );
+	const state = {
+		id,
+		worktree,
+		...metadata,
+		project: primary ? 'sensei-lms' : 'sensei-dev-' + id,
+		...( primary ? { primary: true } : {} ),
+		initialized: true,
+		createdAt: new Date().toISOString(),
 	};
 	registry.writeJSON(
 		path.join( registry.directory( id ), 'state.json' ),
@@ -65,6 +89,248 @@ test( 'identity keeps worktrees separate', () => {
 
 	assert.equal( new Set( ids ).size, 2 );
 	assert.equal( ids[ 0 ], registry.identity( worktree ) );
+} );
+
+test( 'identity preserves environment data when private storage moves', () => {
+	const state = record( path.join( temporary, 'checkout' ) );
+	const oldHome = registry.home();
+	fs.writeFileSync(
+		path.join( registry.directory( state.id ), 'saved-data' ),
+		'keep'
+	);
+	const moved = path.join( temporary, 'moved-private' );
+	fs.renameSync( oldHome, moved );
+	process.env.SENSEI_ENV_HOME = moved;
+
+	assert.equal( registry.identity( state.worktree ), state.id );
+	assert.equal( registry.records()[ 0 ].project, state.project );
+	assert.equal(
+		fs.readFileSync(
+			path.join( registry.directory( state.id ), 'saved-data' ),
+			'utf8'
+		),
+		'keep'
+	);
+} );
+
+test( 'identity does not reuse an environment after Git reuses its metadata directory', () => {
+	const main = path.join( temporary, 'main' );
+	gitRepository( main );
+	const checkout = path.join( temporary, 'same-name' );
+	execFileSync(
+		'git',
+		[ '-C', main, 'worktree', 'add', '--detach', checkout ],
+		{ stdio: 'ignore' }
+	);
+	const previous = record( checkout );
+	execFileSync( 'git', [ '-C', main, 'worktree', 'remove', checkout ], {
+		stdio: 'ignore',
+	} );
+	execFileSync(
+		'git',
+		[ '-C', main, 'worktree', 'add', '--detach', checkout ],
+		{ stdio: 'ignore' }
+	);
+
+	assert.equal( registry.gitMetadata( checkout ).gitDir, previous.gitDir );
+	assert.notEqual( registry.identity( checkout ), previous.id );
+	assert.equal( registry.orphaned( previous ), true );
+	assert.equal( registry.records()[ 0 ].worktree, previous.worktree );
+} );
+
+for ( const [ moved, primary ] of [
+	[ false, false ],
+	[ true, false ],
+	[ false, true ],
+] ) {
+	test( `migrate preserves legacy IDs and stored data (${
+		( primary ? 'primary' : 'linked' ) +
+		( moved ? ' relocated registry' : ' existing registry' )
+	})`, () => {
+		const worktree = path.join( temporary, 'checkout' );
+		gitRepository( worktree );
+		const original = registry.home();
+		const metadata = registry.gitMetadata( worktree );
+		const id = require( 'node:crypto' )
+			.createHash( 'sha256' )
+			.update( original + '\0' + metadata.gitDir )
+			.digest( 'hex' )
+			.slice( 0, 16 );
+		const state = {
+			id,
+			worktree,
+			...metadata,
+			project: primary ? 'sensei-lms' : 'sensei-dev-' + id,
+			...( primary ? { primary: true } : {} ),
+			initialized: true,
+			createdAt: new Date().toISOString(),
+		};
+		registry.writeJSON(
+			path.join( registry.directory( id ), 'state.json' ),
+			state
+		);
+		fs.writeFileSync(
+			path.join( registry.directory( id ), 'saved-data' ),
+			'existing data'
+		);
+		if ( moved ) {
+			const destination = path.join( temporary, 'relocated' );
+			fs.renameSync( original, destination );
+			process.env.SENSEI_ENV_HOME = destination;
+		}
+
+		const migrated = registry.migrate( original )[ 0 ];
+
+		assert.equal( registry.identity( worktree ), id );
+		assert.equal( migrated.project, state.project );
+		assert.equal( migrated.initialized, true );
+		assert.equal(
+			fs.readFileSync(
+				path.join( registry.directory( id ), 'saved-data' ),
+				'utf8'
+			),
+			'existing data'
+		);
+	} );
+}
+
+test( 'records preserves legacy ownership when Git metadata points at another checkout', () => {
+	const main = path.join( temporary, 'main' );
+	gitRepository( main );
+	const worktree = path.join( temporary, 'old', 'same' );
+	const replacement = path.join( temporary, 'new', 'same' );
+	execFileSync(
+		'git',
+		[ '-C', main, 'worktree', 'add', '--detach', worktree ],
+		{ stdio: 'ignore' }
+	);
+	const state = legacyRecord( worktree );
+	execFileSync( 'git', [ '-C', main, 'worktree', 'remove', worktree ], {
+		stdio: 'ignore',
+	} );
+	execFileSync(
+		'git',
+		[ '-C', main, 'worktree', 'add', '--detach', replacement ],
+		{ stdio: 'ignore' }
+	);
+
+	assert.equal( registry.gitMetadata( replacement ).gitDir, state.gitDir );
+	assert.equal( registry.records()[ 0 ].worktree, worktree );
+	assert.equal( registry.orphaned( state ), true );
+	assert.notEqual( registry.identity( replacement ), state.id );
+} );
+
+test( 'migrate refuses a replacement checkout without rebinding existing data', () => {
+	const main = path.join( temporary, 'main' );
+	gitRepository( main );
+	const worktree = path.join( temporary, 'same' );
+	execFileSync(
+		'git',
+		[ '-C', main, 'worktree', 'add', '--detach', worktree ],
+		{ stdio: 'ignore' }
+	);
+	const state = legacyRecord( worktree );
+	const stateFile = path.join( registry.directory( state.id ), 'state.json' );
+	const original = fs.readFileSync( stateFile, 'utf8' );
+	const data = path.join( registry.directory( state.id ), 'saved-data' );
+	fs.writeFileSync( data, 'keep' );
+	execFileSync( 'git', [ '-C', main, 'worktree', 'remove', worktree ], {
+		stdio: 'ignore',
+	} );
+	execFileSync(
+		'git',
+		[ '-C', main, 'worktree', 'add', '--detach', worktree ],
+		{ stdio: 'ignore' }
+	);
+
+	assert.throws( () => registry.migrate(), /Changed checkout ownership/ );
+	assert.equal( fs.readFileSync( stateFile, 'utf8' ), original );
+	assert.equal( fs.readFileSync( data, 'utf8' ), 'keep' );
+} );
+
+test( 'selectForDestroy selects a missing linked checkout without selecting the primary', () => {
+	const main = path.join( temporary, 'main' );
+	gitRepository( main );
+	const primaryState = record( main );
+	const checkout = path.join( temporary, 'linked' );
+	execFileSync(
+		'git',
+		[ '-C', main, 'worktree', 'add', '--detach', checkout ],
+		{ stdio: 'ignore' }
+	);
+	const state = record( checkout );
+	execFileSync( 'git', [ '-C', main, 'worktree', 'remove', checkout ], {
+		stdio: 'ignore',
+	} );
+
+	assert.equal(
+		environment.selectForDestroy( state.id ).project,
+		state.project
+	);
+	assert.throws(
+		() => environment.selectForDestroy( primaryState.id ),
+		/Primary environments/
+	);
+	assert.throws(
+		() => environment.selectForDestroy( '0000000000000000' ),
+		/Unknown environment/
+	);
+} );
+
+test( 'new environments do not break the legacy registry directory reader', () => {
+	const legacy = path.join( temporary, 'legacy' );
+	gitRepository( legacy );
+	const previous = legacyRecord( legacy );
+	const current = record( path.join( temporary, 'new' ) );
+
+	// The previous helper only enumerated 16-character environment directories.
+	const legacyIds = fs
+		.readdirSync( path.join( registry.home(), 'environments' ) )
+		.filter( ( id ) => /^[a-f0-9]{16}$/.test( id ) );
+
+	assert.deepEqual( legacyIds, [ previous.id ] );
+	assert.deepEqual(
+		new Set( registry.records().map( ( state ) => state.id ) ),
+		new Set( [ previous.id, current.id ] )
+	);
+} );
+
+test( 'identity upgrades an existing legacy checkout without replacing its environment', () => {
+	const worktree = path.join( temporary, 'legacy' );
+	gitRepository( worktree );
+	const metadata = registry.gitMetadata( worktree );
+	const id = require( 'node:crypto' )
+		.createHash( 'sha256' )
+		.update( registry.home() + '\0' + metadata.gitDir )
+		.digest( 'hex' )
+		.slice( 0, 16 );
+	const state = {
+		id,
+		worktree,
+		...metadata,
+		project: 'sensei-dev-' + id,
+		createdAt: new Date().toISOString(),
+		initialized: true,
+	};
+	registry.writeJSON(
+		path.join( registry.directory( id ), 'state.json' ),
+		state
+	);
+	fs.writeFileSync(
+		path.join( registry.directory( id ), 'saved-data' ),
+		'existing data'
+	);
+
+	assert.equal( registry.identity( worktree ), id );
+	assert.equal( registry.records()[ 0 ].project, state.project );
+	assert.equal( registry.records()[ 0 ].initialized, true );
+	assert.equal(
+		fs.readFileSync(
+			path.join( registry.directory( id ), 'saved-data' ),
+			'utf8'
+		),
+		'existing data'
+	);
 } );
 
 test( 'allocatePorts skips reserved and occupied ports', async () => {
@@ -351,6 +617,8 @@ if (args.includes('inspect')) {
 			} else {
 				await environment.destroy( state );
 				assert.equal( registry.records().length, 0 );
+				assert.equal( fs.existsSync( worktree ), true );
+				assert.notEqual( registry.identity( worktree ), state.id );
 			}
 			const calls = fs
 				.readFileSync( log, 'utf8' )
@@ -1582,7 +1850,9 @@ test( 'the primary environment skips automatic self-cloning but rejects explicit
 } );
 
 for ( const adopt of [ false, true ] ) {
-	test( `create uses the canonical primary project ${ adopt ? 'with existing data' : 'for a fresh site' }`, async () => {
+	test( `create uses the canonical primary project ${
+		adopt ? 'with existing data' : 'for a fresh site'
+	}`, async () => {
 		const checkout = path.join( temporary, 'primary' );
 		gitRepository( checkout );
 		const fixture = existingPrimaryFixture( checkout );
@@ -1598,7 +1868,9 @@ for ( const adopt of [ false, true ] ) {
 			`#!${ process.execPath }
 const args=process.argv.slice(2);
 if(args[0]==='ps') console.log(${ JSON.stringify( adopt ? 'existing' : '' ) });
-else if(args[0]==='inspect') console.log(${ JSON.stringify( JSON.stringify( fixture.containers ) ) });
+else if(args[0]==='inspect') console.log(${ JSON.stringify(
+				JSON.stringify( fixture.containers )
+			) });
 else if(args[0]==='volume' && args[1]==='ls') console.log('');
 else process.exit(21);
 `,
@@ -1607,7 +1879,9 @@ else process.exit(21);
 		const previous = process.env.PATH;
 		process.env.PATH = `${ bin }${ path.delimiter }${ previous }`;
 		try {
-			const local = require( path.join( checkout, 'scripts/env/environment.cjs' ) );
+			const local = require(
+				path.join( checkout, 'scripts/env/environment.cjs' )
+			);
 
 			const created = await local.create();
 
@@ -1630,10 +1904,15 @@ test( 'primary adoption refuses database volumes without their original containe
 			if ( args[ 0 ] === 'ps' ) return '';
 			if ( args[ 0 ] === 'volume' && args[ 1 ] === 'ls' )
 				return 'sensei-lms_mysql';
-			assert.fail( 'Orphaned database inspection must not change resources.' );
+			assert.fail(
+				'Orphaned database inspection must not change resources.'
+			);
 		},
 	};
 	const primary = require( '../../scripts/env/primary.cjs' );
 
-	await assert.rejects( primary.existing( state, commands ), /original Compose/ );
+	await assert.rejects(
+		primary.existing( state, commands ),
+		/original Compose/
+	);
 } );
