@@ -5,6 +5,11 @@ const registry = require( './registry.cjs' );
 const cloning = require( './clone.cjs' );
 const storage = require( './storage.cjs' );
 const primary = require( './primary.cjs' );
+const {
+	isolatedUrls,
+	siteUrls,
+	wordpressConfig,
+} = require( './site-urls.cjs' );
 const { stream } = require( './stream.cjs' );
 
 const toolRoot = path.resolve( __dirname, '../..' );
@@ -232,7 +237,10 @@ function configuration( state, configured ) {
 	}
 	config.env = {
 		development: {
-			config: { DISABLE_WP_CRON: true },
+			config: {
+				DISABLE_WP_CRON: true,
+				...wordpressConfig( isolatedUrls( state ).development ),
+			},
 			mappings: {
 				'wp-content/uploads': path.join( dir, 'uploads' ),
 				'wp-content/plugins': path.join( dir, 'plugins' ),
@@ -245,6 +253,7 @@ function configuration( state, configured ) {
 			},
 		},
 		tests: {
+			config: wordpressConfig( isolatedUrls( state ).tests ),
 			...( ! state.wp && state.adoptedFrom
 				? { core: state.adoptedFrom.testCore }
 				: {} ),
@@ -354,7 +363,7 @@ async function initialize( state, configured, pluginSlugs ) {
 			await wp( state, [
 				'search-replace',
 				metadata.sourceUrl,
-				`http://localhost:${ state.port }`,
+				isolatedUrls( state ).development,
 				'--all-tables-with-prefix',
 				'--precise',
 				'--skip-columns=guid',
@@ -497,7 +506,9 @@ async function start( args, retry = false ) {
 			true
 		);
 		console.log(
-			`${ state.project }: development http://localhost:${ state.port } | tests http://localhost:${ state.testsPort }`
+			`${ state.project }: development ${
+				siteUrls( state ).development
+			} | tests ${ siteUrls( state ).tests }`
 		);
 	} );
 }
@@ -591,10 +602,10 @@ async function list( states = registry.records() ) {
 				status ? 'running' : 'stopped'
 			}${ registry.orphaned( state ) ? ' orphaned' : '' } ${
 				state.initialization || 'pending'
-			}\n  ${ state.worktree }\n  http://localhost:${
-				state.port
-			} | tests http://localhost:${
-				state.testsPort
+			}\n  ${ state.worktree }\n  ${
+				siteUrls( state ).development
+			} | tests ${
+				siteUrls( state ).tests
 			} | host storage ${ size } | containers ${ running.length }`
 		);
 	}

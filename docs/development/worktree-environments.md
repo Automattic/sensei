@@ -78,6 +78,32 @@ The extra wp-env cache hash remains for uniqueness, but the build path no longer
 uses an opaque environment ID as its project label. `make env-list` shows both the
 Docker project name and the stable ID.
 
+Local sites use separate hostnames for development and tests:
+`http://sensei-<id>.localhost:<port>` and
+`http://sensei-tests-<id>.localhost:<port>`. Browsers resolve `.localhost` locally;
+no hosts-file edits are needed. Cookies are shared across ports on one hostname,
+so using different ports on `localhost` can accumulate enough cookies to make
+Apache reject login stylesheets and scripts with HTTP 400.
+
+Use the URLs from `make env-status`. New and cloned sites use these hostnames
+from the start. Startup does not replace stored URLs in existing databases.
+
+Before reusing an existing site created with a `localhost` URL, back up its database
+and replace the former URL with the new URL from `make env-status`. Use WP-CLI
+inside wp-env so serialized values are updated safely:
+
+```sh
+make wp CMD="db export /sensei-private/before-hostname-change.sql"
+make wp CMD="search-replace OLD_URL NEW_URL --all-tables-with-prefix --precise --skip-columns=guid --dry-run"
+# Review the dry run, then repeat without --dry-run.
+```
+
+Replace `OLD_URL` and `NEW_URL` with the site's actual URLs. Repeat for the separate
+test database using `npm run wp-env -- run tests-cli wp`, saving its backup outside
+the web root. Alternatively, preserve any needed data and recreate the environment
+with `make destroy` followed by `make up`. Log in again at the new hostname;
+accounts and passwords are retained by URL replacement. CI continues to use `localhost`.
+
 Startup prints the development and test URLs. Newly allocated local ports start at
 9000 and are reserved across managed environments, including stopped ones. An
 adopted primary keeps its existing ports, such as 8888/8889. CI starts at 8888/8889

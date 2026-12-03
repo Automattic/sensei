@@ -440,6 +440,10 @@ test( 'configuration isolates uploads and private imports from the test database
 	const first = environment.configuration( normal, {} ).config;
 	const second = environment.configuration( other, {} ).config;
 
+	assert.notEqual(
+		new URL( first.env.development.config.WP_HOME ).hostname,
+		new URL( second.env.development.config.WP_HOME ).hostname
+	);
 	assert.deepEqual( first.plugins, [] );
 	assert.equal( first.mappings[ 'wp-content/plugins/sensei' ], worktree );
 	assert.notEqual(
@@ -455,6 +459,36 @@ test( 'configuration isolates uploads and private imports from the test database
 		undefined
 	);
 } );
+
+for ( const ci of [ false, true ] ) {
+	test( `configuration isolates browser cookies while preserving CI URLs (${ ci ? 'CI' : 'local' })`, () => {
+		const worktree = path.join( temporary, 'checkout' );
+		fs.mkdirSync( worktree );
+		registry.writeJSON( path.join( worktree, '.wp-env.json' ), {} );
+		const state = record( worktree );
+		if ( ci ) {
+			process.env.CI = 'true';
+		}
+
+		const config = environment.configuration( state, {} ).config;
+		const development = new URL( config.env.development.config.WP_HOME );
+		const tests = new URL( config.env.tests.config.WP_HOME );
+
+		assert.equal(
+			development.host,
+			ci ? 'localhost:9000' : `sensei-${ state.id }.localhost:9000`
+		);
+		assert.equal(
+			tests.host,
+			ci ? 'localhost:9001' : `sensei-tests-${ state.id }.localhost:9001`
+		);
+		assert.equal(
+			config.env.development.config.WP_SITEURL,
+			development.origin
+		);
+		assert.equal( config.env.tests.config.WP_TESTS_DOMAIN, tests.host );
+	} );
+}
 
 test( 'childEnvironment replaces inherited Docker and wp-env targets', () => {
 	const previous = {
@@ -518,6 +552,25 @@ function cliFixture() {
 			} ),
 	};
 }
+
+test( 'exec exposes the isolated test URL for an existing environment without saved URLs', () => {
+	const { state, run } = cliFixture();
+	state.initialized = true;
+	environment.save( state );
+
+	const result = run( [
+		'exec',
+		process.execPath,
+		'-e',
+		'process.stdout.write(process.env.SENSEI_TEST_URL)',
+	] );
+
+	assert.equal( result.status, 0, result.stderr );
+	assert.equal(
+		result.stdout,
+		`http://sensei-tests-${ state.id }.localhost:9001`
+	);
+} );
 
 test( 'logs reaches the recorded environment before initialization completes', () => {
 	const { state, run } = cliFixture();
