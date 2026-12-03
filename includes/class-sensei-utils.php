@@ -47,9 +47,20 @@ class Sensei_Utils {
 	 * @access public
 	 * @since  1.0.0
 	 * @param  array $args (default: array())
-	 * @return bool | int
+	 * @return bool|int|string Comment ID or false on failure.
 	 */
 	public static function sensei_log_activity( $args = array() ) {
+		return self::log_activity( $args, false );
+	}
+
+	/**
+	 * Log activity with optional preservation of an existing course completion date.
+	 *
+	 * @param array $args Activity arguments.
+	 * @param bool  $preserve_course_completion_date Whether to preserve an already-completed course comment's date.
+	 * @return bool|int|string Comment ID or false on failure.
+	 */
+	private static function log_activity( $args, bool $preserve_course_completion_date ) {
 		global $wpdb;
 
 		// Args, minimum data required for WP
@@ -63,22 +74,28 @@ class Sensei_Utils {
 			'user_id'              => intval( $args['user_id'] ),
 			'comment_approved'     => ! empty( $args['status'] ) ? esc_html( $args['status'] ) : 'log',
 		);
+
 		// Allow extra data
 		if ( ! empty( $args['username'] ) ) {
 			$data['comment_author'] = sanitize_user( $args['username'] );
 		}
+
 		if ( ! empty( $args['user_email'] ) ) {
 			$data['comment_author_email'] = sanitize_email( $args['user_email'] );
 		}
+
 		if ( ! empty( $args['user_url'] ) ) {
 			$data['comment_author_url'] = esc_url( $args['user_url'] );
 		}
+
 		if ( ! empty( $args['parent'] ) ) {
 			$data['comment_parent'] = $args['parent'];
 		}
+
 		// Sanity check
 		if ( empty( $args['user_id'] ) ) {
-			_deprecated_argument( __FUNCTION__, '1.0', esc_html__( 'At no point should user_id be equal to 0.', 'sensei-lms' ) );
+			_deprecated_argument( 'sensei_log_activity', '1.0', esc_html__( 'At no point should user_id be equal to 0.', 'sensei-lms' ) );
+
 			return false;
 		}
 
@@ -92,19 +109,40 @@ class Sensei_Utils {
 		 */
 		do_action( 'sensei_log_activity_before', $args, $data );
 
-		// Custom Logic
-		// Check if comment exists first
-		$comment_id = $wpdb->get_var( $wpdb->prepare( "SELECT comment_ID FROM $wpdb->comments WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s ", $args['post_id'], $args['user_id'], $args['type'] ) );
+		$comment = null;
+
+		if ( $preserve_course_completion_date ) {
+			// The hook can change the target comment. Read its ID, status, and date together.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Read the persisted course comment before updating it.
+			$comment = $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT comment_ID, comment_approved, comment_date FROM $wpdb->comments WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s LIMIT 1",
+					$args['post_id'],
+					$args['user_id'],
+					$args['type']
+				)
+			);
+
+			$comment_id = $comment->comment_ID ?? null;
+		} else {
+			// Check if the activity comment already exists.
+			$comment_id = $wpdb->get_var( $wpdb->prepare( "SELECT comment_ID FROM $wpdb->comments WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s ", $args['post_id'], $args['user_id'], $args['type'] ) );
+		}
+
 		if ( ! $comment_id ) {
 			// Add the comment
 			$comment_id = wp_insert_comment( $data );
 		} elseif ( isset( $args['action'] ) && 'update' == $args['action'] ) {
 			// Update the comment if an update was requested
 			$data['comment_ID'] = $comment_id;
-			// By default update the timestamp of the comment
-			if ( empty( $args['keep_time'] ) ) {
+
+			if ( null !== $comment && Course_Progress_Interface::STATUS_COMPLETE === $comment->comment_approved ) {
+				// WordPress may merge fields from a stale comment cache. Supply the persisted date.
+				$data['comment_date'] = $comment->comment_date;
+			} elseif ( empty( $args['keep_time'] ) ) {
 				$data['comment_date'] = current_time( 'mysql' );
 			}
+
 			if ( false === wp_update_comment( $data ) ) {
 				return false;
 			}
@@ -1706,7 +1744,7 @@ class Sensei_Utils {
 				}
 			}
 
-			if ( $lessons_completed === $total_lessons ) {
+			if ( $lessons_completed === $total_lessons && Course_Progress_Interface::STATUS_COMPLETE !== $course_progress->get_status() ) {
 				$course_progress->complete();
 			}
 
@@ -2151,15 +2189,19 @@ class Sensei_Utils {
 	}
 
 	/**
-	 * Sets the statuses for the Course
+	 * Set a student's course status and save its progress comment metadata.
+	 *
+	 * First completion records the current time. Saving an already-completed progress
+	 * comment as complete preserves its recorded completion date.
 	 *
 	 * @access public
 	 * @since  1.7.0
-	 * @param int    $user_id
-	 * @param int    $course_id
-	 * @param string $status
-	 * @param array  $metadata
-	 * @return mixed false or comment_ID
+	 * @since  $$next-version$$ Preserves completion dates on repeated complete saves.
+	 * @param int    $user_id Student ID.
+	 * @param int    $course_id Course ID.
+	 * @param string $status Course status to save.
+	 * @param array  $metadata Metadata to save on the progress comment.
+	 * @return mixed Progress comment ID, or false on failure.
 	 */
 	public static function update_course_status( $user_id, $course_id, $status = 'in-progress', $metadata = array() ) {
 		$comment_id = false;
@@ -2176,7 +2218,7 @@ class Sensei_Utils {
 				'action'   => 'update', // Update the existing status...
 			);
 
-			$comment_id = self::sensei_log_activity( $args );
+			$comment_id = self::log_activity( $args, Course_Progress_Interface::STATUS_COMPLETE === $status );
 			if ( ! $comment_id ) {
 				return false;
 			}

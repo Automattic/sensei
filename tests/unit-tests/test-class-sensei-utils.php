@@ -922,38 +922,95 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Adding an unfinished lesson does not undo historical course completion.
+	 * Record when the last lesson was completed, even if the course started earlier.
 	 *
+	 * @dataProvider progress_storage_modes
 	 * @covers Sensei_Utils::user_complete_course
 	 */
-	public function testUserCompleteCourse_CompletedCourseWithUnknownStartAndNewLesson_PreservesCompletion(): void {
-		$this->maybe_enable_hpps_tables_repository();
-		try {
-			$user_id   = $this->factory->user->create();
-			$course    = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
-			$course_id = $course['course_id'];
+	public function testUserCompleteCourse_LastLessonFinished_RecordsCompletionTime( string $mode ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( $mode );
+		$user_id   = $this->factory->user->create();
+		$course    = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		$course_id = $course['course_id'];
+		$started   = new DateTimeImmutable( '2020-01-10 11:45:00', wp_timezone() );
 
-			$lesson_progress = Sensei()->lesson_progress_repository->create( $course['lesson_ids'][0], $user_id );
-			$lesson_progress->complete();
-			Sensei()->lesson_progress_repository->save( $lesson_progress );
-			$this->factory->create_completed_course_progress( $course_id, $user_id, null );
+		$course_progress = Sensei()->course_progress_repository->create( $course_id, $user_id );
+		$course_progress->start( $started );
+		Sensei()->course_progress_repository->save( $course_progress );
+		$comment_id = $this->set_course_comment_date( $course_id, $user_id, $started );
 
-			$this->factory->lesson->create(
-				array(
-					'meta_input' => array( '_lesson_course' => $course_id ),
-				)
-			);
-			wp_cache_flush();
+		$lesson_progress = Sensei()->lesson_progress_repository->create( $course['lesson_ids'][0], $user_id );
+		$lesson_progress->complete();
+		Sensei()->lesson_progress_repository->save( $lesson_progress );
+		$before = time();
 
-			Sensei_Utils::user_complete_course( $course_id, $user_id, false );
+		/* Act. */
+		Sensei_Utils::user_complete_course( $course_id, $user_id, false );
 
-			$progress = Sensei()->course_progress_repository->get( $course_id, $user_id );
+		/* Assert. */
+		$after           = time();
+		$comment         = get_comment( $comment_id );
+		$completion_time = strtotime( $comment->comment_date_gmt . ' UTC' );
 
-			self::assertSame( 'complete', $progress->get_status(), 'The new lesson should leave the course complete.' );
-			self::assertNull( $progress->get_started_at(), 'Recalculating the course should leave its start unknown.' );
-		} finally {
-			$this->maybe_reset_hpps_repository();
+		self::assertSame( 'complete', $comment->comment_approved, 'Finishing the lesson should complete the course.' );
+		self::assertGreaterThanOrEqual( $before, $completion_time, 'The comment should record when the course was completed.' );
+		self::assertLessThanOrEqual( $after, $completion_time, 'The comment completion date should be no later than the completion request.' );
+	}
+
+	/**
+	 * Recalculate a completed course without changing its historical dates.
+	 *
+	 * @dataProvider completed_course_recalculation_cases
+	 * @covers Sensei_Utils::user_complete_course
+	 */
+	public function testUserCompleteCourse_AlreadyCompletedWithUnknownStart_PreservesCompletion( string $mode, int $unfinished_lessons ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( $mode );
+		$user_id      = $this->factory->user->create();
+		$course       = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		$course_id    = $course['course_id'];
+		$completed_at = new DateTimeImmutable( '2020-01-12 14:30:00', wp_timezone() );
+
+		$lesson_progress = Sensei()->lesson_progress_repository->create( $course['lesson_ids'][0], $user_id );
+		$lesson_progress->complete();
+		Sensei()->lesson_progress_repository->save( $lesson_progress );
+		$this->factory->create_completed_course_progress( $course_id, $user_id, null );
+		$course_progress = Sensei()->course_progress_repository->get( $course_id, $user_id );
+		$course_progress->complete( $completed_at );
+		Sensei()->course_progress_repository->save( $course_progress );
+		$comment_id = $this->set_course_comment_date( $course_id, $user_id, $completed_at );
+
+		$this->factory->lesson->create_many(
+			$unfinished_lessons,
+			array( 'meta_input' => array( '_lesson_course' => $course_id ) )
+		);
+		wp_cache_flush();
+
+		/* Act. */
+		Sensei_Utils::user_complete_course( $course_id, $user_id, false );
+
+		/* Assert. */
+		$progress = Sensei()->course_progress_repository->get( $course_id, $user_id );
+
+		self::assertSame( 'complete', $progress->get_status(), 'Recalculating should leave the course complete.' );
+		self::assertNull( $progress->get_started_at(), 'Recalculating should leave its start unknown.' );
+		self::assertSame( $completed_at->getTimestamp(), $progress->get_completed_at()->getTimestamp(), 'Recalculating should preserve the stored completion time.' );
+		self::assertSame( $completed_at->format( 'Y-m-d H:i:s' ), get_comment( $comment_id )->comment_date, 'Recalculating should preserve the comment date.' );
+	}
+
+	/**
+	 * Completed courses with the current lesson set or one more unfinished lesson.
+	 *
+	 * @return array
+	 */
+	public static function completed_course_recalculation_cases(): array {
+		$cases = array();
+		foreach ( self::progress_storage_modes() as $label => [ $mode ] ) {
+			$cases[ "$label with all lessons finished" ]    = array( $mode, 0 );
+			$cases[ "$label with a new unfinished lesson" ] = array( $mode, 1 );
 		}
+		return $cases;
 	}
 
 	/**
@@ -1224,6 +1281,96 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Saving a completed course again retains the recorded comment date.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Utils::update_course_status
+	 */
+	public function testUpdateCourseStatus_CompletedCourseSavedAgain_PreservesCompletionDate( string $mode ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( $mode );
+		$user_id      = $this->factory->user->create();
+		$course_id    = $this->factory->course->create();
+		$completed_at = new DateTimeImmutable( '2020-01-12 14:30:00', wp_timezone() );
+		$this->factory->create_completed_course_progress( $course_id, $user_id, null );
+		$comment_id = $this->set_course_comment_date( $course_id, $user_id, $completed_at );
+
+		/* Act. */
+		Sensei_Utils::update_course_status( $user_id, $course_id, 'complete' );
+
+		/* Assert. */
+		self::assertSame( $completed_at->getTimestamp(), strtotime( get_comment( $comment_id )->comment_date_gmt . ' UTC' ), 'Saving a completed course should preserve its completion date.' );
+	}
+
+	/**
+	 * Reopening a completed course records the new activity time.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Utils::update_course_status
+	 */
+	public function testUpdateCourseStatus_CompletedCourseReopened_RecordsNewActivityTime( string $mode ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( $mode );
+		$user_id      = $this->factory->user->create();
+		$course_id    = $this->factory->course->create();
+		$completed_at = new DateTimeImmutable( '2020-01-12 14:30:00', wp_timezone() );
+		$repository   = Sensei()->course_progress_repository;
+		$progress     = $repository->create( $course_id, $user_id );
+		$progress->complete( $completed_at );
+		$repository->save( $progress );
+		$comment_id = $this->set_course_comment_date( $course_id, $user_id, $completed_at );
+		$before     = time();
+
+		/* Act. */
+		$progress->reopen();
+		$repository->save( $progress );
+
+		/* Assert. */
+		$after         = time();
+		$comment       = get_comment( $comment_id );
+		$activity_time = strtotime( $comment->comment_date_gmt . ' UTC' );
+
+		self::assertSame( 'in-progress', $comment->comment_approved, 'Reopening should return the course to in-progress.' );
+		self::assertGreaterThanOrEqual( $before, $activity_time, 'Reopening should record the new activity time.' );
+		self::assertLessThanOrEqual( $after, $activity_time, 'The activity time should be no later than the reopen request.' );
+	}
+
+	/**
+	 * A reopened course records a fresh completion date even if the table is saved first.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Utils::update_course_status
+	 */
+	public function testUpdateCourseStatus_ReopenedCourseFinishedAgain_RecordsNewCompletionDate( string $mode ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( $mode );
+		$user_id    = $this->factory->user->create();
+		$course_id  = $this->factory->course->create();
+		$repository = Sensei()->course_progress_repository;
+		$progress   = $repository->create( $course_id, $user_id );
+		$progress->complete();
+		$repository->save( $progress );
+		$progress->reopen();
+		$repository->save( $progress );
+		$reopened_at = new DateTimeImmutable( '2020-01-15 10:00:00', wp_timezone() );
+		$comment_id  = $this->set_course_comment_date( $course_id, $user_id, $reopened_at );
+		$before      = time();
+
+		/* Act. */
+		$progress->complete();
+		$repository->save( $progress );
+
+		/* Assert. */
+		$after           = time();
+		$comment         = get_comment( $comment_id );
+		$completion_time = strtotime( $comment->comment_date_gmt . ' UTC' );
+
+		self::assertSame( 'complete', $comment->comment_approved, 'Finishing the reopened course should complete it again.' );
+		self::assertGreaterThanOrEqual( $before, $completion_time, 'The comment should record the new completion time.' );
+		self::assertLessThanOrEqual( $after, $completion_time, 'The new completion time should be no later than the completion request.' );
+	}
+
+	/**
 	 * Tests that the course grade counts a lesson's quiz when a plugin filter hides the
 	 * quiz from post queries, as multilingual plugins do when the quiz belongs to another
 	 * language.
@@ -1404,6 +1551,26 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 
 		/* Assert. */
 		$this->assertSame( 401, $response->get_status() );
+	}
+
+	/**
+	 * Set a historical date on the real course progress comment.
+	 *
+	 * @param int               $course_id Course ID.
+	 * @param int               $user_id Student ID.
+	 * @param DateTimeInterface $date Date to store.
+	 * @return int Comment ID.
+	 */
+	private function set_course_comment_date( int $course_id, int $user_id, DateTimeInterface $date ): int {
+		$comment = Sensei_Utils::user_course_status( $course_id, $user_id );
+		wp_update_comment(
+			array(
+				'comment_ID'       => $comment->comment_ID,
+				'comment_date'     => $date->format( 'Y-m-d H:i:s' ),
+				'comment_date_gmt' => gmdate( 'Y-m-d H:i:s', $date->getTimestamp() ),
+			)
+		);
+		return (int) $comment->comment_ID;
 	}
 
 	private function create_upload_file_array(): array {
