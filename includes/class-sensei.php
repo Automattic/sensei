@@ -11,7 +11,11 @@ use Sensei\Clock\Clock_Interface;
 use Sensei\Internal\Action_Scheduler\Action_Scheduler;
 use Sensei\Internal\Course_Lessons\Repositories\Course_Lessons_Repository_Interface;
 use Sensei\Internal\Course_Lessons\Repositories\Meta_Based_Course_Lessons_Repository;
+use Sensei\Internal\Course_Lessons\Repositories\Tables_Based_Course_Lessons_Repository;
+use Sensei\Internal\Course_Lessons\Services\Course_Lessons_SQL_Service_Interface;
+use Sensei\Internal\Course_Lessons\Services\Course_Lessons_Sync_Service;
 use Sensei\Internal\Course_Lessons\Services\Meta_Based_Course_Lessons_Query_Service;
+use Sensei\Internal\Course_Lessons\Services\Meta_Based_Course_Lessons_SQL_Service;
 use Sensei\Internal\Emails\Email_Customization;
 use Sensei\Internal\Installer\Updates_Factory;
 use Sensei\Internal\Migration\Migration_Job;
@@ -34,6 +38,7 @@ use Sensei\Internal\Student_Progress\Quiz_Progress\Repositories\Quiz_Progress_Re
 use Sensei\Internal\Student_Progress\Quiz_Progress\Repositories\Quiz_Progress_Repository_Interface;
 use Sensei\Internal\Student_Progress\Services\Course_Deleted_Handler;
 use Sensei\Internal\Student_Progress\Services\Lesson_Deleted_Handler;
+use Sensei\Internal\Student_Progress\Services\Lesson_Progress_Removal;
 use Sensei\Internal\Student_Progress\Services\Quiz_Deleted_Handler;
 use Sensei\Internal\Student_Progress\Services\User_Deleted_Handler;
 use Sensei\Internal\Tools\Progress_Tables_Eraser;
@@ -369,6 +374,15 @@ class Sensei_Main {
 	public $course_lessons_repository;
 
 	/**
+	 * Course lessons SQL service.
+	 *
+	 * @since 4.28.0
+	 * @psalm-suppress PropertyNotSetInConstructor
+	 * @var Course_Lessons_SQL_Service_Interface
+	 */
+	public $course_lessons_sql_service;
+
+	/**
 	 * Course progress repository factory.
 	 *
 	 * @var Course_Progress_Repository_Factory
@@ -395,6 +409,15 @@ class Sensei_Main {
 	 * @var Lesson_Progress_Repository_Interface
 	 */
 	public $lesson_progress_repository;
+
+	/**
+	 * Lesson progress removal service.
+	 *
+	 * @since 4.28.0
+	 * @psalm-suppress PropertyNotSetInConstructor
+	 * @var Lesson_Progress_Removal
+	 */
+	public $lesson_progress_removal;
 
 	/**
 	 * Quiz progress repository factory.
@@ -659,6 +682,9 @@ class Sensei_Main {
 		global $wpdb;
 		$this->course_lessons_repository = new Meta_Based_Course_Lessons_Repository( $wpdb );
 
+		// Course lessons SQL service.
+		$this->course_lessons_sql_service = new Meta_Based_Course_Lessons_SQL_Service( $wpdb );
+
 		// Setup settings.
 		$this->settings                       = new Sensei_Settings();
 		$this->progress_storage_configuration = Progress_Storage_Configuration::resolve( $this->settings->settings );
@@ -834,6 +860,8 @@ class Sensei_Main {
 		$this->quiz_answer_repository     = ( new Answer_Repository_Factory( $this->progress_storage_configuration ) )->create();
 		$this->quiz_grade_repository      = ( new Grade_Repository_Factory( $this->progress_storage_configuration ) )->create();
 
+		$this->lesson_progress_removal = $this->create_lesson_progress_removal();
+
 		// Progress tables eraser.
 		if ( $this->progress_storage_configuration->is_hpps_enabled() ) {
 			( new Progress_Tables_Eraser() )->init();
@@ -851,9 +879,14 @@ class Sensei_Main {
 		// Init course lessons query service.
 		( new Meta_Based_Course_Lessons_Query_Service() )->init();
 
+		// Init course lessons sync service.
+		if ( $this->feature_flags->is_enabled( 'course_lessons_table' ) ) {
+			( new Course_Lessons_Sync_Service( $this->course_lessons_repository, new Tables_Based_Course_Lessons_Repository( $wpdb ) ) )->init();
+		}
+
 		// Init student progress handlers.
 		( new Course_Deleted_Handler( $this->course_progress_repository ) )->init();
-		( new Lesson_Deleted_Handler( $this->lesson_progress_repository ) )->init();
+		( new Lesson_Deleted_Handler( $this->lesson_progress_repository, $this->quiz_submission_repository ) )->init();
 		( new Quiz_Deleted_Handler( $this->quiz_progress_repository ) )->init();
 		( new User_Deleted_Handler( $this->course_progress_repository, $this->lesson_progress_repository, $this->quiz_progress_repository ) )->init();
 
@@ -885,6 +918,23 @@ class Sensei_Main {
 		if ( apply_filters( 'sensei_email_mailpoet_feature', true ) ) {
 			add_action( 'mailpoet_initialized', [ $this, 'initialize_mailpoet' ] );
 		}
+	}
+
+	/**
+	 * Configure lesson progress removal for the resolved storage settings.
+	 *
+	 * @since 4.28.0
+	 *
+	 * @return Lesson_Progress_Removal The configured removal service.
+	 */
+	public function create_lesson_progress_removal(): Lesson_Progress_Removal {
+		return new Lesson_Progress_Removal(
+			$this->lesson_progress_repository,
+			$this->quiz_submission_repository,
+			$this->progress_storage_configuration->is_dual_write_enabled()
+				? $this->quiz_progress_repository_factory->create_tables_based_repository()
+				: null
+		);
 	}
 
 	/**

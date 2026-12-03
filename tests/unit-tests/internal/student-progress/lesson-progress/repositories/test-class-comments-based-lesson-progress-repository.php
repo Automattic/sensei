@@ -139,6 +139,32 @@ class Comments_Based_Lesson_Progress_Repository_Test extends Lesson_Progress_Rep
 		);
 	}
 
+	/**
+	 * Completion dates keep their recorded instant when the site timezone changes.
+	 *
+	 * @covers \Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Comments_Based_Lesson_Progress_Repository::get
+	 */
+	public function testGet_CompletedBeforeTimezoneChanged_ReturnsRecordedCompletionInstant(): void {
+		update_option( 'timezone_string', 'Asia/Dhaka' );
+		$post_id    = $this->factory->lesson->create();
+		$user_id    = $this->factory->user->create();
+		$repository = new Comments_Based_Lesson_Progress_Repository();
+		wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post_id,
+				'user_id'          => $user_id,
+				'comment_type'     => 'sensei_lesson_status',
+				'comment_approved' => 'complete',
+				'comment_date'     => '2022-05-17 01:36:12',
+			)
+		);
+
+		update_option( 'timezone_string', 'America/Chicago' );
+		$actual = $repository->get( $post_id, $user_id )->get_completed_at();
+
+		self::assertSame( '2022-05-16 14:36:12 -05:00', $actual->format( 'Y-m-d H:i:s P' ) );
+	}
+
 	public function testGet_WhenStatusFound_ReturnsLessonProgress(): void {
 		/* Arrange. */
 		$lesson_id  = $this->factory->lesson->create();
@@ -398,5 +424,21 @@ class Comments_Based_Lesson_Progress_Repository_Test extends Lesson_Progress_Rep
 	 */
 	protected function get_insert_table(): string {
 		return $GLOBALS['wpdb']->comments;
+	}
+
+	/**
+	 * Set the comment date used to sort progress.
+	 *
+	 * @param int    $progress_id Progress record ID.
+	 * @param string $timestamp Update time.
+	 */
+	protected function set_progress_update_time( int $progress_id, string $timestamp ): void {
+		wp_update_comment(
+			array(
+				'comment_ID'       => $progress_id,
+				'comment_date'     => $timestamp,
+				'comment_date_gmt' => get_gmt_from_date( $timestamp ),
+			)
+		);
 	}
 }

@@ -32,6 +32,14 @@ updates:
       - dependency-name: "@wordpress/plugins"
       - dependency-name: "@wordpress/token-list"
       - dependency-name: "@wordpress/url"
+      # WordPress build and test presets require Babel 7.
+      - dependency-name: "@babel/core"
+        update-types:
+          - "version-update:semver-major"
+      # Major compiler upgrades need coordinated build and lint tooling updates.
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
     groups:
       security-updates:
         applies-to: security-updates

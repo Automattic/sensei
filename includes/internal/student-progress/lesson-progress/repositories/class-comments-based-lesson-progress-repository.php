@@ -10,6 +10,7 @@ namespace Sensei\Internal\Student_Progress\Lesson_Progress\Repositories;
 use Sensei\Internal\Persistence_Exception;
 use DateTime;
 use InvalidArgumentException;
+use Sensei\Internal\Student_Progress\Comment_Progress;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Models\Comments_Based_Lesson_Progress;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Models\Lesson_Progress_Interface;
 use Sensei\Internal\Student_Progress\Progress_Start_Date;
@@ -188,16 +189,35 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 	 * @internal
 	 *
 	 * @param Lesson_Progress_Interface $lesson_progress The lesson progress.
+	 * @throws Persistence_Exception If required progress cannot be deleted.
 	 */
 	public function delete( Lesson_Progress_Interface $lesson_progress ): void {
+		$this->delete_for_student( $lesson_progress->get_lesson_id(), $lesson_progress->get_user_id() );
+	}
+
+	/**
+	 * Delete progress for a student, including when the selected read store has no record.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $lesson_id The lesson ID.
+	 * @param int $user_id   The student ID.
+	 * @throws Persistence_Exception If required progress cannot be deleted.
+	 */
+	public function delete_for_student( int $lesson_id, int $user_id ): void {
 		$args = array(
-			'post_id' => $lesson_progress->get_lesson_id(),
+			'post_id' => $lesson_id,
 			'type'    => 'sensei_lesson_status',
-			'user_id' => $lesson_progress->get_user_id(),
+			'user_id' => $user_id,
 		);
 
-		// This auto deletes the corresponding meta data, such as the quiz grade, and questions asked.
+		// Deleting the comment also removes its quiz metadata.
 		Sensei_Utils::sensei_delete_activities( $args );
+		if ( Sensei_Utils::sensei_check_for_activity( $args ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception( 'lesson', 'comments', $lesson_id, $user_id, 'delete_failed', 'delete' );
+		}
 	}
 
 	/**
@@ -385,6 +405,8 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 				case 'started_at':
 					throw new InvalidArgumentException( 'Ordering by started_at is not supported in comments-based version.' );
 				case 'completed_at':
+					$comments_args['orderby'] = 'comment_date_gmt';
+					break;
 				case 'created_at':
 				case 'updated_at':
 					$comments_args['orderby'] = 'comment_date';
@@ -442,8 +464,16 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 		$meta_start   = get_comment_meta( (int) $comment->comment_ID, 'start', true );
 		$started_at   = Progress_Start_Date::is_recorded( $meta_start ) ? new DateTime( $meta_start, wp_timezone() ) : null;
 
-		if ( in_array( $comment->comment_approved, [ 'complete', 'passed', 'graded' ], true ) ) {
-			$completed_at = $comment_date;
+		$pass_required = true;
+		if ( 'failed' === $comment->comment_approved ) {
+			$quiz_id       = Sensei()->lesson->lesson_quizzes( (int) $comment->comment_post_ID );
+			$pass_required = ! $quiz_id || (bool) get_post_meta( $quiz_id, '_pass_required', true );
+		}
+		$completed_date = Comment_Progress::get_completed_at( 'lesson', $comment->comment_approved, $comment->comment_date_gmt, $pass_required );
+
+		if ( null !== $completed_date ) {
+			$completed_at = new DateTime( $completed_date, new \DateTimeZone( 'UTC' ) );
+			$completed_at->setTimezone( wp_timezone() );
 		} else {
 			$completed_at = null;
 		}

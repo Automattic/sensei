@@ -32,6 +32,8 @@ class Lesson_Translation {
 	public function init() {
 		// Update lesson properties on lesson translation created in UI.
 		add_action( 'wpml_pro_translation_completed', array( $this, 'update_lesson_translations_on_lesson_translation_created' ) );
+		// Link a quiz or a question whose translation completes after its lesson's.
+		add_action( 'wpml_pro_translation_completed', array( $this, 'update_quiz_translations_on_quiz_or_question_translation_created' ) );
 		// Run the deferred question sync when WPML writes the translated lesson content.
 		add_action( 'wp_after_insert_post', array( $this, 'update_question_translations_on_lesson_content_written' ), 10, 2 );
 		// Attach lesson duplicates to the translated course.
@@ -97,6 +99,49 @@ class Lesson_Translation {
 		$this->update_translated_lesson_properties( $new_lesson_id, $master_lesson_id );
 		$this->update_quiz_translations( $master_lesson_id, $details['language_code'] );
 		$this->defer_question_translations_update( $new_lesson_id );
+	}
+
+	/**
+	 * Link a translated quiz or question to the translated lesson's quiz.
+	 *
+	 * A quiz or a question sent to translation together with its lesson can
+	 * complete after the lesson does. The lesson's completion could not link
+	 * a post that did not exist yet, so the links are updated again here.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @internal
+	 *
+	 * @param int $new_post_id Translated quiz or question ID.
+	 */
+	public function update_quiz_translations_on_quiz_or_question_translation_created( $new_post_id ) {
+		$post_type = get_post_type( $new_post_id );
+		if ( ! in_array( $post_type, array( 'quiz', 'question', 'multiple_question' ), true ) ) {
+			return;
+		}
+
+		$details = $this->get_element_language_details( $new_post_id, $post_type );
+		if ( empty( $details['language_code'] ) || empty( $details['source_language_code'] ) ) {
+			return;
+		}
+
+		$original_id = $this->get_object_id( $new_post_id, $post_type, false, $details['source_language_code'] );
+		if ( empty( $original_id ) || $original_id === (int) $new_post_id ) {
+			return;
+		}
+
+		$original_quiz_ids = 'quiz' === $post_type
+			? array( $original_id )
+			: get_post_meta( $original_id, '_quiz_id', false );
+
+		foreach ( $original_quiz_ids as $original_quiz_id ) {
+			$original_quiz = get_post( (int) $original_quiz_id );
+			if ( ! $original_quiz || ! $original_quiz->post_parent ) {
+				continue;
+			}
+
+			$this->update_quiz_translations( $original_quiz->post_parent, $details['language_code'] );
+		}
 	}
 
 	/**

@@ -803,8 +803,7 @@ class Sensei_Grading {
 				'posts_per_page'   => -1,
 				'orderby'          => 'title',
 				'order'            => 'ASC',
-				'meta_key'         => '_lesson_course',
-				'meta_value'       => $course_id,
+				'sensei_course'    => $course_id,
 				'post_status'      => array( 'publish', 'private' ),
 				'suppress_filters' => 0,
 				'fields'           => 'ids',
@@ -819,12 +818,42 @@ class Sensei_Grading {
 			/**
 			 * Filter the arguments used to query for lessons in the grading dropdown.
 			 *
-			 * @hook sensei_grading_filter_lessons
+			 * @since 4.28.0
 			 *
-			 * @param {array} $lesson_args Array of arguments for the query.
+			 * @hook sensei_grading_filter_lessons_query_args
+			 *
+			 * @param {array} $lesson_args Array of arguments for the query. The course is in the `sensei_course` argument.
 			 * @return {array} Filtered arguments.
 			 */
-			$lessons = get_posts( apply_filters( 'sensei_grading_filter_lessons', $lesson_args ) );
+			$lesson_args = apply_filters( 'sensei_grading_filter_lessons_query_args', $lesson_args );
+
+			if ( has_filter( 'sensei_grading_filter_lessons' ) ) {
+				// The deprecated filter gets the course in the `meta_key` and `meta_value` arguments, as it always did.
+				if ( isset( $lesson_args['sensei_course'] ) ) {
+					$lesson_args['meta_key']   = '_lesson_course'; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Argument shape of the deprecated filter.
+					$lesson_args['meta_value'] = $lesson_args['sensei_course']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Argument shape of the deprecated filter.
+					unset( $lesson_args['sensei_course'] );
+				}
+
+				/**
+				 * Filter the arguments used to query for lessons in the grading dropdown.
+				 *
+				 * @deprecated 4.28.0 Use sensei_grading_filter_lessons_query_args instead.
+				 *
+				 * @hook sensei_grading_filter_lessons
+				 *
+				 * @param {array} $lesson_args Array of arguments for the query.
+				 * @return {array} Filtered arguments.
+				 */
+				$lesson_args = apply_filters_deprecated(
+					'sensei_grading_filter_lessons',
+					array( $lesson_args ),
+					'4.28.0',
+					'sensei_grading_filter_lessons_query_args'
+				);
+			}
+
+			$lessons = get_posts( $lesson_args );
 
 			$html .= '<option value="">' . esc_html__( 'Select a lesson', 'sensei-lms' ) . '</option>';
 			if ( $lessons ) {
@@ -1316,6 +1345,10 @@ class Sensei_Grading {
 					if ( ! in_array( $check_answer, $right_answer ) ) {
 						$all_correct = false;
 					}
+				}
+				// Repeating one right answer must not stand in for the others.
+				if ( $all_correct && array_diff( $right_answer, $answer ) ) {
+					$all_correct = false;
 				}
 				// If all correct then grade
 				if ( $all_correct ) {

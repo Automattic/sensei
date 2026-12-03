@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 trait Sensei_HPPS_Helpers {
 	/**
-	 * Repositories to restore after enabling HPPS.
+	 * Repositories and services to restore after enabling HPPS.
 	 *
 	 * @var array
 	 */
@@ -92,7 +92,7 @@ trait Sensei_HPPS_Helpers {
 	}
 
 	/**
-	 * Select a test storage mode until restore_progress_storage_mode() is called.
+	 * Select a test storage mode and its caching until restore_progress_storage_mode() is called.
 	 *
 	 * @param string $mode Storage configuration.
 	 */
@@ -106,16 +106,20 @@ trait Sensei_HPPS_Helpers {
 		);
 
 		$original_configuration = Sensei()->progress_storage_configuration;
-		$original               = $this->set_progress_repositories( $configuration );
+		$original_repository    = Sensei()->settings->settings['experimental_progress_storage_repository'] ?? null;
+		Sensei()->settings->settings['experimental_progress_storage_repository'] = 'tables' === $mode ? Progress_Storage_Settings::TABLES_STORAGE : Progress_Storage_Settings::COMMENTS_STORAGE;
+		Progress_Storage_Settings::reset_cache_enabled();
+		$original = $this->set_progress_repositories( $configuration );
 
 		$this->_original_progress_storage_state = array(
 			'configuration' => $original_configuration,
 			'repositories'  => $original,
+			'repository'    => $original_repository,
 		);
 	}
 
 	/**
-	 * Restore the repositories and configuration saved before selecting a test mode.
+	 * Restore the storage objects, configuration and caching saved before selecting a test mode.
 	 */
 	protected function restore_progress_storage_mode(): void {
 		if ( null === $this->_original_progress_storage_state ) {
@@ -126,14 +130,20 @@ trait Sensei_HPPS_Helpers {
 			Sensei()->$property = $repository;
 		}
 		Sensei()->progress_storage_configuration = $this->_original_progress_storage_state['configuration'];
-		$this->_original_progress_storage_state  = null;
+		if ( null === $this->_original_progress_storage_state['repository'] ) {
+			unset( Sensei()->settings->settings['experimental_progress_storage_repository'] );
+		} else {
+			Sensei()->settings->settings['experimental_progress_storage_repository'] = $this->_original_progress_storage_state['repository'];
+		}
+		Progress_Storage_Settings::reset_cache_enabled();
+		$this->_original_progress_storage_state = null;
 	}
 
 	/**
-	 * Replace progress repositories using one configuration, returning the originals.
+	 * Replace progress repositories and services for a test storage configuration.
 	 *
 	 * @param Progress_Storage_Configuration $configuration Storage configuration.
-	 * @return array Original repositories keyed by plugin property.
+	 * @return array Original objects keyed by plugin property.
 	 */
 	private function set_progress_repositories( Progress_Storage_Configuration $configuration ): array {
 		$factories = array(
@@ -150,6 +160,8 @@ trait Sensei_HPPS_Helpers {
 			Sensei()->$property    = ( new $factory_class( $configuration ) )->create();
 		}
 		Sensei()->progress_storage_configuration = $configuration;
+		$original['lesson_progress_removal']     = Sensei()->lesson_progress_removal;
+		Sensei()->lesson_progress_removal        = Sensei()->create_lesson_progress_removal();
 
 		return $original;
 	}

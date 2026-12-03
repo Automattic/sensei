@@ -1,3 +1,5 @@
+/* global beforeAll, afterAll */
+
 /**
  * External dependencies
  */
@@ -14,4 +16,11 @@ if ( ! global.TextEncoder ) {
 	global.TextEncoder = TextEncoder;
 }
 
-beforeAll( () => nock.cleanAll() );
+beforeAll( () => {
+	if ( ! nock.isActive() ) {
+		nock.activate();
+	}
+	nock.cleanAll();
+} );
+
+afterAll( () => nock.restore() );

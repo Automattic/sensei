@@ -11,6 +11,8 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Sensei\Internal\Cache_Prefix;
 use Sensei\Internal\Persistence_Exception;
+use Sensei\Internal\Quiz_Submission\Answer\Repositories\Tables_Based_Answer_Repository;
+use Sensei\Internal\Quiz_Submission\Grade\Repositories\Tables_Based_Grade_Repository;
 use Sensei\Internal\Services\Progress_Storage_Settings;
 use Sensei\Internal\Quiz_Submission\Submission\Models\Submission_Interface;
 use Sensei\Internal\Quiz_Submission\Submission\Models\Tables_Based_Submission;
@@ -336,6 +338,52 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 
 		if ( Progress_Storage_Settings::is_cache_enabled() ) {
 			wp_cache_delete( self::get_prefixed_key( $this->get_cache_key( $submission->get_quiz_id(), $submission->get_user_id() ), self::CACHE_GROUP ), self::CACHE_GROUP );
+		}
+	}
+
+	/**
+	 * Delete a student's submission and its grades and answers for one quiz.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @param int $user_id The student ID.
+	 * @throws Persistence_Exception If required data cannot be deleted.
+	 */
+	public function delete_for_student( int $quiz_id, int $user_id ): void {
+		$submission = $this->get( $quiz_id, $user_id );
+		if ( ! $submission ) {
+			return;
+		}
+
+		( new Tables_Based_Grade_Repository( $this->wpdb ) )->delete_all( $submission );
+		( new Tables_Based_Answer_Repository( $this->wpdb ) )->delete_all( $submission );
+		$this->delete( $submission );
+	}
+
+	/**
+	 * Delete every student's submission, grades, and answers for one quiz.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @throws Persistence_Exception If submissions cannot be read or required data cannot be deleted.
+	 */
+	public function delete_for_quiz( int $quiz_id ): void {
+		$query = $this->wpdb->prepare( 'SELECT user_id FROM %i WHERE quiz_id = %d', $this->get_table_name(), $quiz_id );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared with placeholders above.
+		$result = $this->wpdb->query( $query );
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception( 'quiz_submission', 'tables', $quiz_id, 0, 'lookup_failed', 'delete' );
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Read the successful SELECT above without running another query.
+		$user_ids = $this->wpdb->get_col( null );
+		foreach ( $user_ids as $user_id ) {
+			$this->delete_for_student( $quiz_id, (int) $user_id );
 		}
 	}
 

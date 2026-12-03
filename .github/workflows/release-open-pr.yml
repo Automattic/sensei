@@ -71,7 +71,7 @@ jobs:
                   echo "::notice::Preparing release $VERSION."
                   echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   ref: trunk
                   # Changelogger needs the history to add PR numbers to the entries.
@@ -94,16 +94,16 @@ jobs:
                       echo "WP_MINIMUM=$MINIMUM" >> "$GITHUB_ENV"
                   fi
 
-            - uses: actions/setup-node@v7
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
               with:
                   node-version-file: '.nvmrc'
                   cache: 'npm'
 
             - uses: ./.github/actions/install-php
 
-            - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+            - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
               with:
-                  php-version: '7.4'
+                  php-version: '8.2'
                   tools: wp-cli
                   coverage: none
 
@@ -175,9 +175,11 @@ jobs:
                   - [ ] Cherry-pick any approved fixes from [sensei-security](https://github.com/Automattic/sensei-security/pulls) into this branch.
                   - [ ] Review the generated changelog in `changelog.txt` and `readme.txt`.
                   - [ ] Update the release date in `changelog.txt` and `readme.txt` if releasing on another day.
-                  - [ ] Build the package from this branch and run the QA checklist below in a new installation.
+                  - [ ] Download the package from the `Plugin Build Download` check and run the QA checklist below in a new installation.
                   - [ ] Check whether `Requires PHP` needs a bump. If it does, bump it in its own commit on this branch.
-                  - [ ] Confirm no new commits landed after testing.
+                  - [ ] Confirm no new commits landed on this branch after testing, and nothing was merged to `trunk` since this branch was created.
+
+                  After merging this pull request with a merge commit, run the `Release: Draft GitHub release` workflow before anything else is merged to `trunk`. It drafts the GitHub release with the package of the `Plugin Build Download` check. The link to the draft is posted in a comment here.
 
                   ## QA
 

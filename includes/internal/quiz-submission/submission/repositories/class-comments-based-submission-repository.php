@@ -11,6 +11,8 @@ use Sensei\Internal\Quiz_Submission\Comment_Metadata;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Sensei\Internal\Persistence_Exception;
+use Sensei\Internal\Quiz_Submission\Answer\Repositories\Comments_Based_Answer_Repository;
+use Sensei\Internal\Quiz_Submission\Grade\Repositories\Comments_Based_Grade_Repository;
 use Sensei\Internal\Quiz_Submission\Submission\Models\Comments_Based_Submission;
 use Sensei\Internal\Quiz_Submission\Submission\Models\Submission_Interface;
 use Sensei_Utils;
@@ -239,6 +241,60 @@ class Comments_Based_Submission_Repository implements Submission_Repository_Inte
 
 		// This key makes the comments-based submission discoverable, so clear it last.
 		Comment_Metadata::delete( $comment_id, 'questions_asked', $submission, 'quiz_submission' );
+	}
+
+	/**
+	 * Delete a student's submission and its grades and answers for one quiz.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @param int $user_id The student ID.
+	 * @throws Persistence_Exception If required data cannot be deleted.
+	 */
+	public function delete_for_student( int $quiz_id, int $user_id ): void {
+		$submission = $this->get( $quiz_id, $user_id );
+		if ( ! $submission ) {
+			return;
+		}
+
+		( new Comments_Based_Grade_Repository() )->delete_all( $submission );
+		( new Comments_Based_Answer_Repository() )->delete_all( $submission );
+		$this->delete( $submission );
+	}
+
+	/**
+	 * Delete every student's submission, grades, and answers for one quiz.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @throws Persistence_Exception If required data cannot be deleted.
+	 */
+	public function delete_for_quiz( int $quiz_id ): void {
+		$lesson_id = (int) Sensei()->quiz->get_lesson_id( $quiz_id );
+		if ( ! $lesson_id ) {
+			return;
+		}
+
+		/**
+		 * Lesson comments identify the students whose quiz data needs cleanup.
+		 *
+		 * @var \WP_Comment[] $comments
+		 */
+		$comments = get_comments(
+			array(
+				'post_id' => $lesson_id,
+				'type'    => 'sensei_lesson_status',
+				'status'  => 'any',
+				'number'  => 0,
+			)
+		);
+		foreach ( $comments as $comment ) {
+			$this->delete_for_student( $quiz_id, (int) $comment->user_id );
+		}
 	}
 
 	/**
