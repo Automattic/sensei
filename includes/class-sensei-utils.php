@@ -1706,7 +1706,7 @@ class Sensei_Utils {
 				}
 			}
 
-			if ( $lessons_completed === $total_lessons ) {
+			if ( $lessons_completed === $total_lessons && Course_Progress_Interface::STATUS_COMPLETE !== $course_progress->get_status() ) {
 				$course_progress->complete();
 			}
 
@@ -2162,6 +2162,8 @@ class Sensei_Utils {
 	 * @return mixed false or comment_ID
 	 */
 	public static function update_course_status( $user_id, $course_id, $status = 'in-progress', $metadata = array() ) {
+		global $wpdb;
+
 		$comment_id = false;
 		if ( ! empty( $status ) ) {
 			$course_progress = Sensei()->course_progress_repository->get( $course_id, $user_id );
@@ -2175,6 +2177,24 @@ class Sensei_Utils {
 				'type'     => 'sensei_course_status', /* FIELD SIZE 20 */
 				'action'   => 'update', // Update the existing status...
 			);
+
+			if ( Course_Progress_Interface::STATUS_COMPLETE === $status ) {
+				// The progress table may already hold the new status. Read the comment the activity logger will update.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Read the persisted status for the activity logger's unfiltered comment lookup.
+				$comment_status = $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT comment_approved FROM $wpdb->comments WHERE comment_ID = (
+							SELECT comment_ID FROM $wpdb->comments WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s LIMIT 1
+						)",
+						$args['post_id'],
+						$args['user_id'],
+						$args['type']
+					)
+				);
+				if ( Course_Progress_Interface::STATUS_COMPLETE === $comment_status ) {
+					$args['keep_time'] = true;
+				}
+			}
 
 			$comment_id = self::sensei_log_activity( $args );
 			if ( ! $comment_id ) {
