@@ -324,11 +324,11 @@ function streamDatabase( source, target ) {
 		command( target, [ 'db', 'import', '-' ] )
 	);
 }
-function compose( state, args, capture = false, options = {} ) {
+function compose( state, args, capture = false ) {
 	return run(
 		'docker',
 		[ 'compose', '-p', state.project, '-f', composeFile( state ), ...args ],
-		{ env: childEnvironment( state ), capture, ...options }
+		{ env: childEnvironment( state ), capture }
 	);
 }
 function wp( state, args, capture = true ) {
@@ -399,68 +399,6 @@ async function initialize( state, configured, pluginSlugs ) {
 			} );
 		}
 	}
-}
-async function migrateUrls( state ) {
-	const previous = siteUrls( state );
-	const next = isolatedUrls( state );
-	for ( const [ name, service ] of [
-		[ 'development', 'cli' ],
-		[ 'tests', 'tests-cli' ],
-	] ) {
-		if ( previous[ name ] === next[ name ] ) {
-			continue;
-		}
-		const backups = path.join( registry.directory( state.id ), 'backups' );
-		fs.mkdirSync( backups, { recursive: true, mode: 0o700 } );
-		const backup = path.join(
-			backups,
-			`urls-${ name }-${ Date.now() }.sql`
-		);
-		const file = fs.openSync( backup, 'wx', 0o600 );
-		const command = [
-			'exec',
-			'-T',
-			service,
-			'wp',
-			'--skip-plugins',
-			'--skip-themes',
-		];
-		try {
-			await compose(
-				state,
-				[
-					...command,
-					'db',
-					'export',
-					'-',
-					'--single-transaction',
-					'--skip-lock-tables',
-				],
-				false,
-				{ stdio: [ 'ignore', file, 'inherit' ] }
-			);
-		} finally {
-			fs.closeSync( file );
-		}
-		const replace = [
-			...command,
-			'search-replace',
-			previous[ name ],
-			next[ name ],
-			'--all-tables-with-prefix',
-			'--precise',
-			'--skip-columns=guid',
-			'--format=count',
-		];
-		await compose( state, [ ...replace, '--dry-run' ], true );
-		await compose( state, replace, true );
-		// eslint-disable-next-line no-console
-		console.log(
-			`Updated ${ name } URL to ${ next[ name ] }. Database backup: ${ backup }`
-		);
-	}
-	state.urls = next;
-	save( state );
 }
 async function start( args, retry = false ) {
 	const options = cloning.parseStartOptions( args );
@@ -557,12 +495,6 @@ async function start( args, retry = false ) {
 				'composer',
 				'install',
 			] );
-		}
-		if ( state.initialized ) {
-			await migrateUrls( state );
-		} else {
-			state.urls = isolatedUrls( state );
-			save( state );
 		}
 		// Mapped plugins are deliberately activated here, after wp-env installs WordPress.
 		if ( ! state.initialized ) {
@@ -690,7 +622,6 @@ module.exports = {
 	wp,
 	compose,
 	streamDatabase,
-	migrateUrls,
 	start,
 	retryInitialization,
 	destroy,

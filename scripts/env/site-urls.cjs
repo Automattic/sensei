@@ -11,12 +11,12 @@ function isolatedUrls( state ) {
 	};
 }
 function siteUrls( state ) {
-	return (
-		state?.urls || {
-			development: `http://localhost:${ state?.port || 8888 }`,
-			tests: `http://localhost:${ state?.testsPort || 8889 }`,
-		}
-	);
+	return state
+		? isolatedUrls( state )
+		: {
+				development: 'http://localhost:8888',
+				tests: 'http://localhost:8889',
+		  };
 }
 function wordpressConfig( url ) {
 	return {

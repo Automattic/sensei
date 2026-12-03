@@ -553,6 +553,25 @@ function cliFixture() {
 	};
 }
 
+test( 'exec exposes the isolated test URL for an existing environment without saved URLs', () => {
+	const { state, run } = cliFixture();
+	state.initialized = true;
+	environment.save( state );
+
+	const result = run( [
+		'exec',
+		process.execPath,
+		'-e',
+		'process.stdout.write(process.env.SENSEI_TEST_URL)',
+	] );
+
+	assert.equal( result.status, 0, result.stderr );
+	assert.equal(
+		result.stdout,
+		`http://sensei-tests-${ state.id }.localhost:9001`
+	);
+} );
+
 test( 'logs reaches the recorded environment before initialization completes', () => {
 	const { state, run } = cliFixture();
 	const stateFile = path.join( registry.directory( state.id ), 'state.json' );
@@ -1192,7 +1211,6 @@ test( 'start preserves initialized data when clone-from names an unavailable sou
 	state.initialized = true;
 	state.storagePrepared = true;
 	state.cloneSource = { project: 'sensei-lms', container: 'original-source' };
-	state.urls = require( '../../scripts/env/site-urls.cjs' ).isolatedUrls( state );
 	environment.save( state );
 	fs.cpSync(
 		path.join( environment.toolRoot, 'scripts/env' ),
