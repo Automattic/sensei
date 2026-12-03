@@ -922,11 +922,12 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Adding an unfinished lesson does not undo historical course completion.
+	 * Recalculating a completed course preserves its completion date and unknown start.
 	 *
 	 * @covers Sensei_Utils::user_complete_course
+	 * @dataProvider completed_course_additional_lessons_provider
 	 */
-	public function testUserCompleteCourse_CompletedCourseWithUnknownStartAndNewLesson_PreservesCompletion(): void {
+	public function testUserCompleteCourse_CompletedCourseWithUnknownStart_PreservesCompletion( int $additional_lessons ): void {
 		$this->maybe_enable_hpps_tables_repository();
 		try {
 			$user_id      = $this->factory->user->create();
@@ -939,7 +940,8 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 			Sensei()->lesson_progress_repository->save( $lesson_progress );
 			$this->factory->create_completed_course_progress( $course_id, $user_id, null, $completed_at );
 
-			$this->factory->lesson->create(
+			$this->factory->lesson->create_many(
+				$additional_lessons,
 				array(
 					'meta_input' => array( '_lesson_course' => $course_id ),
 				)
@@ -950,12 +952,24 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 
 			$progress = Sensei()->course_progress_repository->get( $course_id, $user_id );
 
-			self::assertSame( 'complete', $progress->get_status(), 'The new lesson should leave the course complete.' );
+			self::assertSame( 'complete', $progress->get_status(), 'Recalculating should leave the course complete.' );
 			self::assertNull( $progress->get_started_at(), 'Recalculating the course should leave its start unknown.' );
 			self::assertSame( $completed_at->getTimestamp(), $progress->get_completed_at()->getTimestamp(), 'The original completion time should remain recorded.' );
 		} finally {
 			$this->maybe_reset_hpps_repository();
 		}
+	}
+
+	/**
+	 * Additional unfinished lessons when recalculating a completed course.
+	 *
+	 * @return array
+	 */
+	public static function completed_course_additional_lessons_provider(): array {
+		return array(
+			'all lessons completed'   => array( 0 ),
+			'unfinished lesson added' => array( 1 ),
+		);
 	}
 
 	/**
