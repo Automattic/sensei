@@ -1324,6 +1324,90 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Record a new completion date when an activity hook replaces the comment with in-progress status.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Utils::update_course_status
+	 */
+	public function testUpdateCourseStatus_BeforeLogHookReplacedComment_RecordsNewCompletionDate( string $mode ): void {
+		$this->set_progress_storage_mode( $mode );
+		$user_id     = $this->factory->user->create();
+		$course_id   = $this->factory->course->create();
+		$old_date    = new DateTimeImmutable( '2020-01-12 14:30:00', wp_timezone() );
+		$replacement = 0;
+		$this->factory->create_completed_course_progress( $course_id, $user_id, null );
+		$comment_id = $this->set_course_comment_date( $course_id, $user_id, $old_date );
+
+		$replace_comment = static function ( $args ) use ( $user_id, $course_id, $comment_id, $old_date, &$replacement ) {
+			if ( $args['user_id'] !== $user_id || $args['post_id'] !== $course_id || 'sensei_course_status' !== $args['type'] ) {
+				return;
+			}
+
+			wp_delete_comment( $comment_id, true );
+			$replacement = wp_insert_comment(
+				array(
+					'comment_post_ID'  => $course_id,
+					'user_id'          => $user_id,
+					'comment_type'     => 'sensei_course_status',
+					'comment_approved' => 'in-progress',
+					'comment_date'     => $old_date->format( 'Y-m-d H:i:s' ),
+				)
+			);
+		};
+		add_action( 'sensei_log_activity_before', $replace_comment );
+		$before = time();
+
+		try {
+			$updated_id = Sensei_Utils::update_course_status( $user_id, $course_id, 'complete' );
+		} finally {
+			remove_action( 'sensei_log_activity_before', $replace_comment );
+		}
+
+		$after           = time();
+		$comment         = get_comment( $replacement );
+		$completion_time = strtotime( $comment->comment_date_gmt . ' UTC' );
+		self::assertSame( (int) $replacement, (int) $updated_id, 'The write should update the replacement comment.' );
+		self::assertSame( 'complete', $comment->comment_approved, 'The replacement comment should be complete.' );
+		self::assertGreaterThanOrEqual( $before, $completion_time, 'The replacement comment should record the new completion time.' );
+		self::assertLessThanOrEqual( $after, $completion_time, 'The completion time should be no later than the write.' );
+	}
+
+	/**
+	 * Retain the persisted completion date when the local comment cache still holds in-progress activity.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Utils::update_course_status
+	 */
+	public function testUpdateCourseStatus_CachedCommentPredatedPersistedCompletion_PreservesPersistedDate( string $mode ): void {
+		global $wpdb;
+
+		$this->set_progress_storage_mode( $mode );
+		$user_id      = $this->factory->user->create();
+		$course_id    = $this->factory->course->create();
+		$old_date     = new DateTimeImmutable( '2020-01-10 11:45:00', wp_timezone() );
+		$completed_at = new DateTimeImmutable( '2020-01-12 14:30:00', wp_timezone() );
+		Sensei()->course_progress_repository->create( $course_id, $user_id );
+		$comment_id = $this->set_course_comment_date( $course_id, $user_id, $old_date );
+		get_comment( $comment_id );
+
+		// Simulate a completion in another request that cannot invalidate this request's local cache.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Write the fixture without invalidating the comment cache.
+		$wpdb->update(
+			$wpdb->comments,
+			array(
+				'comment_approved' => 'complete',
+				'comment_date'     => $completed_at->format( 'Y-m-d H:i:s' ),
+				'comment_date_gmt' => gmdate( 'Y-m-d H:i:s', $completed_at->getTimestamp() ),
+			),
+			array( 'comment_ID' => $comment_id )
+		);
+
+		Sensei_Utils::update_course_status( $user_id, $course_id, 'complete' );
+
+		self::assertSame( $completed_at->getTimestamp(), strtotime( get_comment( $comment_id )->comment_date_gmt . ' UTC' ) );
+	}
+
+	/**
 	 * Tests that the course grade counts a lesson's quiz when a plugin filter hides the
 	 * quiz from post queries, as multilingual plugins do when the quiz belongs to another
 	 * language.
