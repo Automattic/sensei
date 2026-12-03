@@ -14,6 +14,8 @@ module.exports = [
 		...config,
 		files: [ '**/*.ts', '**/*.tsx' ],
 	} ) ),
+	// WordPress wraps import and React plugins for ESLint 10 compatibility.
+	// Configure their rules without registering separate plugin copies.
 	...wordpress.configs.recommended,
 	playwright.configs[ 'flat/recommended' ],
 	{
