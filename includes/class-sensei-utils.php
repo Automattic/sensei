@@ -47,7 +47,7 @@ class Sensei_Utils {
 	 * @access public
 	 * @since  1.0.0
 	 * @param  array $args (default: array())
-	 * @return bool | int
+	 * @return bool|int|string Comment ID or false on failure.
 	 */
 	public static function sensei_log_activity( $args = array() ) {
 		return self::log_activity( $args, false );
@@ -126,7 +126,7 @@ class Sensei_Utils {
 		} elseif ( isset( $args['action'] ) && 'update' == $args['action'] ) {
 			// Update the comment if an update was requested
 			$data['comment_ID'] = $comment_id;
-			if ( Course_Progress_Interface::STATUS_COMPLETE === ( $comment->comment_approved ?? null ) ) {
+			if ( null !== $comment && Course_Progress_Interface::STATUS_COMPLETE === $comment->comment_approved ) {
 				$args['keep_time'] = true;
 				// WordPress may merge fields from a stale comment cache. Supply the persisted date.
 				$data['comment_date'] = $comment->comment_date;
