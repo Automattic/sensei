@@ -10,6 +10,8 @@ const jestPlugin = require( 'eslint-plugin-jest' );
 const wpPlugin = require( '@wordpress/eslint-plugin' );
 
 module.exports = [
+	// WordPress wraps import and React plugins for ESLint 10 compatibility.
+	// Configure their rules without registering separate plugin copies.
 	...wpPlugin.configs.recommended,
 	{
 		...jestPlugin.configs[ 'flat/recommended' ],
