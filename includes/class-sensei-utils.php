@@ -74,22 +74,28 @@ class Sensei_Utils {
 			'user_id'              => intval( $args['user_id'] ),
 			'comment_approved'     => ! empty( $args['status'] ) ? esc_html( $args['status'] ) : 'log',
 		);
+
 		// Allow extra data
 		if ( ! empty( $args['username'] ) ) {
 			$data['comment_author'] = sanitize_user( $args['username'] );
 		}
+
 		if ( ! empty( $args['user_email'] ) ) {
 			$data['comment_author_email'] = sanitize_email( $args['user_email'] );
 		}
+
 		if ( ! empty( $args['user_url'] ) ) {
 			$data['comment_author_url'] = esc_url( $args['user_url'] );
 		}
+
 		if ( ! empty( $args['parent'] ) ) {
 			$data['comment_parent'] = $args['parent'];
 		}
+
 		// Sanity check
 		if ( empty( $args['user_id'] ) ) {
 			_deprecated_argument( 'sensei_log_activity', '1.0', esc_html__( 'At no point should user_id be equal to 0.', 'sensei-lms' ) );
+
 			return false;
 		}
 
@@ -104,10 +110,11 @@ class Sensei_Utils {
 		do_action( 'sensei_log_activity_before', $args, $data );
 
 		$comment = null;
+
 		if ( $preserve_course_completion_date ) {
 			// The hook can change the target comment. Read its ID, status, and date together.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Read the persisted course comment before updating it.
-			$comment    = $wpdb->get_row(
+			$comment = $wpdb->get_row(
 				$wpdb->prepare(
 					"SELECT comment_ID, comment_approved, comment_date FROM $wpdb->comments WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s LIMIT 1",
 					$args['post_id'],
@@ -115,24 +122,29 @@ class Sensei_Utils {
 					$args['type']
 				)
 			);
+
 			$comment_id = $comment->comment_ID ?? null;
 		} else {
 			// Check if the activity comment already exists.
 			$comment_id = $wpdb->get_var( $wpdb->prepare( "SELECT comment_ID FROM $wpdb->comments WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s ", $args['post_id'], $args['user_id'], $args['type'] ) );
 		}
+
 		if ( ! $comment_id ) {
 			// Add the comment
 			$comment_id = wp_insert_comment( $data );
 		} elseif ( isset( $args['action'] ) && 'update' == $args['action'] ) {
 			// Update the comment if an update was requested
 			$data['comment_ID'] = $comment_id;
+
 			if ( null !== $comment && Course_Progress_Interface::STATUS_COMPLETE === $comment->comment_approved ) {
 				$args['keep_time'] = true;
+
 				// WordPress may merge fields from a stale comment cache. Supply the persisted date.
 				$data['comment_date'] = $comment->comment_date;
 			} elseif ( empty( $args['keep_time'] ) ) {
 				$data['comment_date'] = current_time( 'mysql' );
 			}
+
 			if ( false === wp_update_comment( $data ) ) {
 				return false;
 			}
