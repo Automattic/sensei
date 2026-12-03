@@ -78,6 +78,19 @@ The extra wp-env cache hash remains for uniqueness, but the build path no longer
 uses an opaque environment ID as its project label. `make env-list` shows both the
 Docker project name and the stable ID.
 
+Local sites use separate hostnames for development and tests:
+`http://sensei-<id>.localhost:<port>` and
+`http://sensei-tests-<id>.localhost:<port>`. Browsers resolve `.localhost` locally;
+no hosts-file edits are needed. Cookies are shared across ports on one hostname,
+so using different ports on `localhost` can accumulate enough cookies to make
+Apache reject login stylesheets and scripts with HTTP 400.
+
+Use the URLs from `make env-status`. On the first `make up` after upgrading,
+existing sites replace their old local URLs, including serialized content.
+Database backups are saved with private permissions under the environment's
+`backups/` directory before each replacement. Accounts and passwords are retained;
+log in again at the new hostname. CI continues to use `localhost`.
+
 Startup prints the development and test URLs. Newly allocated local ports start at
 9000 and are reserved across managed environments, including stopped ones. An
 adopted primary keeps its existing ports, such as 8888/8889. CI starts at 8888/8889

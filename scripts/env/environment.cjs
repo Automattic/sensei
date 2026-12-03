@@ -5,6 +5,11 @@ const registry = require( './registry.cjs' );
 const cloning = require( './clone.cjs' );
 const storage = require( './storage.cjs' );
 const primary = require( './primary.cjs' );
+const {
+	isolatedUrls,
+	siteUrls,
+	wordpressConfig,
+} = require( './site-urls.cjs' );
 const { stream } = require( './stream.cjs' );
 
 const toolRoot = path.resolve( __dirname, '../..' );
@@ -232,7 +237,10 @@ function configuration( state, configured ) {
 	}
 	config.env = {
 		development: {
-			config: { DISABLE_WP_CRON: true },
+			config: {
+				DISABLE_WP_CRON: true,
+				...wordpressConfig( isolatedUrls( state ).development ),
+			},
 			mappings: {
 				'wp-content/uploads': path.join( dir, 'uploads' ),
 				'wp-content/plugins': path.join( dir, 'plugins' ),
@@ -245,6 +253,7 @@ function configuration( state, configured ) {
 			},
 		},
 		tests: {
+			config: wordpressConfig( isolatedUrls( state ).tests ),
 			...( ! state.wp && state.adoptedFrom
 				? { core: state.adoptedFrom.testCore }
 				: {} ),
@@ -315,11 +324,11 @@ function streamDatabase( source, target ) {
 		command( target, [ 'db', 'import', '-' ] )
 	);
 }
-function compose( state, args, capture = false ) {
+function compose( state, args, capture = false, options = {} ) {
 	return run(
 		'docker',
 		[ 'compose', '-p', state.project, '-f', composeFile( state ), ...args ],
-		{ env: childEnvironment( state ), capture }
+		{ env: childEnvironment( state ), capture, ...options }
 	);
 }
 function wp( state, args, capture = true ) {
@@ -354,7 +363,7 @@ async function initialize( state, configured, pluginSlugs ) {
 			await wp( state, [
 				'search-replace',
 				metadata.sourceUrl,
-				`http://localhost:${ state.port }`,
+				isolatedUrls( state ).development,
 				'--all-tables-with-prefix',
 				'--precise',
 				'--skip-columns=guid',
@@ -390,6 +399,68 @@ async function initialize( state, configured, pluginSlugs ) {
 			} );
 		}
 	}
+}
+async function migrateUrls( state ) {
+	const previous = siteUrls( state );
+	const next = isolatedUrls( state );
+	for ( const [ name, service ] of [
+		[ 'development', 'cli' ],
+		[ 'tests', 'tests-cli' ],
+	] ) {
+		if ( previous[ name ] === next[ name ] ) {
+			continue;
+		}
+		const backups = path.join( registry.directory( state.id ), 'backups' );
+		fs.mkdirSync( backups, { recursive: true, mode: 0o700 } );
+		const backup = path.join(
+			backups,
+			`urls-${ name }-${ Date.now() }.sql`
+		);
+		const file = fs.openSync( backup, 'wx', 0o600 );
+		const command = [
+			'exec',
+			'-T',
+			service,
+			'wp',
+			'--skip-plugins',
+			'--skip-themes',
+		];
+		try {
+			await compose(
+				state,
+				[
+					...command,
+					'db',
+					'export',
+					'-',
+					'--single-transaction',
+					'--skip-lock-tables',
+				],
+				false,
+				{ stdio: [ 'ignore', file, 'inherit' ] }
+			);
+		} finally {
+			fs.closeSync( file );
+		}
+		const replace = [
+			...command,
+			'search-replace',
+			previous[ name ],
+			next[ name ],
+			'--all-tables-with-prefix',
+			'--precise',
+			'--skip-columns=guid',
+			'--format=count',
+		];
+		await compose( state, [ ...replace, '--dry-run' ], true );
+		await compose( state, replace, true );
+		// eslint-disable-next-line no-console
+		console.log(
+			`Updated ${ name } URL to ${ next[ name ] }. Database backup: ${ backup }`
+		);
+	}
+	state.urls = next;
+	save( state );
 }
 async function start( args, retry = false ) {
 	const options = cloning.parseStartOptions( args );
@@ -487,6 +558,12 @@ async function start( args, retry = false ) {
 				'install',
 			] );
 		}
+		if ( state.initialized ) {
+			await migrateUrls( state );
+		} else {
+			state.urls = isolatedUrls( state );
+			save( state );
+		}
 		// Mapped plugins are deliberately activated here, after wp-env installs WordPress.
 		if ( ! state.initialized ) {
 			await initialize( state, configured, pluginSlugs );
@@ -497,7 +574,9 @@ async function start( args, retry = false ) {
 			true
 		);
 		console.log(
-			`${ state.project }: development http://localhost:${ state.port } | tests http://localhost:${ state.testsPort }`
+			`${ state.project }: development ${
+				siteUrls( state ).development
+			} | tests ${ siteUrls( state ).tests }`
 		);
 	} );
 }
@@ -591,10 +670,10 @@ async function list( states = registry.records() ) {
 				status ? 'running' : 'stopped'
 			}${ registry.orphaned( state ) ? ' orphaned' : '' } ${
 				state.initialization || 'pending'
-			}\n  ${ state.worktree }\n  http://localhost:${
-				state.port
-			} | tests http://localhost:${
-				state.testsPort
+			}\n  ${ state.worktree }\n  ${
+				siteUrls( state ).development
+			} | tests ${
+				siteUrls( state ).tests
 			} | host storage ${ size } | containers ${ running.length }`
 		);
 	}
@@ -611,6 +690,7 @@ module.exports = {
 	wp,
 	compose,
 	streamDatabase,
+	migrateUrls,
 	start,
 	retryInitialization,
 	destroy,

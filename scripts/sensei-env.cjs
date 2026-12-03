@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+const { siteUrls } = require( './env/site-urls.cjs' );
 const registry = require( './env/registry.cjs' );
 const environment = require( './env/environment.cjs' );
 
@@ -97,7 +98,7 @@ async function main( args ) {
 		return environment.run( executable, args, {
 			env: {
 				...environment.childEnvironment( state ),
-				SENSEI_TEST_URL: `http://localhost:${ state.testsPort }`,
+				SENSEI_TEST_URL: siteUrls( state ).tests,
 			},
 			cwd: state.worktree,
 		} );

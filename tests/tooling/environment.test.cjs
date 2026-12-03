@@ -440,6 +440,10 @@ test( 'configuration isolates uploads and private imports from the test database
 	const first = environment.configuration( normal, {} ).config;
 	const second = environment.configuration( other, {} ).config;
 
+	assert.notEqual(
+		new URL( first.env.development.config.WP_HOME ).hostname,
+		new URL( second.env.development.config.WP_HOME ).hostname
+	);
 	assert.deepEqual( first.plugins, [] );
 	assert.equal( first.mappings[ 'wp-content/plugins/sensei' ], worktree );
 	assert.notEqual(
@@ -455,6 +459,36 @@ test( 'configuration isolates uploads and private imports from the test database
 		undefined
 	);
 } );
+
+for ( const ci of [ false, true ] ) {
+	test( `configuration isolates browser cookies while preserving CI URLs (${ ci ? 'CI' : 'local' })`, () => {
+		const worktree = path.join( temporary, 'checkout' );
+		fs.mkdirSync( worktree );
+		registry.writeJSON( path.join( worktree, '.wp-env.json' ), {} );
+		const state = record( worktree );
+		if ( ci ) {
+			process.env.CI = 'true';
+		}
+
+		const config = environment.configuration( state, {} ).config;
+		const development = new URL( config.env.development.config.WP_HOME );
+		const tests = new URL( config.env.tests.config.WP_HOME );
+
+		assert.equal(
+			development.host,
+			ci ? 'localhost:9000' : `sensei-${ state.id }.localhost:9000`
+		);
+		assert.equal(
+			tests.host,
+			ci ? 'localhost:9001' : `sensei-tests-${ state.id }.localhost:9001`
+		);
+		assert.equal(
+			config.env.development.config.WP_SITEURL,
+			development.origin
+		);
+		assert.equal( config.env.tests.config.WP_TESTS_DOMAIN, tests.host );
+	} );
+}
 
 test( 'childEnvironment replaces inherited Docker and wp-env targets', () => {
 	const previous = {
@@ -1158,6 +1192,7 @@ test( 'start preserves initialized data when clone-from names an unavailable sou
 	state.initialized = true;
 	state.storagePrepared = true;
 	state.cloneSource = { project: 'sensei-lms', container: 'original-source' };
+	state.urls = require( '../../scripts/env/site-urls.cjs' ).isolatedUrls( state );
 	environment.save( state );
 	fs.cpSync(
 		path.join( environment.toolRoot, 'scripts/env' ),
