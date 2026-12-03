@@ -137,8 +137,6 @@ class Sensei_Utils {
 			$data['comment_ID'] = $comment_id;
 
 			if ( null !== $comment && Course_Progress_Interface::STATUS_COMPLETE === $comment->comment_approved ) {
-				$args['keep_time'] = true;
-
 				// WordPress may merge fields from a stale comment cache. Supply the persisted date.
 				$data['comment_date'] = $comment->comment_date;
 			} elseif ( empty( $args['keep_time'] ) ) {
@@ -2191,15 +2189,19 @@ class Sensei_Utils {
 	}
 
 	/**
-	 * Sets the statuses for the Course
+	 * Set a student's course status and save its progress comment metadata.
+	 *
+	 * First completion records the current time. Saving an already-completed progress
+	 * comment as complete preserves its recorded completion date.
 	 *
 	 * @access public
 	 * @since  1.7.0
-	 * @param int    $user_id
-	 * @param int    $course_id
-	 * @param string $status
-	 * @param array  $metadata
-	 * @return mixed false or comment_ID
+	 * @since  $$next-version$$ Preserves completion dates on repeated complete saves.
+	 * @param int    $user_id Student ID.
+	 * @param int    $course_id Course ID.
+	 * @param string $status Course status to save.
+	 * @param array  $metadata Metadata to save on the progress comment.
+	 * @return mixed Progress comment ID, or false on failure.
 	 */
 	public static function update_course_status( $user_id, $course_id, $status = 'in-progress', $metadata = array() ) {
 		$comment_id = false;
