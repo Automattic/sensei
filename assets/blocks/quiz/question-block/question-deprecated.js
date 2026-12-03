@@ -16,6 +16,7 @@ import {
 	answerFeedbackCorrectBlock,
 	answerFeedbackIncorrectBlock,
 } from '../answer-feedback-block';
+import { removeRichTextAttributes } from '../../../shared/helpers/remove-rich-text-attributes';
 import questionDescriptionBlock from '../question-description-block';
 import questionAnswersBlock from '../question-answers-block';
 import metadata from './block.json';
@@ -91,18 +92,18 @@ export default [
 
 			// Replace the answerFeedback attribute with dedicated blocks.
 			if ( !! attributes.options?.answerFeedback ) {
+				const content = removeRichTextAttributes(
+					attributes.options.answerFeedback
+				);
+
 				migratedInnerBlocks.push(
 					createBlock( answerFeedbackCorrectBlock.name, {}, [
-						createBlock( 'core/paragraph', {
-							content: attributes.options.answerFeedback,
-						} ),
+						createBlock( 'core/paragraph', { content } ),
 					] )
 				);
 				migratedInnerBlocks.push(
 					createBlock( answerFeedbackIncorrectBlock.name, {}, [
-						createBlock( 'core/paragraph', {
-							content: attributes.options.answerFeedback,
-						} ),
+						createBlock( 'core/paragraph', { content } ),
 					] )
 				);
 			}

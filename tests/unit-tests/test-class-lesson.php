@@ -2,6 +2,7 @@
 
 class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 	use Sensei_Course_Enrolment_Manual_Test_Helpers;
+	use Sensei_Test_Login_Helpers;
 
 	/**
 	 * @var Sensei_Factory
@@ -2736,5 +2737,26 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 
 		/* Assert. */
 		$this->assertSame( $question_id, $result );
+	}
+
+	/**
+	 * Initial content saved by a teacher cannot hold scripts.
+	 *
+	 * @covers Sensei_Lesson::set_up_meta_fields
+	 */
+	public function testSetUpMetaFields_TeacherSavedInitialContentWithEventHandlerOverRest_StoresContentWithoutHandler() {
+		/* Arrange. */
+		// WordPress unregisters all meta keys after each test.
+		Sensei()->lesson->set_up_meta_fields();
+		$this->login_as_teacher();
+		$lesson_id = $this->factory->lesson->create( array( 'post_author' => get_current_user_id() ) );
+		$request   = new WP_REST_Request( 'POST', '/wp/v2/lessons/' . $lesson_id );
+		$request->set_param( 'meta', array( '_initial_content' => '<p>Intro<img src="x" onerror="alert(1)"></p>' ) );
+
+		/* Act. */
+		rest_do_request( $request );
+
+		/* Assert. */
+		$this->assertSame( '<p>Intro<img src="x"></p>', get_post_meta( $lesson_id, '_initial_content', true ) );
 	}
 }

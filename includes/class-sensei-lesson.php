@@ -3458,6 +3458,8 @@ class Sensei_Lesson {
 
 		}
 
+		$answer_feedback = wp_filter_post_kses( $answer_feedback );
+
 		$post_title  = $question_text;
 		$post_status = 'publish';
 		$post_type   = 'question';
@@ -5612,10 +5614,13 @@ class Sensei_Lesson {
 			'lesson',
 			'_initial_content',
 			array(
-				'show_in_rest'  => true,
-				'single'        => true,
-				'type'          => 'string',
-				'auth_callback' => array( $this, 'post_meta_auth_callback' ),
+				// The editor wizard saves this value as lesson content for the user who opens the lesson, who may have
+				// `unfiltered_html`. Values stored before this filter was added are filtered when they are read.
+				'show_in_rest'      => array( 'prepare_callback' => 'wp_kses_post' ),
+				'single'            => true,
+				'type'              => 'string',
+				'sanitize_callback' => 'wp_kses_post',
+				'auth_callback'     => array( $this, 'post_meta_auth_callback' ),
 			)
 		);
 	}

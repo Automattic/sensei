@@ -86,13 +86,13 @@ describe( '<LessonDetailsStep />', () => {
 		);
 	} );
 
-	it( 'Should call initial lesson content setter when available', () => {
+	it( 'Should call initial lesson content setter without rich text attributes when available', () => {
 		const wizardDataSetter = jest.fn();
-		const initialContent = 'test content';
 		useDispatch.mockReturnValue( { editPost: jest.fn() } );
 		useSelect.mockReturnValue( {
 			postTitle: ANY_LESSON_TITLE,
-			_initial_content: initialContent,
+			_initial_content:
+				'test content<img src="x" data-disable-rich-text-onerror="alert(1)">',
 		} );
 
 		render(
@@ -103,7 +103,7 @@ describe( '<LessonDetailsStep />', () => {
 		);
 
 		expect( wizardDataSetter ).toHaveBeenCalledWith( {
-			description: initialContent,
+			description: 'test content<img src="x">',
 		} );
 	} );
 } );

@@ -1,0 +1,4 @@
+Significance: patch
+Type: security
+
+Filter HTML from the lesson initial content and the question answer feedback.
