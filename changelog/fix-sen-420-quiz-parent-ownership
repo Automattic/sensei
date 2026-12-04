@@ -1,0 +1,4 @@
+Significance: patch
+Type: security
+
+Only let users attach a quiz to a lesson they can edit.

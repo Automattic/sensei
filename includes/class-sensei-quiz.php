@@ -76,6 +76,7 @@ class Sensei_Quiz {
 			'show_questions',
 			'random_question_order',
 		);
+		add_filter( 'wp_insert_post_data', array( $this, 'restrict_quiz_parent' ), 9, 2 );
 		add_filter( 'wp_insert_post_data', [ $this, 'set_quiz_author_on_create' ], 10, 4 );
 		add_action( 'save_post', array( $this, 'update_after_lesson_change' ) );
 
@@ -183,6 +184,46 @@ class Sensei_Quiz {
 	}
 
 	/**
+	 * Keep a quiz from being attached to a lesson the current user cannot edit.
+	 *
+	 * Sensei finds a lesson's quiz through the quiz `post_parent`. Only users who can create quizzes or edit
+	 * this one are checked, so quizzes saved by code for other users, or with no user, are left alone.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @internal
+	 *
+	 * @param array $data    Sanitized post data.
+	 * @param array $postarr Raw post data.
+	 * @return array
+	 */
+	public function restrict_quiz_parent( $data, $postarr ) {
+		if ( 'quiz' !== $data['post_type'] || empty( $data['post_parent'] ) ) {
+			return $data;
+		}
+
+		$quiz_id = empty( $postarr['ID'] ) ? 0 : (int) $postarr['ID'];
+
+		// Some users can edit a quiz without being able to create one, for example co-teachers in Sensei Pro.
+		$can_set_parent = current_user_can( get_post_type_object( 'quiz' )->cap->edit_posts ?? '' )
+			|| ( $quiz_id && current_user_can( 'edit_post', $quiz_id ) );
+
+		// Other users have no route to set the parent, so code acting for them, cron and WP-CLI are left alone.
+		if ( ! $can_set_parent ) {
+			return $data;
+		}
+
+		$current_parent = $quiz_id ? (int) get_post_field( 'post_parent', $quiz_id ) : 0;
+		$new_parent     = (int) $data['post_parent'];
+
+		if ( $new_parent !== $current_parent && ! current_user_can( 'edit_post', $new_parent ) ) {
+			$data['post_parent'] = $current_parent;
+		}
+
+		return $data;
+	}
+
+	/**
 	 * Hooks into `wp_insert_post_data` and updates the quiz author to the lesson author on create.
 	 *
 	 * @param mixed     $data                The data to be saved.
@@ -207,8 +248,8 @@ class Sensei_Quiz {
 			return $data;
 		}
 
-		// Set author to lesson author.
-		$lesson_id = $postarr['post_parent'] ?? null;
+		// Set author to lesson author. `$data` has the parent after restrict_quiz_parent().
+		$lesson_id = $data['post_parent'] ?? null;
 		if ( $lesson_id ) {
 			$lesson = get_post( $lesson_id );
 			if ( $lesson ) {

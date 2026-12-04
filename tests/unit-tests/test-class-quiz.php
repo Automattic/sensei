@@ -3018,6 +3018,74 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * A quiz created for a lesson the user cannot edit is not attached to it, and does not take its author.
+	 *
+	 * @covers Sensei_Quiz::restrict_quiz_parent
+	 */
+	public function testRestrictQuizParent_QuizCreatedForLessonUserCannotEdit_ClearsParent() {
+		/* Arrange. */
+		$lesson_id      = $this->factory->lesson->create( array( 'post_author' => $this->factory->user->create( array( 'role' => 'teacher' ) ) ) );
+		$contributor_id = $this->factory->user->create( array( 'role' => 'contributor' ) );
+		wp_set_current_user( $contributor_id );
+
+		/* Act. */
+		$quiz_id = wp_insert_post(
+			array(
+				'post_type'   => 'quiz',
+				'post_title'  => 'zzzz',
+				'post_parent' => $lesson_id,
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 0, (int) get_post_field( 'post_parent', $quiz_id ), 'The quiz must not be attached to the lesson.' );
+		$this->assertSame( $contributor_id, (int) get_post_field( 'post_author', $quiz_id ), 'The quiz must not take the lesson author.' );
+	}
+
+	/**
+	 * A quiz moved to a lesson the user cannot edit keeps its lesson, also when the user can only edit the quiz.
+	 *
+	 * @covers Sensei_Quiz::restrict_quiz_parent
+	 */
+	public function testRestrictQuizParent_QuizMovedByUserWhoCanOnlyEditIt_KeepsPreviousParent() {
+		/* Arrange. */
+		$teacher_id      = $this->factory->user->create( array( 'role' => 'teacher' ) );
+		$lesson_id       = $this->factory->lesson->create();
+		$other_lesson_id = $this->factory->lesson->create();
+		$quiz_id         = $this->factory->quiz->create(
+			array(
+				'post_status' => 'draft',
+				'post_parent' => $lesson_id,
+			)
+		);
+
+		// Let the teacher edit this quiz, as Sensei Pro does for co-teachers.
+		add_filter(
+			'map_meta_cap',
+			function ( $caps, $cap, $user_id, $args ) use ( $teacher_id, $quiz_id ) {
+				if ( 'edit_post' === $cap && $teacher_id === $user_id && (int) ( $args[0] ?? 0 ) === $quiz_id ) {
+					return array( 'exist' );
+				}
+				return $caps;
+			},
+			10,
+			4
+		);
+		wp_set_current_user( $teacher_id );
+
+		/* Act. */
+		wp_update_post(
+			array(
+				'ID'          => $quiz_id,
+				'post_parent' => $other_lesson_id,
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( $lesson_id, (int) get_post_field( 'post_parent', $quiz_id ) );
+	}
+
 	public function testSetQuizAuthorOnCreate_WhenCreatingQuiz_SetsAuthorToLessonTeacher() {
 		// Arrange.
 		$main_teacher_id  = $this->factory->user->create( [ 'role' => 'teacher' ] );
