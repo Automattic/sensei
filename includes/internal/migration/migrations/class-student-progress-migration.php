@@ -100,13 +100,12 @@ class Student_Progress_Migration extends Migration_Abstract {
 
 		try {
 			foreach ( $progress_comments as $progress_comment ) {
-				$meta = isset( $mapped_meta[ $progress_comment->comment_ID ] )
-					? $mapped_meta[ $progress_comment->comment_ID ]
-					: array();
+				if ( ! $progress_comment->has_earlier_progress ) {
+					$meta         = $mapped_meta[ $progress_comment->comment_ID ] ?? array();
+					$rows         = $this->prepare_comment_rows( $progress_comment, $meta );
+					$pending_rows = array_merge( $pending_rows, $rows );
+				}
 
-				$rows = $this->prepare_comment_rows( $progress_comment, $meta );
-
-				$pending_rows = array_merge( $pending_rows, $rows );
 				++$comments_processed;
 				$last_processed_id = $progress_comment->comment_ID;
 
@@ -155,11 +154,23 @@ class Student_Progress_Migration extends Migration_Abstract {
 
 		$limit = $this->read_batch_size;
 
+		// Limit duplicate lookups to this batch, while allowing earlier matches before the cursor.
 		$comments_query = $wpdb->prepare(
-			"SELECT * FROM {$wpdb->comments} " .
-				'WHERE comment_type IN (%s, %s) AND comment_ID > %d ' .
-				'ORDER BY comment_ID ASC ' .
-				'LIMIT %d',
+			"SELECT progress.*, EXISTS (
+				SELECT 1 FROM {$wpdb->comments} AS earlier
+				WHERE earlier.comment_type = progress.comment_type
+				AND earlier.user_id = progress.user_id
+				AND earlier.comment_post_ID = progress.comment_post_ID
+				AND earlier.comment_ID < progress.comment_ID
+			) AS has_earlier_progress
+			FROM (
+				SELECT comment_ID, comment_post_ID, comment_type, user_id, comment_approved, comment_date_gmt
+				FROM {$wpdb->comments}
+				WHERE comment_type IN (%s, %s) AND comment_ID > %d
+				ORDER BY comment_ID ASC
+				LIMIT %d
+			) AS progress
+			ORDER BY progress.comment_ID ASC",
 			'sensei_course_status',
 			'sensei_lesson_status',
 			$after_comment_id,
@@ -173,9 +184,14 @@ class Student_Progress_Migration extends Migration_Abstract {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		$progress_comments = $wpdb->get_results( $comments_query );
 
-		$comment_ids = array();
-		$post_ids    = array();
+		$comment_ids     = array();
+		$post_ids        = array();
+		$last_comment_id = false;
 		foreach ( $progress_comments as $progress_comment ) {
+			$last_comment_id = $progress_comment->comment_ID;
+			if ( $progress_comment->has_earlier_progress ) {
+				continue;
+			}
 			$comment_ids[] = $progress_comment->comment_ID;
 
 			// Both courses and lessons can have saved pre-trash comment statuses.
@@ -233,28 +249,34 @@ class Student_Progress_Migration extends Migration_Abstract {
 			}
 		}
 
-		// Map post meta to the comment ID.
+		$trash_meta = array();
 		foreach ( $post_meta as $meta ) {
-			$comment_id = $post_ids[ $meta->post_id ];
-
 			if ( '_wp_trash_meta_comments_status' === $meta->meta_key ) {
-				$comment_statuses = maybe_unserialize( $meta->meta_value );
-				if ( ! is_array( $comment_statuses ) ) {
-					continue;
+				// Match single-value metadata reads even when the first value is invalid.
+				$oldest = $trash_meta[ $meta->post_id ] ?? null;
+				if ( null === $oldest || (int) $meta->meta_id < (int) $oldest->meta_id ) {
+					$trash_meta[ $meta->post_id ] = $meta;
 				}
+				continue;
+			}
 
-				foreach ( $comment_statuses as $comment_id => $comment_status ) {
-					$mapped_meta[ $comment_id ]['status'] = $comment_status;
-				}
-			} else {
-				foreach ( $post_ids[ $meta->post_id ] as $comment_id ) {
-					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-					$mapped_meta[ $comment_id ][ $meta->meta_key ] = $meta->meta_value;
-				}
+			foreach ( $post_ids[ $meta->post_id ] as $comment_id ) {
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				$mapped_meta[ $comment_id ][ $meta->meta_key ] = $meta->meta_value;
 			}
 		}
 
-		$last_comment_id = end( $comment_ids );
+		foreach ( $trash_meta as $post_id => $meta ) {
+			$comment_statuses = maybe_unserialize( $meta->meta_value );
+			if ( ! is_array( $comment_statuses ) ) {
+				continue;
+			}
+			foreach ( $post_ids[ $post_id ] as $comment_id ) {
+				if ( isset( $comment_statuses[ $comment_id ] ) ) {
+					$mapped_meta[ $comment_id ]['status'] = $comment_statuses[ $comment_id ];
+				}
+			}
+		}
 
 		return array( $progress_comments, $mapped_meta, $last_comment_id );
 	}
@@ -268,9 +290,21 @@ class Student_Progress_Migration extends Migration_Abstract {
 	 * @return array The rows to insert.
 	 */
 	private function prepare_comment_rows( $progress_comment, $meta ): array {
-		$type = 'sensei_course_status' === $progress_comment->comment_type ? 'course' : 'lesson';
+		$type   = 'sensei_course_status' === $progress_comment->comment_type ? 'course' : 'lesson';
+		$status = Comment_Progress::resolve_status( $type, $progress_comment->comment_approved, $meta['status'] ?? null );
+		if ( null === $status ) {
+			$this->add_error(
+				sprintf(
+					/* translators: %1$d: progress comment ID, %2$d: post ID. */
+					__( 'Skipped progress for trashed comment ID %1$d because its original status could not be determined. Review the saved pre-trash status for post ID %2$d.', 'sensei-lms' ),
+					$progress_comment->comment_ID,
+					$progress_comment->comment_post_ID
+				)
+			);
+			return array();
+		}
 
-		$progress_comment->comment_approved = Comment_Progress::resolve_status( $type, $progress_comment->comment_approved, $meta['status'] ?? null ) ?? 'in-progress';
+		$progress_comment->comment_approved = $status;
 
 		switch ( $progress_comment->comment_type ) {
 			case 'sensei_course_status':
