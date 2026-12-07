@@ -1371,6 +1371,94 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Course status and metadata writes target the same duplicate that the progress reader uses.
+	 *
+	 * @dataProvider duplicate_course_status_writes
+	 * @covers Sensei_Utils::update_course_status
+	 */
+	public function testUpdateCourseStatus_DuplicateCourseCommentsExisted_UpdatesHighestIdComment( string $mode, string $status, bool $preserve_date ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( $mode );
+		$user_id   = $this->factory->user->create();
+		$course_id = $this->factory->course->create();
+		$this->factory->create_completed_course_progress( $course_id, $user_id, null );
+
+		$duplicate_date = '2020-01-15 10:00:00';
+		$canonical_date = '2020-01-12 14:30:00';
+		$duplicate_id   = (int) Sensei_Utils::user_course_status( $course_id, $user_id )->comment_ID;
+		wp_update_comment(
+			array(
+				'comment_ID'       => $duplicate_id,
+				'comment_approved' => 'in-progress',
+				'comment_date'     => $duplicate_date,
+			)
+		);
+		$canonical_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $course_id,
+				'user_id'          => $user_id,
+				'comment_type'     => 'sensei_course_status',
+				'comment_approved' => 'complete',
+				'comment_date'     => $canonical_date,
+			)
+		);
+
+		$activity_comment_id = null;
+		add_action(
+			'sensei_log_activity_after',
+			static function ( $args, $data, $comment_id ) use ( &$activity_comment_id ) {
+				$activity_comment_id = (int) $comment_id;
+			},
+			10,
+			3
+		);
+		$status_comment_id = null;
+		add_action(
+			'sensei_course_status_updated',
+			static function ( $updated_status, $student_id, $updated_course_id, $comment_id ) use ( &$status_comment_id ) {
+				$status_comment_id = (int) $comment_id;
+			},
+			10,
+			4
+		);
+		$before = time();
+
+		/* Act. */
+		$updated_id = Sensei_Utils::update_course_status( $user_id, $course_id, $status, array( 'percent' => 25 ) );
+
+		/* Assert. */
+		$after          = time();
+		$canonical      = get_comment( $canonical_id );
+		$duplicate      = get_comment( $duplicate_id );
+		$canonical_time = strtotime( $canonical->comment_date_gmt . ' UTC' );
+		$recorded_time  = strtotime( get_gmt_from_date( $canonical_date ) . ' UTC' );
+		self::assertSame( $canonical_id, (int) $updated_id, 'The write should return the highest comment ID.' );
+		self::assertSame( $status, $canonical->comment_approved, 'The highest-ID comment should hold the requested status.' );
+		self::assertGreaterThanOrEqual( $preserve_date ? $recorded_time : $before, $canonical_time, 'The canonical comment date should reach the expected time.' );
+		self::assertLessThanOrEqual( $preserve_date ? $recorded_time : $after, $canonical_time, 'The canonical comment date should not exceed the expected time.' );
+		self::assertSame( '25', get_comment_meta( $canonical_id, 'percent', true ), 'Progress metadata should be written to the canonical comment.' );
+		self::assertSame( $canonical_id, $activity_comment_id, 'The activity hook should receive the canonical comment ID.' );
+		self::assertSame( $canonical_id, $status_comment_id, 'The status hook should receive the canonical comment ID.' );
+		self::assertSame( 'in-progress', $duplicate->comment_approved, 'The noncanonical comment status should remain unchanged.' );
+		self::assertSame( $duplicate_date, $duplicate->comment_date, 'The noncanonical comment date should remain unchanged.' );
+		self::assertSame( '0', get_comment_meta( $duplicate_id, 'percent', true ), 'The noncanonical comment metadata should remain unchanged.' );
+	}
+
+	/**
+	 * Course status writes that must target the highest-ID progress comment.
+	 *
+	 * @return array
+	 */
+	public static function duplicate_course_status_writes(): array {
+		$cases = array();
+		foreach ( self::progress_storage_modes() as $label => list( $mode ) ) {
+			$cases[ $label . ' completed resave' ] = array( $mode, 'complete', true );
+			$cases[ $label . ' reopen' ]           = array( $mode, 'in-progress', false );
+		}
+		return $cases;
+	}
+
+	/**
 	 * Tests that the course grade counts a lesson's quiz when a plugin filter hides the
 	 * quiz from post queries, as multilingual plugins do when the quiz belongs to another
 	 * language.

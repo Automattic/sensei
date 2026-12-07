@@ -111,12 +111,17 @@ class Sensei_Utils {
 
 		$comment = null;
 
-		if ( $preserve_course_completion_date ) {
+		if ( 'sensei_course_status' === $args['type'] ) {
+			// Match the course progress reader by selecting the highest comment ID.
 			// The hook can change the target comment. Read its ID, status, and date together.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Read the persisted course comment before updating it.
 			$comment = $wpdb->get_row(
 				$wpdb->prepare(
-					"SELECT comment_ID, comment_approved, comment_date FROM $wpdb->comments WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s LIMIT 1",
+					"SELECT comment_ID, comment_approved, comment_date
+					FROM $wpdb->comments
+					WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s
+					ORDER BY comment_ID DESC
+					LIMIT 1",
 					$args['post_id'],
 					$args['user_id'],
 					$args['type']
@@ -136,7 +141,7 @@ class Sensei_Utils {
 			// Update the comment if an update was requested
 			$data['comment_ID'] = $comment_id;
 
-			if ( null !== $comment && Course_Progress_Interface::STATUS_COMPLETE === $comment->comment_approved ) {
+			if ( $preserve_course_completion_date && null !== $comment && Course_Progress_Interface::STATUS_COMPLETE === $comment->comment_approved ) {
 				// WordPress may merge fields from a stale comment cache. Supply the persisted date.
 				$data['comment_date'] = $comment->comment_date;
 			} elseif ( empty( $args['keep_time'] ) ) {
