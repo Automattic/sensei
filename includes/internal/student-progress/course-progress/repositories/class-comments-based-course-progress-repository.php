@@ -158,7 +158,7 @@ class Comments_Based_Course_Progress_Repository implements Course_Progress_Repos
 	}
 
 	/**
-	 * Sort comments by comment ID in descending order.
+	 * Sort comments by comment ID in ascending order to match duplicate cleanup.
 	 *
 	 * @param \stdClass $a First comment to compare.
 	 * @param \stdClass $b Second comment to compare.
@@ -166,12 +166,7 @@ class Comments_Based_Course_Progress_Repository implements Course_Progress_Repos
 	 * @return int
 	 */
 	private function sort_comments( $a, $b ) {
-		$a_id = (int) $a->comment_ID;
-		$b_id = (int) $b->comment_ID;
-		if ( $a_id === $b_id ) {
-			return 0;
-		}
-		return ( $a_id > $b_id ) ? -1 : 1;
+		return (int) $a->comment_ID <=> (int) $b->comment_ID;
 	}
 
 	/**

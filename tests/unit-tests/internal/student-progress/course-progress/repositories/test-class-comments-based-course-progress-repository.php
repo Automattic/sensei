@@ -76,13 +76,18 @@ class Comments_Based_Course_Progress_Repository_Test extends Course_Progress_Rep
 		self::assertSame( $expected, $this->export_progress( $progress ) );
 	}
 
-	public function testGet_WhenSeveralStatusesFound_ReturnsCourseProgress(): void {
+	/**
+	 * Reads the same course progress comment that duplicate cleanup keeps.
+	 *
+	 * @covers \Sensei\Internal\Student_Progress\Course_Progress\Repositories\Comments_Based_Course_Progress_Repository::get
+	 */
+	public function testGet_WhenDuplicateCommentsFound_ReturnsLowestIdProgress(): void {
 		/* Arrange. */
 		$course_id  = $this->factory->course->create();
 		$user_id    = $this->factory->user->create();
 		$repository = new Comments_Based_Course_Progress_Repository();
-		$this->create_status_comment( $user_id, $course_id, 'complete' );
-		$this->create_status_comment( $user_id, $course_id, 'in-progress' );
+		$comment_id = $this->create_status_comment( $user_id, $course_id, 'complete', '2020-01-12 14:30:00' );
+		$this->create_status_comment( $user_id, $course_id, 'in-progress', '2020-01-15 10:00:00' );
 
 		/* Act. */
 		$progress = $repository->get( $course_id, $user_id );
@@ -91,18 +96,20 @@ class Comments_Based_Course_Progress_Repository_Test extends Course_Progress_Rep
 		$expected = [
 			'user_id'   => $user_id,
 			'course_id' => $course_id,
-			'status'    => 'in-progress',
+			'status'    => 'complete',
 		];
-		self::assertSame( $expected, $this->export_progress( $progress ) );
+		self::assertSame( $comment_id, $progress->get_id(), 'The reader should return the lowest comment ID.' );
+		self::assertSame( $expected, $this->export_progress( $progress ), 'The reader should return the retained comment status.' );
 	}
 
-	private function create_status_comment( $user_id, $course_id, $status ) {
+	private function create_status_comment( $user_id, $course_id, $status, $date ) {
 		$comment_id = wp_insert_comment(
 			[
 				'comment_post_ID'  => $course_id,
 				'user_id'          => $user_id,
 				'comment_type'     => 'sensei_course_status',
 				'comment_approved' => $status,
+				'comment_date'     => $date,
 			]
 		);
 		return $comment_id;

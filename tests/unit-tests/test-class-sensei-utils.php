@@ -1371,6 +1371,67 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Course status and metadata writes survive request-end duplicate cleanup.
+	 *
+	 * @dataProvider duplicate_course_status_writes
+	 * @covers Sensei_Utils::update_course_status
+	 */
+	public function testUpdateCourseStatus_DuplicateCourseCommentsExisted_UpdatesRetainedComment( string $status, bool $preserve_date ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( 'comments-only' );
+		$user_id      = $this->factory->user->create();
+		$course_id    = $this->factory->course->create();
+		$completed_at = new DateTimeImmutable( '2020-01-12 14:30:00', wp_timezone() );
+		$started_at   = '2019-12-05 09:00:00';
+		$repository   = Sensei()->course_progress_repository;
+		$progress     = $repository->create( $course_id, $user_id );
+		$progress->complete( $completed_at );
+		$repository->save( $progress );
+		$canonical_id = $this->set_course_comment_date( $course_id, $user_id, $completed_at );
+
+		$duplicate_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $course_id,
+				'user_id'          => $user_id,
+				'comment_type'     => 'sensei_course_status',
+				'comment_approved' => 'in-progress',
+				'comment_date'     => '2020-01-15 10:00:00',
+			)
+		);
+
+		remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
+		$before = time();
+
+		/* Act. */
+		$updated_id = Sensei_Utils::update_course_status( $user_id, $course_id, $status, array( 'start' => $started_at ) );
+		$after      = time();
+		do_action( 'shutdown' );
+
+		/* Assert. */
+		$canonical      = get_comment( $canonical_id );
+		$canonical_time = strtotime( $canonical->comment_date_gmt . ' UTC' );
+		$recorded_time  = $completed_at->getTimestamp();
+		self::assertNull( get_comment( $duplicate_id ), 'Shutdown cleanup should remove the higher-ID comment.' );
+		self::assertSame( $status, $canonical->comment_approved, 'The retained comment should hold the requested status after cleanup.' );
+		self::assertGreaterThanOrEqual( $preserve_date ? $recorded_time : $before, $canonical_time, 'The canonical comment date should reach the expected time.' );
+		self::assertLessThanOrEqual( $preserve_date ? $recorded_time : $after, $canonical_time, 'The canonical comment date should not exceed the expected time.' );
+		self::assertSame( $started_at, get_comment_meta( $canonical_id, 'start', true ), 'Progress metadata should survive cleanup on the retained comment.' );
+		self::assertSame( $canonical_id, (int) $updated_id, 'The write should return the retained comment ID.' );
+	}
+
+	/**
+	 * Course status writes that must target the retained progress comment.
+	 *
+	 * @return array
+	 */
+	public static function duplicate_course_status_writes(): array {
+		return array(
+			'completed resave' => array( 'complete', true ),
+			'reopen'           => array( 'in-progress', false ),
+		);
+	}
+
+	/**
 	 * Tests that the course grade counts a lesson's quiz when a plugin filter hides the
 	 * quiz from post queries, as multilingual plugins do when the quiz belongs to another
 	 * language.

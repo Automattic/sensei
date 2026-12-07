@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Update the current course progress when duplicate progress records exist.
