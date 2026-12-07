@@ -112,7 +112,7 @@ class Sensei_Utils {
 		$comment = null;
 
 		if ( 'sensei_course_status' === $args['type'] ) {
-			// Match the course progress reader by selecting the highest comment ID.
+			// Select the same comment as the reader and duplicate cleanup.
 			// The hook can change the target comment. Read its ID, status, and date together.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Read the persisted course comment before updating it.
 			$comment = $wpdb->get_row(
@@ -120,7 +120,7 @@ class Sensei_Utils {
 					"SELECT comment_ID, comment_approved, comment_date
 					FROM $wpdb->comments
 					WHERE comment_post_ID = %d AND user_id = %d AND comment_type = %s
-					ORDER BY comment_ID DESC
+					ORDER BY comment_ID ASC
 					LIMIT 1",
 					$args['post_id'],
 					$args['user_id'],

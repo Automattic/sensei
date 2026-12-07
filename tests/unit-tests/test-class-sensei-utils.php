@@ -6,6 +6,7 @@ use Sensei\Internal\Quiz_Submission\Answer\Repositories\Answer_Repository_Interf
 use Sensei\Internal\Quiz_Submission\Grade\Repositories\Grade_Repository_Interface;
 use Sensei\Internal\Quiz_Submission\Submission\Models\Submission_Interface;
 use Sensei\Internal\Quiz_Submission\Submission\Repositories\Submission_Repository_Interface;
+use Sensei\Internal\Student_Progress\Course_Progress\Repositories\Tables_Based_Course_Progress_Repository;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Comments_Based_Lesson_Progress_Repository;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Tables_Based_Lesson_Progress_Repository;
 
@@ -1371,37 +1372,44 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Course status and metadata writes target the same duplicate that the progress reader uses.
+	 * Course status and metadata writes survive request-end duplicate cleanup.
 	 *
 	 * @dataProvider duplicate_course_status_writes
 	 * @covers Sensei_Utils::update_course_status
 	 */
-	public function testUpdateCourseStatus_DuplicateCourseCommentsExisted_UpdatesHighestIdComment( string $mode, string $status, bool $preserve_date ): void {
+	public function testUpdateCourseStatus_DuplicateCourseCommentsExisted_UpdatesRetainedComment( string $mode, string $status, bool $preserve_date ): void {
+		global $wpdb;
+
 		/* Arrange. */
 		$this->set_progress_storage_mode( $mode );
 		$user_id   = $this->factory->user->create();
 		$course_id = $this->factory->course->create();
-		$this->factory->create_completed_course_progress( $course_id, $user_id, null );
 
 		$duplicate_date = '2020-01-15 10:00:00';
 		$canonical_date = '2020-01-12 14:30:00';
-		$duplicate_id   = (int) Sensei_Utils::user_course_status( $course_id, $user_id )->comment_ID;
-		wp_update_comment(
-			array(
-				'comment_ID'       => $duplicate_id,
-				'comment_approved' => 'in-progress',
-				'comment_date'     => $duplicate_date,
+		$started_at     = '2019-12-05 09:00:00';
+		$comment        = array(
+			'comment_post_ID'  => $course_id,
+			'user_id'          => $user_id,
+			'comment_type'     => 'sensei_course_status',
+			'comment_approved' => 'complete',
+			'comment_date'     => $canonical_date,
+		);
+		$canonical_id   = wp_insert_comment( $comment );
+		$duplicate_id   = wp_insert_comment(
+			array_replace(
+				$comment,
+				array(
+					'comment_approved' => 'in-progress',
+					'comment_date'     => $duplicate_date,
+				)
 			)
 		);
-		$canonical_id = wp_insert_comment(
-			array(
-				'comment_post_ID'  => $course_id,
-				'user_id'          => $user_id,
-				'comment_type'     => 'sensei_course_status',
-				'comment_approved' => 'complete',
-				'comment_date'     => $canonical_date,
-			)
-		);
+
+		$tables_repository = new Tables_Based_Course_Progress_Repository( $wpdb );
+		$progress          = $tables_repository->create( $course_id, $user_id, false );
+		$progress->complete();
+		$tables_repository->save( $progress );
 
 		$activity_comment_id = null;
 		add_action(
@@ -1421,31 +1429,35 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 			10,
 			4
 		);
+		remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
 		$before = time();
 
 		/* Act. */
-		$updated_id = Sensei_Utils::update_course_status( $user_id, $course_id, $status, array( 'percent' => 25 ) );
+		$updated_id      = Sensei_Utils::update_course_status( $user_id, $course_id, $status, array( 'start' => $started_at ) );
+		$after           = time();
+		$duplicate       = get_comment( $duplicate_id );
+		$duplicate_start = get_comment_meta( $duplicate_id, 'start', true );
+		do_action( 'shutdown' );
 
 		/* Assert. */
-		$after          = time();
 		$canonical      = get_comment( $canonical_id );
-		$duplicate      = get_comment( $duplicate_id );
 		$canonical_time = strtotime( $canonical->comment_date_gmt . ' UTC' );
 		$recorded_time  = strtotime( get_gmt_from_date( $canonical_date ) . ' UTC' );
-		self::assertSame( $canonical_id, (int) $updated_id, 'The write should return the highest comment ID.' );
-		self::assertSame( $status, $canonical->comment_approved, 'The highest-ID comment should hold the requested status.' );
+		self::assertNull( get_comment( $duplicate_id ), 'Shutdown cleanup should remove the higher-ID comment.' );
+		self::assertSame( $status, $canonical->comment_approved, 'The retained comment should hold the requested status after cleanup.' );
 		self::assertGreaterThanOrEqual( $preserve_date ? $recorded_time : $before, $canonical_time, 'The canonical comment date should reach the expected time.' );
 		self::assertLessThanOrEqual( $preserve_date ? $recorded_time : $after, $canonical_time, 'The canonical comment date should not exceed the expected time.' );
-		self::assertSame( '25', get_comment_meta( $canonical_id, 'percent', true ), 'Progress metadata should be written to the canonical comment.' );
+		self::assertSame( $started_at, get_comment_meta( $canonical_id, 'start', true ), 'Progress metadata should survive cleanup on the retained comment.' );
+		self::assertSame( $canonical_id, (int) $updated_id, 'The write should return the retained comment ID.' );
 		self::assertSame( $canonical_id, $activity_comment_id, 'The activity hook should receive the canonical comment ID.' );
 		self::assertSame( $canonical_id, $status_comment_id, 'The status hook should receive the canonical comment ID.' );
 		self::assertSame( 'in-progress', $duplicate->comment_approved, 'The noncanonical comment status should remain unchanged.' );
 		self::assertSame( $duplicate_date, $duplicate->comment_date, 'The noncanonical comment date should remain unchanged.' );
-		self::assertSame( '0', get_comment_meta( $duplicate_id, 'percent', true ), 'The noncanonical comment metadata should remain unchanged.' );
+		self::assertSame( '', $duplicate_start, 'The noncanonical comment metadata should remain unchanged.' );
 	}
 
 	/**
-	 * Course status writes that must target the highest-ID progress comment.
+	 * Course status writes that must target the retained progress comment.
 	 *
 	 * @return array
 	 */
