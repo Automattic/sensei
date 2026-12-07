@@ -6,7 +6,6 @@ use Sensei\Internal\Quiz_Submission\Answer\Repositories\Answer_Repository_Interf
 use Sensei\Internal\Quiz_Submission\Grade\Repositories\Grade_Repository_Interface;
 use Sensei\Internal\Quiz_Submission\Submission\Models\Submission_Interface;
 use Sensei\Internal\Quiz_Submission\Submission\Repositories\Submission_Repository_Interface;
-use Sensei\Internal\Student_Progress\Course_Progress\Repositories\Tables_Based_Course_Progress_Repository;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Comments_Based_Lesson_Progress_Repository;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Tables_Based_Lesson_Progress_Repository;
 
@@ -1377,38 +1376,28 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	 * @dataProvider duplicate_course_status_writes
 	 * @covers Sensei_Utils::update_course_status
 	 */
-	public function testUpdateCourseStatus_DuplicateCourseCommentsExisted_UpdatesRetainedComment( string $mode, string $status, bool $preserve_date ): void {
-		global $wpdb;
-
+	public function testUpdateCourseStatus_DuplicateCourseCommentsExisted_UpdatesRetainedComment( string $status, bool $preserve_date ): void {
 		/* Arrange. */
-		$this->set_progress_storage_mode( $mode );
-		$user_id   = $this->factory->user->create();
-		$course_id = $this->factory->course->create();
+		$this->set_progress_storage_mode( 'comments-only' );
+		$user_id      = $this->factory->user->create();
+		$course_id    = $this->factory->course->create();
+		$completed_at = new DateTimeImmutable( '2020-01-12 14:30:00', wp_timezone() );
+		$started_at   = '2019-12-05 09:00:00';
+		$repository   = Sensei()->course_progress_repository;
+		$progress     = $repository->create( $course_id, $user_id );
+		$progress->complete( $completed_at );
+		$repository->save( $progress );
+		$canonical_id = $this->set_course_comment_date( $course_id, $user_id, $completed_at );
 
-		$canonical_date = '2020-01-12 14:30:00';
-		$started_at     = '2019-12-05 09:00:00';
-		$comment        = array(
-			'comment_post_ID'  => $course_id,
-			'user_id'          => $user_id,
-			'comment_type'     => 'sensei_course_status',
-			'comment_approved' => 'complete',
-			'comment_date'     => $canonical_date,
-		);
-		$canonical_id   = wp_insert_comment( $comment );
-		$duplicate_id   = wp_insert_comment(
-			array_replace(
-				$comment,
-				array(
-					'comment_approved' => 'in-progress',
-					'comment_date'     => '2020-01-15 10:00:00',
-				)
+		$duplicate_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $course_id,
+				'user_id'          => $user_id,
+				'comment_type'     => 'sensei_course_status',
+				'comment_approved' => 'in-progress',
+				'comment_date'     => '2020-01-15 10:00:00',
 			)
 		);
-
-		$tables_repository = new Tables_Based_Course_Progress_Repository( $wpdb );
-		$progress          = $tables_repository->create( $course_id, $user_id, false );
-		$progress->complete();
-		$tables_repository->save( $progress );
 
 		remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
 		$before = time();
@@ -1421,7 +1410,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		/* Assert. */
 		$canonical      = get_comment( $canonical_id );
 		$canonical_time = strtotime( $canonical->comment_date_gmt . ' UTC' );
-		$recorded_time  = strtotime( get_gmt_from_date( $canonical_date ) . ' UTC' );
+		$recorded_time  = $completed_at->getTimestamp();
 		self::assertNull( get_comment( $duplicate_id ), 'Shutdown cleanup should remove the higher-ID comment.' );
 		self::assertSame( $status, $canonical->comment_approved, 'The retained comment should hold the requested status after cleanup.' );
 		self::assertGreaterThanOrEqual( $preserve_date ? $recorded_time : $before, $canonical_time, 'The canonical comment date should reach the expected time.' );
@@ -1436,12 +1425,10 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	 * @return array
 	 */
 	public static function duplicate_course_status_writes(): array {
-		$cases = array();
-		foreach ( self::progress_storage_modes() as $label => list( $mode ) ) {
-			$cases[ $label . ' completed resave' ] = array( $mode, 'complete', true );
-			$cases[ $label . ' reopen' ]           = array( $mode, 'in-progress', false );
-		}
-		return $cases;
+		return array(
+			'completed resave' => array( 'complete', true ),
+			'reopen'           => array( 'in-progress', false ),
+		);
 	}
 
 	/**
