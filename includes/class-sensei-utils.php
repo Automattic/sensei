@@ -56,11 +56,12 @@ class Sensei_Utils {
 	/**
 	 * Log activity with optional preservation of an existing course completion date.
 	 *
-	 * @param array $args Activity arguments.
-	 * @param bool  $preserve_course_completion_date Whether to preserve an already-completed course comment's date.
+	 * @param array                  $args Activity arguments.
+	 * @param bool                   $preserve_course_completion_date Whether to preserve an already-completed course comment's date.
+	 * @param DateTimeInterface|null $activity_date Recorded activity date, when provided by a progress repository.
 	 * @return bool|int|string Comment ID or false on failure.
 	 */
-	private static function log_activity( $args, bool $preserve_course_completion_date ) {
+	private static function log_activity( $args, bool $preserve_course_completion_date, ?DateTimeInterface $activity_date = null ) {
 		global $wpdb;
 
 		// Args, minimum data required for WP
@@ -74,6 +75,11 @@ class Sensei_Utils {
 			'user_id'              => intval( $args['user_id'] ),
 			'comment_approved'     => ! empty( $args['status'] ) ? esc_html( $args['status'] ) : 'log',
 		);
+
+		if ( $activity_date ) {
+			$data['comment_date']     = (string) wp_date( 'Y-m-d H:i:s', $activity_date->getTimestamp() );
+			$data['comment_date_gmt'] = gmdate( 'Y-m-d H:i:s', $activity_date->getTimestamp() );
+		}
 
 		// Allow extra data
 		if ( ! empty( $args['username'] ) ) {
@@ -141,10 +147,10 @@ class Sensei_Utils {
 			// Update the comment if an update was requested
 			$data['comment_ID'] = $comment_id;
 
-			if ( $preserve_course_completion_date && null !== $comment && Course_Progress_Interface::STATUS_COMPLETE === $comment->comment_approved ) {
+			if ( ! $activity_date && $preserve_course_completion_date && null !== $comment && Course_Progress_Interface::STATUS_COMPLETE === $comment->comment_approved ) {
 				// WordPress may merge fields from a stale comment cache. Supply the persisted date.
 				$data['comment_date'] = $comment->comment_date;
-			} elseif ( empty( $args['keep_time'] ) ) {
+			} elseif ( ! $activity_date && empty( $args['keep_time'] ) ) {
 				$data['comment_date'] = current_time( 'mysql' );
 			}
 
@@ -2198,17 +2204,20 @@ class Sensei_Utils {
 	 *
 	 * First completion records the current time. Saving an already-completed progress
 	 * comment as complete preserves its recorded completion date.
+	 * A supplied completion date is used instead of the time of the save.
 	 *
 	 * @access public
 	 * @since  1.7.0
 	 * @since  $$next-version$$ Preserves completion dates on repeated complete saves.
-	 * @param int    $user_id Student ID.
-	 * @param int    $course_id Course ID.
-	 * @param string $status Course status to save.
-	 * @param array  $metadata Metadata to save on the progress comment.
+	 * @since  $$next-version$$ Accepts a recorded completion date.
+	 * @param int                    $user_id Student ID.
+	 * @param int                    $course_id Course ID.
+	 * @param string                 $status Course status to save.
+	 * @param array                  $metadata Metadata to save on the progress comment.
+	 * @param DateTimeInterface|null $completed_at Recorded completion date, when available.
 	 * @return mixed Progress comment ID, or false on failure.
 	 */
-	public static function update_course_status( $user_id, $course_id, $status = 'in-progress', $metadata = array() ) {
+	public static function update_course_status( $user_id, $course_id, $status = 'in-progress', $metadata = array(), ?DateTimeInterface $completed_at = null ) {
 		$comment_id = false;
 		if ( ! empty( $status ) ) {
 			$course_progress = Sensei()->course_progress_repository->get( $course_id, $user_id );
@@ -2223,7 +2232,7 @@ class Sensei_Utils {
 				'action'   => 'update', // Update the existing status...
 			);
 
-			$comment_id = self::log_activity( $args, Course_Progress_Interface::STATUS_COMPLETE === $status );
+			$comment_id = self::log_activity( $args, Course_Progress_Interface::STATUS_COMPLETE === $status, $completed_at );
 			if ( ! $comment_id ) {
 				return false;
 			}

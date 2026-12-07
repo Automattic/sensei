@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Use the recorded course completion time when synchronizing progress to WordPress comments.
