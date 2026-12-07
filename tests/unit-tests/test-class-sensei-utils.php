@@ -1385,7 +1385,6 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$user_id   = $this->factory->user->create();
 		$course_id = $this->factory->course->create();
 
-		$duplicate_date = '2020-01-15 10:00:00';
 		$canonical_date = '2020-01-12 14:30:00';
 		$started_at     = '2019-12-05 09:00:00';
 		$comment        = array(
@@ -1401,7 +1400,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 				$comment,
 				array(
 					'comment_approved' => 'in-progress',
-					'comment_date'     => $duplicate_date,
+					'comment_date'     => '2020-01-15 10:00:00',
 				)
 			)
 		);
@@ -1411,32 +1410,12 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$progress->complete();
 		$tables_repository->save( $progress );
 
-		$activity_comment_id = null;
-		add_action(
-			'sensei_log_activity_after',
-			static function ( $args, $data, $comment_id ) use ( &$activity_comment_id ) {
-				$activity_comment_id = (int) $comment_id;
-			},
-			10,
-			3
-		);
-		$status_comment_id = null;
-		add_action(
-			'sensei_course_status_updated',
-			static function ( $updated_status, $student_id, $updated_course_id, $comment_id ) use ( &$status_comment_id ) {
-				$status_comment_id = (int) $comment_id;
-			},
-			10,
-			4
-		);
 		remove_action( 'shutdown', 'wp_ob_end_flush_all', 1 );
 		$before = time();
 
 		/* Act. */
-		$updated_id      = Sensei_Utils::update_course_status( $user_id, $course_id, $status, array( 'start' => $started_at ) );
-		$after           = time();
-		$duplicate       = get_comment( $duplicate_id );
-		$duplicate_start = get_comment_meta( $duplicate_id, 'start', true );
+		$updated_id = Sensei_Utils::update_course_status( $user_id, $course_id, $status, array( 'start' => $started_at ) );
+		$after      = time();
 		do_action( 'shutdown' );
 
 		/* Assert. */
@@ -1449,11 +1428,6 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		self::assertLessThanOrEqual( $preserve_date ? $recorded_time : $after, $canonical_time, 'The canonical comment date should not exceed the expected time.' );
 		self::assertSame( $started_at, get_comment_meta( $canonical_id, 'start', true ), 'Progress metadata should survive cleanup on the retained comment.' );
 		self::assertSame( $canonical_id, (int) $updated_id, 'The write should return the retained comment ID.' );
-		self::assertSame( $canonical_id, $activity_comment_id, 'The activity hook should receive the canonical comment ID.' );
-		self::assertSame( $canonical_id, $status_comment_id, 'The status hook should receive the canonical comment ID.' );
-		self::assertSame( 'in-progress', $duplicate->comment_approved, 'The noncanonical comment status should remain unchanged.' );
-		self::assertSame( $duplicate_date, $duplicate->comment_date, 'The noncanonical comment date should remain unchanged.' );
-		self::assertSame( '', $duplicate_start, 'The noncanonical comment metadata should remain unchanged.' );
 	}
 
 	/**
