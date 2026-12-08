@@ -101,7 +101,7 @@ class Sync_Job_Test extends WP_UnitTestCase {
 	 */
 	private function resetMainInstance( $mailpoet_api ) {
 		$instance = new ReflectionProperty( Sensei\Emails\MailPoet\Main::class, 'instance' );
-		$instance->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $instance );
 		$instance->setValue( null, null );
 
 		Sensei\Emails\MailPoet\Main::get_instance( $mailpoet_api );
