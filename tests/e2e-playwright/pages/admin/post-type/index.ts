@@ -65,7 +65,7 @@ export default class PostType {
 
 		const [ previewPage ] = await Promise.all( [
 			this.page.waitForEvent( 'popup' ),
-			this.page.locator( 'text=Preview in new tab' ).click(),
+			this.page.getByRole( 'menuitem', { name: /^Preview\b/ } ).click(),
 		] );
 		await previewPage.waitForLoadState();
 		return previewPage;
