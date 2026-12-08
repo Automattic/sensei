@@ -18,6 +18,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Repository {
 	/**
+	 * Maximum length of a MailPoet list name.
+	 *
+	 * Matches the length of the `name` column in MailPoet's segments table.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @var int
+	 */
+	const LIST_NAME_MAX_LENGTH = 90;
+
+	/**
 	 * Get all enrolled students in a course or group.
 	 *
 	 * @since 4.13.0
@@ -43,7 +54,7 @@ class Repository {
 				)
 			);
 			$student_ids = array_map(
-				static function( $student ) {
+				static function ( $student ) {
 					return $student->user_id;
 				},
 				$students
@@ -65,6 +76,7 @@ class Repository {
 	 * Generates a Sensei LMS prefixed name for a MailPoet list.
 	 *
 	 * @since 4.13.0
+	 * @since $$next-version$$ Shortens the name to fit MailPoet's list name length.
 	 * @param string $name The name of the course or group.
 	 * @param string $post_type The post type: course or group.
 	 *
@@ -73,7 +85,12 @@ class Repository {
 	public static function get_list_name( $name, $post_type ) {
 		$singular_name = get_post_type_object( $post_type )->labels->singular_name ?? ucfirst( $post_type );
 		// translators: Placeholder is the post type singular name: Course or Group. The second placeholder is the Course or Group name.
-		return sprintf( __( 'Sensei LMS %1$s: %2$s', 'sensei-lms' ), $singular_name, $name );
+		$list_name = sprintf( __( 'Sensei LMS %1$s: %2$s', 'sensei-lms' ), $singular_name, $name );
+
+		// The database cuts longer names when MailPoet saves the list, so the full name
+		// would never match the saved list and the sync would try to create it again.
+		// MailPoet trims list names, so trim too in case the cut ends on a space.
+		return rtrim( mb_substr( $list_name, 0, self::LIST_NAME_MAX_LENGTH ) );
 	}
 
 	/**
@@ -95,7 +112,7 @@ class Repository {
 
 		$wp_query_obj = new \WP_Query( $args );
 		return array_map(
-			static function( $post ) {
+			static function ( $post ) {
 				return array(
 					'id'          => $post->ID,
 					'post_type'   => $post->post_type,
@@ -117,7 +134,7 @@ class Repository {
 	 */
 	public static function user_objects_to_array( $users ) {
 		return array_map(
-			static function( $user ) {
+			static function ( $user ) {
 				return array(
 					'id'            => $user->ID,
 					'email'         => strtolower( $user->user_email ),

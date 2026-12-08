@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix the MailPoet sync failing repeatedly when a course or group name is too long for a MailPoet list name.

@@ -12,6 +12,7 @@
  */
 class Repository_Test extends WP_UnitTestCase {
 	use Sensei_Course_Enrolment_Manual_Test_Helpers;
+
 	/**
 	 * Factory object.
 	 *
@@ -57,6 +58,49 @@ class Repository_Test extends WP_UnitTestCase {
 		$expected_name = 'Sensei LMS Course: ' . $post->post_title;
 
 		$this->assertEquals( $list_name, $expected_name );
+	}
+
+	/**
+	 * Tests that list names fit the length MailPoet can store, so the stored list is found again.
+	 *
+	 * @covers \Sensei\Emails\MailPoet\Repository::get_list_name
+	 * @dataProvider providerGetListName_LongCourseTitle_FitsMailPoetLength
+	 *
+	 * @param string $course_title  The course title.
+	 * @param string $expected_name The expected list name.
+	 */
+	public function testGetListName_LongCourseTitle_FitsMailPoetLength( $course_title, $expected_name ) {
+		$list_name = Sensei\Emails\MailPoet\Repository::get_list_name( $course_title, 'course' );
+
+		self::assertSame( $expected_name, $list_name );
+	}
+
+	/**
+	 * Data provider for testGetListName_LongCourseTitle_FitsMailPoetLength.
+	 *
+	 * The "Sensei LMS Course: " prefix is 19 characters, leaving 71 for the title.
+	 *
+	 * @return array
+	 */
+	public function providerGetListName_LongCourseTitle_FitsMailPoetLength(): array {
+		return array(
+			'name at the limit'     => array(
+				str_repeat( 'a', 71 ),
+				'Sensei LMS Course: ' . str_repeat( 'a', 71 ),
+			),
+			'name over the limit'   => array(
+				str_repeat( 'a', 80 ),
+				'Sensei LMS Course: ' . str_repeat( 'a', 71 ),
+			),
+			'cut ending on a space' => array(
+				str_repeat( 'a', 70 ) . ' bbb',
+				'Sensei LMS Course: ' . str_repeat( 'a', 70 ),
+			),
+			'multibyte characters'  => array(
+				str_repeat( 'é', 80 ),
+				'Sensei LMS Course: ' . str_repeat( 'é', 71 ),
+			),
+		);
 	}
 
 	/**
