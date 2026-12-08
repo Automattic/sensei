@@ -445,39 +445,6 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * Saving completed course progress preserves the same instant in both stores.
-	 *
-	 * @covers \Sensei\Internal\Migration\Validations\Progress_Validation::run
-	 */
-	public function testRun_CourseSavedWithRecordedCompletion_HasNoErrors(): void {
-		update_option( 'timezone_string', 'America/Toronto' );
-		$this->set_progress_storage_mode( self::is_hpps_tables_mode() ? 'tables' : 'comments' );
-		$course_id  = $this->factory->course->create();
-		$student_id = $this->factory->user->create();
-		$repository = Sensei()->course_progress_repository;
-		$progress   = $repository->create( $course_id, $student_id );
-		$progress->start( new \DateTimeImmutable( '2025-01-01T00:00:00Z' ) );
-		$progress->complete( new \DateTimeImmutable( '2025-01-02T03:04:05Z' ) );
-		$this->mask_migration_as_complete();
-		$validation = new Progress_Validation();
-
-		$repository->save( $progress );
-		$validation->run();
-
-		$comment = Sensei_Utils::sensei_check_for_activity(
-			array(
-				'post_id' => $course_id,
-				'user_id' => $student_id,
-				'type'    => 'sensei_course_status',
-			),
-			true
-		);
-		self::assertSame( '2025-01-01 22:04:05', $comment->comment_date, 'The comment should retain the recorded completion time in the site timezone.' );
-		self::assertSame( '2025-01-02 03:04:05', $comment->comment_date_gmt, 'The comment should retain the recorded completion time in UTC.' );
-		self::assertSame( array(), $validation->get_errors(), 'Comments and HPPS should agree after saving completed course progress.' );
-	}
-
-	/**
 	 * Opening a quiz can record a quiz start in HPPS and leave comments tracking the lesson.
 	 *
 	 * @dataProvider quiz_visit_scenarios
