@@ -77,8 +77,7 @@ class Sensei_Utils {
 		);
 
 		if ( $activity_date ) {
-			$data['comment_date']     = (string) wp_date( 'Y-m-d H:i:s', $activity_date->getTimestamp() );
-			$data['comment_date_gmt'] = gmdate( 'Y-m-d H:i:s', $activity_date->getTimestamp() );
+			$data['comment_date'] = (string) wp_date( 'Y-m-d H:i:s', $activity_date->getTimestamp() );
 		}
 
 		// Allow extra data

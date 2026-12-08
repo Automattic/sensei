@@ -450,7 +450,7 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 	 * @covers \Sensei\Internal\Migration\Validations\Progress_Validation::run
 	 */
 	public function testRun_CourseSavedWithRecordedCompletion_HasNoErrors(): void {
-		update_option( 'timezone_string', 'UTC' );
+		update_option( 'timezone_string', 'America/Toronto' );
 		$this->set_progress_storage_mode( self::is_hpps_tables_mode() ? 'tables' : 'comments' );
 		$course_id  = $this->factory->course->create();
 		$student_id = $this->factory->user->create();
@@ -472,7 +472,8 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 			),
 			true
 		);
-		self::assertSame( '2025-01-02 03:04:05', $comment->comment_date_gmt, 'The comment should retain the recorded completion time.' );
+		self::assertSame( '2025-01-01 22:04:05', $comment->comment_date, 'The comment should retain the recorded completion time in the site timezone.' );
+		self::assertSame( '2025-01-02 03:04:05', $comment->comment_date_gmt, 'The comment should retain the recorded completion time in UTC.' );
 		self::assertSame( array(), $validation->get_errors(), 'Comments and HPPS should agree after saving completed course progress.' );
 	}
 
