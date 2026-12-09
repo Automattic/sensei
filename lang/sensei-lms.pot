@@ -2,22 +2,22 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Content-Transfer-Encoding: 8bit\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"MIME-Version: 1.0\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-09T08:03:12+00:00\n"
 "Project-Id-Version: Sensei LMS 4.29.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/sensei-lms\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-09T08:27:37+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: sensei-lms\n"
-"X-Generator: WP-CLI 3.0.1\n"
 
 #. Theme Name of the theme
 #. Plugin Name of the plugin
-#: style.css:2
-#: sensei-lms.php:3
+#: style.css
+#: sensei-lms.php
 #: includes/admin/class-sensei-status.php:63
 #: includes/admin/class-sensei-status.php:285
 #: includes/block-patterns/class-sensei-block-patterns.php:60
@@ -29,20 +29,19 @@ msgstr ""
 
 #. Theme URI of the theme
 #. Author URI of the theme
-#: style.css:11
-#: style.css:10
+#: style.css
 msgid "https://sensei-lms.com"
 msgstr ""
 
 #. Description of the theme
-#: style.css:7
+#: style.css
 msgid "Learn with style"
 msgstr ""
 
 #. Author of the theme
 #. Author of the plugin
-#: style.css:9
-#: sensei-lms.php:7
+#: style.css
+#: sensei-lms.php
 msgid "Automattic"
 msgstr ""
 
@@ -199,17 +198,17 @@ msgid "Huge"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: sensei-lms.php:4
+#: sensei-lms.php
 msgid "https://senseilms.com/"
 msgstr ""
 
 #. Description of the plugin
-#: sensei-lms.php:5
+#: sensei-lms.php
 msgid "Share your knowledge, grow your network, and strengthen your brand by launching an online course."
 msgstr ""
 
 #. Author URI of the plugin
-#: sensei-lms.php:8
+#: sensei-lms.php
 msgid "https://automattic.com"
 msgstr ""
 
@@ -495,7 +494,7 @@ msgstr ""
 #: includes/class-sensei-course.php:3819
 #: includes/class-sensei-grading-main.php:340
 #: includes/class-sensei-grading-main.php:668
-#: includes/class-sensei-lesson.php:4779
+#: includes/class-sensei-lesson.php:4781
 #: assets/blocks/course-actions-block/course-status-options.js:13
 #: assets/blocks/course-outline/status-preview/status-control/index.js:17
 #: assets/blocks/lesson-actions/lesson-actions-block/lesson-actions-settings.js:40
@@ -907,7 +906,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/admin/class-sensei-learners-main.php:407
-#: includes/class-sensei-lesson.php:5017
+#: includes/class-sensei-lesson.php:5019
 #: includes/class-sensei-modules.php:1078
 #: includes/class-sensei-utils.php:1523
 #: assets/data-port/import/done/import-success-results.js:15
@@ -923,19 +922,19 @@ msgstr ""
 
 #: includes/admin/class-sensei-learners-main.php:446
 #: includes/admin/home/notices/class-sensei-home-notices.php:108
-#: includes/class-sensei-lesson.php:4402
-#: includes/class-sensei-lesson.php:4429
-#: includes/class-sensei-lesson.php:4456
-#: includes/class-sensei-lesson.php:4475
+#: includes/class-sensei-lesson.php:4404
+#: includes/class-sensei-lesson.php:4431
+#: includes/class-sensei-lesson.php:4458
+#: includes/class-sensei-lesson.php:4477
 msgid "Yes"
 msgstr ""
 
 #: includes/admin/class-sensei-learners-main.php:446
 #: includes/admin/home/notices/class-sensei-home-notices.php:131
-#: includes/class-sensei-lesson.php:4401
-#: includes/class-sensei-lesson.php:4428
-#: includes/class-sensei-lesson.php:4455
-#: includes/class-sensei-lesson.php:4474
+#: includes/class-sensei-lesson.php:4403
+#: includes/class-sensei-lesson.php:4430
+#: includes/class-sensei-lesson.php:4457
+#: includes/class-sensei-lesson.php:4476
 msgid "No"
 msgstr ""
 
@@ -1147,7 +1146,7 @@ msgstr ""
 #: includes/block-patterns/page/templates/v1/landing-page-list.php:82
 #: includes/block-patterns/page/templates/v2/landing-page.php:61
 #: assets/admin/editor-wizard/steps/course-details-step.js:86
-#: assets/admin/editor-wizard/steps/lesson-details-step.js:87
+#: assets/admin/editor-wizard/steps/lesson-details-step.js:90
 #: assets/blocks/course-actions-block/continue-course/index.js:28
 #: assets/blocks/course-actions-block/continue-course/index.js:33
 #: assets/blocks/lesson-actions/next-lesson-block/index.js:25
@@ -1273,7 +1272,7 @@ msgid "Pending"
 msgstr ""
 
 #: includes/admin/class-sensei-status.php:171
-#: includes/class-sensei-lesson.php:4775
+#: includes/class-sensei-lesson.php:4777
 #: assets/blocks/lesson-actions/complete-lesson-block/index.js:24
 #: assets/course-theme/blocks/quiz-blocks/index.js:137
 #: assets/dist/blocks/lesson-action-blocks.js:251
@@ -1336,7 +1335,7 @@ msgstr ""
 #: includes/internal/emails/class-email-list-table.php:242
 #: assets/blocks/quiz/ordering-promo/index.js:47
 #: assets/blocks/quiz/quiz-block/quiz-timer-promo.js:29
-#: assets/dist/blocks/quiz/index.js:1354
+#: assets/dist/blocks/quiz/index.js:1353
 #: assets/dist/blocks/quiz/ordering-promo/index.js:80
 #: assets/dist/js/admin/course-edit.js:88
 #: assets/dist/js/admin/course-edit.js:118
@@ -2608,7 +2607,7 @@ msgstr ""
 #: includes/blocks/course-theme/class-course-navigation.php:197
 #: assets/data-port/export/constants.js:81
 #: assets/dist/data-port/export.js:21
-#, js-format,php-format
+#, php-format,js-format
 msgid "%d lesson"
 msgid_plural "%d lessons"
 msgstr[0] ""
@@ -2852,7 +2851,7 @@ msgstr ""
 #: includes/class-sensei-lesson.php:1380
 #: includes/internal/emails/patterns/student-completes-course.php:31
 #: assets/blocks/quiz/question-block/settings/question-grade-settings.js:28
-#: assets/dist/blocks/quiz/index.js:1029
+#: assets/dist/blocks/quiz/index.js:1028
 #: assets/dist/js/grading-general.js:74
 #: assets/js/grading-general.js:63
 msgid "Grade"
@@ -3191,7 +3190,7 @@ msgstr ""
 #: assets/dist/admin/editor-wizard/index.js:176
 #: assets/dist/home/index.js:596
 #: assets/home/sections/sensei-pro-ad.js:63
-#, js-format,php-format
+#, php-format,js-format
 msgid "%s USD"
 msgstr ""
 
@@ -3493,7 +3492,7 @@ msgstr ""
 #: includes/shortcodes/class-sensei-shortcode-user-courses.php:607
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:253
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:258
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "All"
 msgstr ""
 
@@ -3544,7 +3543,7 @@ msgstr ""
 
 #. translators: Placeholder is the item title.
 #: includes/class-sensei-course.php:4286
-#: includes/class-sensei-lesson.php:5104
+#: includes/class-sensei-lesson.php:5106
 #: includes/class-sensei-utils.php:1443
 #: includes/course-theme/class-sensei-course-theme-lesson.php:236
 #, php-format
@@ -3634,7 +3633,7 @@ msgid "Unable to reset the lesson. Reload this page to check its status, or cont
 msgstr ""
 
 #: includes/class-sensei-frontend.php:752
-#: includes/class-sensei-quiz.php:1073
+#: includes/class-sensei-quiz.php:1114
 msgid "Lesson Reset Successfully."
 msgstr ""
 
@@ -3644,6 +3643,7 @@ msgstr ""
 msgid "We couldn't finish marking this course as complete. Reload this page and check its status. Try Mark as Complete again if it is available, or contact your instructor if it isn't."
 msgstr ""
 
+#. translators: Placeholder is the Course title.
 #: includes/class-sensei-frontend.php:910
 #, php-format
 msgid "%1$s marked as complete."
@@ -4036,7 +4036,7 @@ msgid "Content Drip"
 msgstr ""
 
 #: includes/class-sensei-lesson.php:312
-#: includes/class-sensei-lesson.php:4342
+#: includes/class-sensei-lesson.php:4344
 msgid "Lesson Information"
 msgstr ""
 
@@ -4080,7 +4080,7 @@ msgid "Lesson Length in minutes"
 msgstr ""
 
 #: includes/class-sensei-lesson.php:398
-#: includes/class-sensei-lesson.php:4388
+#: includes/class-sensei-lesson.php:4390
 msgid "Lesson Complexity"
 msgstr ""
 
@@ -4129,7 +4129,7 @@ msgstr ""
 #: includes/class-sensei-posttypes.php:1059
 #: includes/class-sensei-question.php:226
 #: assets/blocks/quiz/quiz-block/questions-modal/questions.js:146
-#: assets/dist/blocks/quiz/index.js:1272
+#: assets/dist/blocks/quiz/index.js:1271
 msgid "Question"
 msgstr ""
 
@@ -4139,8 +4139,8 @@ msgstr ""
 #: includes/class-sensei-lesson.php:1887
 #: assets/blocks/quiz/quiz-block/questions-modal/filter.js:45
 #: assets/blocks/quiz/quiz-block/questions-modal/questions.js:147
-#: assets/dist/blocks/quiz/index.js:1211
-#: assets/dist/blocks/quiz/index.js:1272
+#: assets/dist/blocks/quiz/index.js:1210
+#: assets/dist/blocks/quiz/index.js:1271
 msgid "Type"
 msgstr ""
 
@@ -4211,7 +4211,7 @@ msgstr ""
 #: includes/class-sensei-lesson.php:1674
 #: includes/class-sensei-lesson.php:1816
 #: assets/blocks/quiz/question-block/settings/question-multiple-choice-settings.js:20
-#: assets/dist/blocks/quiz/index.js:1067
+#: assets/dist/blocks/quiz/index.js:1066
 msgid "Random Order"
 msgstr ""
 
@@ -4251,7 +4251,7 @@ msgstr ""
 #: includes/class-sensei-lesson.php:1761
 #: includes/class-sensei-question.php:114
 #: assets/blocks/quiz/quiz-block/quiz-appender.js:51
-#: assets/dist/blocks/quiz/index.js:1294
+#: assets/dist/blocks/quiz/index.js:1293
 msgid "New Question"
 msgstr ""
 
@@ -4310,8 +4310,8 @@ msgstr ""
 #: assets/blocks/quiz/quiz-block/questions-modal/filter.js:56
 #: assets/blocks/quiz/quiz-block/questions-modal/questions.js:148
 #: assets/dist/blocks/quiz/index.js:534
-#: assets/dist/blocks/quiz/index.js:1211
-#: assets/dist/blocks/quiz/index.js:1272
+#: assets/dist/blocks/quiz/index.js:1210
+#: assets/dist/blocks/quiz/index.js:1271
 #: assets/dist/blocks/single-page.js:440
 msgid "Category"
 msgstr ""
@@ -4406,7 +4406,7 @@ msgstr ""
 #: includes/class-sensei-lesson.php:2329
 #: includes/class-sensei-lesson.php:2353
 #: assets/blocks/quiz/question-block/settings/question-grading-notes-settings.js:23
-#: assets/dist/blocks/quiz/index.js:1048
+#: assets/dist/blocks/quiz/index.js:1047
 msgid "Displayed to the teacher when grading the question."
 msgstr ""
 
@@ -4439,7 +4439,7 @@ msgid "Quiz passmark percentage"
 msgstr ""
 
 #: includes/class-sensei-lesson.php:2639
-#: includes/class-sensei-lesson.php:4448
+#: includes/class-sensei-lesson.php:4450
 msgid "Number of questions to show"
 msgstr ""
 
@@ -4448,12 +4448,12 @@ msgid "Show a random selection of questions from this quiz each time a student v
 msgstr ""
 
 #: includes/class-sensei-lesson.php:2649
-#: includes/class-sensei-lesson.php:4467
+#: includes/class-sensei-lesson.php:4469
 msgid "Randomise question order"
 msgstr ""
 
 #: includes/class-sensei-lesson.php:2657
-#: includes/class-sensei-lesson.php:4486
+#: includes/class-sensei-lesson.php:4488
 msgid "Grade quiz automatically"
 msgstr ""
 
@@ -4503,76 +4503,77 @@ msgstr ""
 msgid "%1$s Question(s) from %2$s"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:3643
+#: includes/class-sensei-lesson.php:3645
 #: assets/blocks/lesson-properties/constants.js:13
 #: assets/dist/blocks/single-lesson.js:82
 #: assets/dist/course-theme/blocks/index.js:158
 msgid "Easy"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:3644
+#: includes/class-sensei-lesson.php:3646
 #: assets/blocks/lesson-properties/constants.js:17
 #: assets/dist/blocks/single-lesson.js:82
 #: assets/dist/course-theme/blocks/index.js:158
 msgid "Standard"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:3645
+#: includes/class-sensei-lesson.php:3647
 #: assets/blocks/lesson-properties/constants.js:21
 #: assets/dist/blocks/single-lesson.js:82
 #: assets/dist/course-theme/blocks/index.js:158
 msgid "Hard"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4350
+#: includes/class-sensei-lesson.php:4352
 msgid "No Change"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4372
+#: includes/class-sensei-lesson.php:4374
 msgid "Lesson Course"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4392
+#: includes/class-sensei-lesson.php:4394
 msgid "Quiz Settings"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4413
+#: includes/class-sensei-lesson.php:4415
 msgid "Pass required"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4421
+#: includes/class-sensei-lesson.php:4423
 msgid "Pass Percentage"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4440
+#: includes/class-sensei-lesson.php:4442
 msgid "Enable quiz reset button"
 msgstr ""
 
 #. translators: Placeholder is the lesson title.
-#: includes/class-sensei-lesson.php:4735
+#: includes/class-sensei-lesson.php:4737
 #: templates/course-results/lessons.php:96
 #: templates/course-results/lessons.php:154
 #, php-format
 msgid "Start %s"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4758
+#: includes/class-sensei-lesson.php:4760
 msgid "Length:"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4758
+#: includes/class-sensei-lesson.php:4760
 msgid "minutes"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4764
+#: includes/class-sensei-lesson.php:4766
 msgid "Author:"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:4769
+#: includes/class-sensei-lesson.php:4771
 msgid "Complexity:"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:5016
+#. translators: Placeholders are an opening and closing <a> tag linking to the course permalink.
+#: includes/class-sensei-lesson.php:5018
 #: includes/class-sensei-modules.php:1077
 #: includes/class-sensei-utils.php:1381
 #: includes/class-sensei-utils.php:1522
@@ -4580,27 +4581,27 @@ msgid "Sign Up"
 msgstr ""
 
 #. translators: The placeholder %1$s is a link to the Course.
-#: includes/class-sensei-lesson.php:5021
+#: includes/class-sensei-lesson.php:5023
 #, php-format
 msgid "Please sign up for the %1$s before starting the lesson."
 msgstr ""
 
-#: includes/class-sensei-lesson.php:5024
+#: includes/class-sensei-lesson.php:5026
 msgid "Please contact the course administrator to access the course content."
 msgstr ""
 
 #. translators: Placeholder is the link to the prerequisite lesson.
-#: includes/class-sensei-lesson.php:5109
+#: includes/class-sensei-lesson.php:5111
 #, php-format
 msgid "You must first complete %1$s before viewing this Lesson"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:5127
+#: includes/class-sensei-lesson.php:5129
 msgid "Lessons Archive"
 msgstr ""
 
-#: includes/class-sensei-lesson.php:5236
 #: includes/class-sensei-lesson.php:5238
+#: includes/class-sensei-lesson.php:5240
 msgid "View the Lesson Quiz"
 msgstr ""
 
@@ -5177,7 +5178,7 @@ msgstr ""
 #: assets/blocks/quiz/quiz-block/questions-modal/index.js:45
 #: assets/data-port/export/constants.js:100
 #: assets/data-port/export/constants.js:109
-#: assets/dist/blocks/quiz/index.js:1237
+#: assets/dist/blocks/quiz/index.js:1236
 #: assets/dist/data-port/export.js:22
 #: assets/dist/data-port/import.js:618
 #: assets/shared/helpers/labels.js:9
@@ -5288,6 +5289,7 @@ msgstr ""
 msgid "%1$s scheduled for: %2$s. %3$sPreview %4$s%5$s."
 msgstr ""
 
+#. translators: Placeholders are as follows (in order): - The singular label for the post type. - The formatted post date. - The opening tag for the post's permalink. - The closing tag for the post's permalink.
 #: includes/class-sensei-posttypes.php:1170
 msgid "M j, Y @ G:i"
 msgstr ""
@@ -5400,81 +5402,81 @@ msgstr ""
 msgid "Maximum upload file size: %s"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:361
+#: includes/class-sensei-quiz.php:402
 msgid "Quiz Saved Successfully."
 msgstr ""
 
-#: includes/class-sensei-quiz.php:365
+#: includes/class-sensei-quiz.php:406
 msgid "The quiz could not be saved. Please reload the page and try again."
 msgstr ""
 
-#: includes/class-sensei-quiz.php:371
+#: includes/class-sensei-quiz.php:412
 msgid "Unable to save your answers"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:372
-#: includes/class-sensei-quiz.php:673
-#: includes/class-sensei-quiz.php:744
+#: includes/class-sensei-quiz.php:413
+#: includes/class-sensei-quiz.php:714
+#: includes/class-sensei-quiz.php:785
 msgid "Review the answers shown below and reselect any files before trying again. Keep this page open."
 msgstr ""
 
-#: includes/class-sensei-quiz.php:608
+#: includes/class-sensei-quiz.php:649
 msgid "Unable to restart the quiz"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:609
+#: includes/class-sensei-quiz.php:650
 msgid "Reload this page and check its status. Use Restart Quiz if available, or contact your instructor for help."
 msgstr ""
 
-#: includes/class-sensei-quiz.php:662
+#: includes/class-sensei-quiz.php:703
 msgid "The quiz could not be submitted. Please reload the page and try again."
 msgstr ""
 
-#: includes/class-sensei-quiz.php:672
+#: includes/class-sensei-quiz.php:713
 msgid "Unable to submit your answers"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:743
+#: includes/class-sensei-quiz.php:784
 msgid "Unable to change quiz pages"
 msgstr ""
 
 #. translators: Placeholder is the quiz name with any instance of the word "quiz" removed.
-#: includes/class-sensei-quiz.php:1856
+#: includes/class-sensei-quiz.php:1897
 #, php-format
 msgid "%s Quiz"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:2168
+#: includes/class-sensei-quiz.php:2209
 #: templates/single-quiz/pagination.php:103
 msgid "Complete Quiz"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:2185
+#: includes/class-sensei-quiz.php:2226
 #: includes/course-theme/class-sensei-course-theme-quiz.php:98
 msgid "Pending teacher grade"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:2193
+#: includes/class-sensei-quiz.php:2234
 #: includes/course-theme/class-sensei-course-theme-quiz.php:176
 #: templates/single-quiz/pagination.php:116
 msgid "Restart Quiz"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:2203
+#: includes/class-sensei-quiz.php:2244
 #: templates/single-quiz/pagination.php:126
 msgid "Save Progress"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:2676
+#: includes/class-sensei-quiz.php:2717
 msgid "Your quiz could not be started. Please try again."
 msgstr ""
 
-#: includes/class-sensei-quiz.php:2748
+#: includes/class-sensei-quiz.php:2789
 #: includes/course-theme/class-sensei-course-theme-quiz.php:143
 msgid "Contact teacher"
 msgstr ""
 
-#: includes/class-sensei-quiz.php:2756
+#: includes/class-sensei-quiz.php:2797
 #: includes/course-theme/class-sensei-course-theme-quiz.php:153
 msgid "Continue to next lesson"
 msgstr ""
@@ -6290,11 +6292,13 @@ msgstr ""
 msgid "prerequisites"
 msgstr ""
 
+#. translators: Placeholder is the link to the prerequisite lesson.
 #: includes/class-sensei-utils.php:1450
 #, php-format
 msgid "You will be able to access this quiz once the %1$s are completed and graded."
 msgstr ""
 
+#. translators: Placeholder is the link to the prerequisite lesson.
 #: includes/class-sensei-utils.php:1452
 #, php-format
 msgid "Please complete the %1$s to access this quiz."
@@ -6492,11 +6496,13 @@ msgstr ""
 msgid "Lesson quiz in progress"
 msgstr ""
 
+#. translators: Placeholder is the link to the prerequisite lesson.
 #: includes/course-theme/class-sensei-course-theme-lesson.php:243
 #, php-format
 msgid "You will be able to view this lesson once the %1$s are completed and graded."
 msgstr ""
 
+#. translators: Placeholder is the link to the prerequisite lesson.
 #: includes/course-theme/class-sensei-course-theme-lesson.php:245
 #, php-format
 msgid "Please complete the %1$s to view this lesson content."
@@ -8426,24 +8432,24 @@ msgstr ""
 msgid "Buy Sensei Pro"
 msgstr ""
 
-#: assets/admin/editor-wizard/steps/lesson-details-step.js:46
+#: assets/admin/editor-wizard/steps/lesson-details-step.js:49
 #: assets/dist/admin/editor-wizard/index.js:203
 msgid "Create your lesson"
 msgstr ""
 
-#: assets/admin/editor-wizard/steps/lesson-details-step.js:49
+#: assets/admin/editor-wizard/steps/lesson-details-step.js:52
 #: assets/dist/admin/editor-wizard/index.js:203
 msgid "It is best to keep your Lesson Title short because it will show in your course outline and navigation. You can easily change both later."
 msgstr ""
 
-#: assets/admin/editor-wizard/steps/lesson-details-step.js:57
+#: assets/admin/editor-wizard/steps/lesson-details-step.js:60
 #: assets/course-theme/blocks/lesson-blocks/index.js:193
 #: assets/dist/admin/editor-wizard/index.js:203
 #: assets/dist/course-theme/blocks/index.js:261
 msgid "Lesson Title"
 msgstr ""
 
-#: assets/admin/editor-wizard/steps/lesson-details-step.js:69
+#: assets/admin/editor-wizard/steps/lesson-details-step.js:72
 #: assets/dist/admin/editor-wizard/index.js:203
 msgid "Illustration of lesson sample with some placeholders."
 msgstr ""
@@ -9013,7 +9019,7 @@ msgstr ""
 
 #: assets/blocks/course-outline/outline-block/existing-lessons-modal/actions.js:43
 #: assets/blocks/quiz/quiz-block/questions-modal/actions.js:43
-#: assets/dist/blocks/quiz/index.js:1184
+#: assets/dist/blocks/quiz/index.js:1183
 #: assets/dist/blocks/single-course.js:453
 msgid "Add Selected"
 msgstr ""
@@ -9022,7 +9028,7 @@ msgstr ""
 #. translators: Number of selected questions.
 #: assets/blocks/course-outline/outline-block/existing-lessons-modal/actions.js:46
 #: assets/blocks/quiz/quiz-block/questions-modal/actions.js:46
-#: assets/dist/blocks/quiz/index.js:1185
+#: assets/dist/blocks/quiz/index.js:1184
 #: assets/dist/blocks/single-course.js:454
 #, js-format
 msgid "Add Selected (%s)"
@@ -9030,7 +9036,7 @@ msgstr ""
 
 #: assets/blocks/course-outline/outline-block/existing-lessons-modal/actions.js:58
 #: assets/blocks/quiz/quiz-block/questions-modal/actions.js:55
-#: assets/dist/blocks/quiz/index.js:1186
+#: assets/dist/blocks/quiz/index.js:1185
 #: assets/dist/blocks/single-course.js:455
 msgid "Clear Selected"
 msgstr ""
@@ -9287,7 +9293,7 @@ msgstr ""
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:281
 #: assets/dist/blocks/global-blocks.js:977
 #: assets/dist/blocks/lesson-action-blocks.js:596
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 #: assets/dist/blocks/shared.js:493
 #: assets/dist/blocks/single-course.js:1089
 #: assets/dist/blocks/single-page.js:441
@@ -9573,8 +9579,8 @@ msgstr ""
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:55
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:244
 #: assets/dist/blocks/quiz/index.js:534
-#: assets/dist/blocks/quiz/index.js:1162
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1161
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Number of Questions"
 msgstr ""
 
@@ -9632,7 +9638,7 @@ msgstr ""
 
 #. Translators: placeholder is the grade for the questions.
 #: assets/blocks/quiz/question-block/question-edit.js:79
-#: assets/dist/blocks/quiz/index.js:866
+#: assets/dist/blocks/quiz/index.js:865
 #, js-format
 msgid "%d point"
 msgid_plural "%d points"
@@ -9640,98 +9646,98 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/blocks/quiz/question-block/question-edit.js:201
-#: assets/dist/blocks/quiz/index.js:866
+#: assets/dist/blocks/quiz/index.js:865
 msgid "Question Title"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/question-grade-control.js:29
-#: assets/dist/blocks/quiz/index.js:894
+#: assets/dist/blocks/quiz/index.js:893
 msgid "Point"
 msgid_plural "Points"
 msgstr[0] ""
 msgstr[1] ""
 
 #: assets/blocks/quiz/question-block/question-settings.js:34
-#: assets/dist/blocks/quiz/index.js:922
+#: assets/dist/blocks/quiz/index.js:921
 msgid "Question settings"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/question-settings.js:47
-#: assets/dist/blocks/quiz/index.js:922
+#: assets/dist/blocks/quiz/index.js:921
 msgid "Hide Answer Feedback"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/question-settings.js:52
-#: assets/dist/blocks/quiz/index.js:922
+#: assets/dist/blocks/quiz/index.js:921
 msgid "Do not show any feedback when the student answers this question."
 msgstr ""
 
 #: assets/blocks/quiz/question-block/question-type-toolbar.js:26
 #: assets/blocks/quiz/question-block/question-type-toolbar.js:30
-#: assets/dist/blocks/quiz/index.js:931
+#: assets/dist/blocks/quiz/index.js:930
 msgid "Question Type"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/question-view.js:56
-#: assets/dist/blocks/quiz/index.js:990
+#: assets/dist/blocks/quiz/index.js:989
 msgid "Locked"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/question-view.js:62
-#: assets/dist/blocks/quiz/index.js:990
+#: assets/dist/blocks/quiz/index.js:989
 msgid "Question Details"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/question-view.js:66
-#: assets/dist/blocks/quiz/index.js:990
+#: assets/dist/blocks/quiz/index.js:989
 msgid "You are not allowed to edit this question."
 msgstr ""
 
 #: assets/blocks/quiz/question-block/settings/question-grading-notes-settings.js:20
-#: assets/dist/blocks/quiz/index.js:1048
+#: assets/dist/blocks/quiz/index.js:1047
 msgid "Grading Notes"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/single-question.js:63
 #: assets/blocks/quiz/quiz-block/quiz-validation.js:87
-#: assets/dist/blocks/quiz/index.js:1081
-#: assets/dist/blocks/quiz/index.js:1368
+#: assets/dist/blocks/quiz/index.js:1080
+#: assets/dist/blocks/quiz/index.js:1367
 msgid "View issues"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/single-question.js:70
-#: assets/dist/blocks/quiz/index.js:1081
+#: assets/dist/blocks/quiz/index.js:1080
 msgid "This question is incomplete."
 msgstr ""
 
 #: assets/blocks/quiz/question-block/single-question.js:78
-#: assets/dist/blocks/quiz/index.js:1082
+#: assets/dist/blocks/quiz/index.js:1081
 msgid "Validation"
 msgstr ""
 
 #: assets/blocks/quiz/question-block/single-question.js:84
-#: assets/dist/blocks/quiz/index.js:1082
+#: assets/dist/blocks/quiz/index.js:1081
 msgid "Incomplete questions added to a quiz won't be displayed to the student."
 msgstr ""
 
 #: assets/blocks/quiz/question-description-block/question-description.js:28
-#: assets/dist/blocks/quiz/index.js:1120
+#: assets/dist/blocks/quiz/index.js:1119
 msgid "Add question description or type / to choose a block."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:25
-#: assets/dist/blocks/quiz/index.js:1161
+#: assets/dist/blocks/quiz/index.js:1160
 msgid "Single page"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:29
-#: assets/dist/blocks/quiz/index.js:1161
+#: assets/dist/blocks/quiz/index.js:1160
 msgid "Multi-page"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:59
 #: assets/data-port/import/done/import-success-results.js:17
-#: assets/dist/blocks/quiz/index.js:1162
+#: assets/dist/blocks/quiz/index.js:1161
 #: assets/dist/data-port/import.js:360
 msgid "question"
 msgid_plural "questions"
@@ -9739,152 +9745,152 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:71
-#: assets/dist/blocks/quiz/index.js:1162
+#: assets/dist/blocks/quiz/index.js:1161
 msgid "per page"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:90
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:95
-#: assets/dist/blocks/quiz/index.js:1165
+#: assets/dist/blocks/quiz/index.js:1164
 msgid "Pagination"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:130
-#: assets/dist/blocks/quiz/index.js:1167
+#: assets/dist/blocks/quiz/index.js:1166
 msgid "Quiz pagination"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/questions-modal/filter.js:86
-#: assets/dist/blocks/quiz/index.js:1212
+#: assets/dist/blocks/quiz/index.js:1211
 msgid "Search questions"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/questions-modal/index.js:54
-#: assets/dist/blocks/quiz/index.js:1237
+#: assets/dist/blocks/quiz/index.js:1236
 msgid "Unable to add the selected question(s). Please make sure you are still logged in and try again."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/questions-modal/questions.js:138
-#: assets/dist/blocks/quiz/index.js:1272
+#: assets/dist/blocks/quiz/index.js:1271
 msgid "Toggle all visible questions selection."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/questions-modal/questions.js:156
-#: assets/dist/blocks/quiz/index.js:1272
+#: assets/dist/blocks/quiz/index.js:1271
 msgid "No questions found."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-appender.js:57
-#: assets/dist/blocks/quiz/index.js:1294
+#: assets/dist/blocks/quiz/index.js:1293
 msgid "Category Question(s)"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-appender.js:63
-#: assets/dist/blocks/quiz/index.js:1294
+#: assets/dist/blocks/quiz/index.js:1293
 msgid "Existing Question(s)"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-appender.js:69
-#: assets/dist/blocks/quiz/index.js:1294
+#: assets/dist/blocks/quiz/index.js:1293
 msgid "Add new or existing question(s)"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-edit.js:73
 #: assets/blocks/quiz/quiz-block/quiz-validation.js:155
-#: assets/dist/blocks/quiz/index.js:1310
-#: assets/dist/blocks/quiz/index.js:1372
+#: assets/dist/blocks/quiz/index.js:1309
+#: assets/dist/blocks/quiz/index.js:1371
 msgid "Lesson Quiz"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:120
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:126
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Quiz settings"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:135
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Pass Required"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:142
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Passing Grade (%)"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:160
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "What students see when reviewing their quiz after grading."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:166
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "If student does not pass quiz"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:177
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Indicate which questions are incorrect."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:187
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Show correct answers."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:197
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Show “Answer Feedback” text."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:211
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Auto Grade"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:212
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Automatically grade Multiple Choice, True/False and Gap Fill questions that have a non-zero point value."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:224
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Allow Retakes"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:233
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Random Question Order"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:248
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Display a random selection of questions."
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:288
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Button text color"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-settings.js:295
-#: assets/dist/blocks/quiz/index.js:1337
+#: assets/dist/blocks/quiz/index.js:1336
 msgid "Button background color"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-timer-promo.js:20
-#: assets/dist/blocks/quiz/index.js:1354
+#: assets/dist/blocks/quiz/index.js:1353
 msgid "Quiz Timer"
 msgstr ""
 
 #: assets/blocks/quiz/quiz-block/quiz-timer-promo.js:21
-#: assets/dist/blocks/quiz/index.js:1354
+#: assets/dist/blocks/quiz/index.js:1353
 msgid "Set a time limit for the quiz. The countdown starts when students click Start Quiz."
 msgstr ""
 
 #. Translators: placeholder is the numer of incomplete questions.
 #: assets/blocks/quiz/quiz-block/quiz-validation.js:95
-#: assets/dist/blocks/quiz/index.js:1371
+#: assets/dist/blocks/quiz/index.js:1370
 #, js-format
 msgid "There is %d incomplete question in this lesson's quiz."
 msgid_plural "There are %d incomplete questions in this lesson's quiz."
@@ -9892,20 +9898,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/blocks/quiz/quiz-block/quiz-validation.js:161
-#: assets/dist/blocks/quiz/index.js:1372
+#: assets/dist/blocks/quiz/index.js:1371
 msgid "Incomplete questions won't be displayed to the student when taking the quiz."
 msgstr ""
 
 #. translators: Error message.
 #: assets/blocks/quiz/quiz-store.js:167
-#: assets/dist/blocks/quiz/index.js:1449
+#: assets/dist/blocks/quiz/index.js:1448
 #, js-format
 msgid "Quiz settings and questions could not be loaded. %s"
 msgstr ""
 
 #. translators: Error message.
 #: assets/blocks/quiz/quiz-store.js:186
-#: assets/dist/blocks/quiz/index.js:1456
+#: assets/dist/blocks/quiz/index.js:1455
 #, js-format
 msgid "Quiz settings and questions could not be updated. %s"
 msgstr ""
