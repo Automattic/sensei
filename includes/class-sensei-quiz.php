@@ -189,7 +189,7 @@ class Sensei_Quiz {
 	 * Sensei finds a lesson's quiz through the quiz `post_parent`. Only users who can create quizzes or edit
 	 * this one are checked, so quizzes saved by code for other users, or with no user, are left alone.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @internal
 	 *
