@@ -141,6 +141,11 @@ Community members have translated the free Sensei LMS plugin [into 18 languages]
 == Changelog ==
 
 ### 4.29.0 - 2026-12-09
+#### Security
+- Filter HTML from the lesson initial content and the question answer feedback.
+- Only let users attach a quiz to a lesson they can edit.
+- Prevent HTML injection through notification email titles while preserving email editor formatting.
+
 #### Added
 - Add HPPS recovery previews and validation command aliases. [#8480](https://github.com/Automattic/sensei/pull/8480)
 

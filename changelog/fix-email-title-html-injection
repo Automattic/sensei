@@ -1,4 +1,0 @@
-Significance: patch
-Type: security
-
-Prevent HTML injection through notification email titles while preserving email editor formatting.
