@@ -8,6 +8,12 @@ import { render } from '@testing-library/react';
  */
 import { ExportPage } from './export-page';
 
+// The content selection screen fetches totals on mount. Keep those requests
+// pending so nothing is logged after the tests finish.
+jest.mock( '@wordpress/api-fetch', () =>
+	jest.fn( () => new Promise( () => {} ) )
+);
+
 describe( '<ExportPage />', () => {
 	it( 'shows content selection screen if no job is in progress', () => {
 		const { queryByText } = render( <ExportPage job={ null } /> );
