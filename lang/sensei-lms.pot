@@ -2,22 +2,22 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Sensei LMS 4.28.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/sensei-lms\n"
-"Last-Translator: \n"
-"Language-Team: \n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-23T07:44:09+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-09T08:03:12+00:00\n"
+"Project-Id-Version: Sensei LMS 4.29.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/sensei-lms\n"
 "X-Domain: sensei-lms\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Theme Name of the theme
 #. Plugin Name of the plugin
-#: style.css
-#: sensei-lms.php
+#: style.css:2
+#: sensei-lms.php:3
 #: includes/admin/class-sensei-status.php:63
 #: includes/admin/class-sensei-status.php:285
 #: includes/block-patterns/class-sensei-block-patterns.php:60
@@ -29,19 +29,20 @@ msgstr ""
 
 #. Theme URI of the theme
 #. Author URI of the theme
-#: style.css
+#: style.css:11
+#: style.css:10
 msgid "https://sensei-lms.com"
 msgstr ""
 
 #. Description of the theme
-#: style.css
+#: style.css:7
 msgid "Learn with style"
 msgstr ""
 
 #. Author of the theme
 #. Author of the plugin
-#: style.css
-#: sensei-lms.php
+#: style.css:9
+#: sensei-lms.php:7
 msgid "Automattic"
 msgstr ""
 
@@ -113,7 +114,7 @@ msgstr ""
 #: assets/dist/blocks/lesson-action-blocks.js:458
 #: assets/dist/blocks/single-course.js:698
 #: assets/dist/blocks/single-page.js:237
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "Completed"
 msgstr ""
 
@@ -126,7 +127,7 @@ msgstr ""
 #: includes/block-patterns/lesson/templates/zoom-meeting.php:67
 #: includes/blocks/course-theme/class-lesson-actions.php:117
 #: includes/blocks/course-theme/class-prev-next-lesson.php:95
-#: includes/class-sensei-utils.php:1373
+#: includes/class-sensei-utils.php:1421
 #: includes/internal/emails/patterns/student-no-progress-3-days.php:31
 #: includes/internal/emails/patterns/student-no-progress-7-days.php:31
 #: includes/internal/emails/patterns/student-no-progress-28-days.php:31
@@ -198,17 +199,17 @@ msgid "Huge"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: sensei-lms.php
+#: sensei-lms.php:4
 msgid "https://senseilms.com/"
 msgstr ""
 
 #. Description of the plugin
-#: sensei-lms.php
+#: sensei-lms.php:5
 msgid "Share your knowledge, grow your network, and strengthen your brand by launching an online course."
 msgstr ""
 
 #. Author URI of the plugin
-#: sensei-lms.php
+#: sensei-lms.php:8
 msgid "https://automattic.com"
 msgstr ""
 
@@ -411,48 +412,48 @@ msgstr ""
 msgid "Questions in order. Each has a type (multiple-choice, boolean, gap-fill, single-line, multi-line, file-upload or category-question), a title, an optional description and type-specific answer and options."
 msgstr ""
 
-#: includes/abilities/class-sensei-abilities.php:977
-#: includes/abilities/class-sensei-abilities.php:1420
+#: includes/abilities/class-sensei-abilities.php:974
+#: includes/abilities/class-sensei-abilities.php:1417
 msgid "No lesson exists with the given ID."
 msgstr ""
 
-#: includes/abilities/class-sensei-abilities.php:985
+#: includes/abilities/class-sensei-abilities.php:982
 msgid "This lesson does not have a quiz."
 msgstr ""
 
-#: includes/abilities/class-sensei-abilities.php:1036
+#: includes/abilities/class-sensei-abilities.php:1033
 msgid "(deleted category)"
 msgstr ""
 
 #. translators: 1: number of questions, 2: category name.
-#: includes/abilities/class-sensei-abilities.php:1042
+#: includes/abilities/class-sensei-abilities.php:1039
 #, php-format
 msgid "%1$d question from %2$s"
 msgid_plural "%1$d questions from %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/abilities/class-sensei-abilities.php:1072
-#: includes/abilities/class-sensei-abilities.php:1251
-#: includes/abilities/class-sensei-abilities.php:1269
+#: includes/abilities/class-sensei-abilities.php:1069
+#: includes/abilities/class-sensei-abilities.php:1248
+#: includes/abilities/class-sensei-abilities.php:1266
 msgid "No course exists with the given ID."
 msgstr ""
 
-#: includes/abilities/class-sensei-abilities.php:1171
+#: includes/abilities/class-sensei-abilities.php:1168
 msgid "A course title is required."
 msgstr ""
 
-#: includes/abilities/class-sensei-abilities.php:1288
+#: includes/abilities/class-sensei-abilities.php:1285
 msgid "An error occurred while saving the course structure. Earlier items may have been saved: read the structure back with sensei/course-structure-get before retrying."
 msgstr ""
 
 #. translators: %s: module title.
-#: includes/abilities/class-sensei-abilities.php:1355
+#: includes/abilities/class-sensei-abilities.php:1352
 #, php-format
 msgid "Modules must come before lessons outside modules, because Sensei shows all modules first. Move the module \"%s\" before the top-level lessons."
 msgstr ""
 
-#: includes/abilities/class-sensei-abilities.php:1439
+#: includes/abilities/class-sensei-abilities.php:1436
 msgid "The quiz options could not be sanitized."
 msgstr ""
 
@@ -560,7 +561,7 @@ msgstr ""
 #: includes/class-sensei-lesson.php:488
 #: includes/class-sensei-lesson.php:1802
 #: includes/class-sensei-modules.php:384
-#: includes/class-sensei-utils.php:2528
+#: includes/class-sensei-utils.php:2583
 #: assets/blocks/lesson-properties/constants.js:9
 #: assets/dist/blocks/single-lesson.js:82
 #: assets/dist/course-theme/blocks/index.js:158
@@ -899,7 +900,7 @@ msgstr ""
 
 #: includes/admin/class-sensei-learners-main.php:401
 #: assets/data-port/import/done/import-success-results.js:16
-#: assets/dist/data-port/import.js:331
+#: assets/dist/data-port/import.js:360
 msgid "lesson"
 msgid_plural "lessons"
 msgstr[0] ""
@@ -908,9 +909,9 @@ msgstr[1] ""
 #: includes/admin/class-sensei-learners-main.php:407
 #: includes/class-sensei-lesson.php:5017
 #: includes/class-sensei-modules.php:1078
-#: includes/class-sensei-utils.php:1475
+#: includes/class-sensei-utils.php:1523
 #: assets/data-port/import/done/import-success-results.js:15
-#: assets/dist/data-port/import.js:331
+#: assets/dist/data-port/import.js:360
 msgid "course"
 msgid_plural "courses"
 msgstr[0] ""
@@ -1009,7 +1010,7 @@ msgstr ""
 #: includes/class-sensei-posttypes.php:1051
 #: includes/class-sensei-posttypes.php:1321
 #: includes/class-sensei-posttypes.php:1322
-#: includes/class-sensei-settings.php:266
+#: includes/class-sensei-settings.php:265
 #: templates/course-results/lessons.php:43
 #: templates/single-course/modules.php:106
 #: assets/blocks/course-outline/module-block/module-edit.js:242
@@ -1017,7 +1018,7 @@ msgstr ""
 #: assets/data-port/export/constants.js:64
 #: assets/dist/blocks/single-course.js:349
 #: assets/dist/data-port/export.js:19
-#: assets/dist/data-port/import.js:589
+#: assets/dist/data-port/import.js:618
 #: assets/shared/helpers/labels.js:8
 msgid "Lessons"
 msgstr ""
@@ -1086,7 +1087,7 @@ msgstr ""
 #: includes/class-sensei-posttypes.php:1046
 #: includes/class-sensei-posttypes.php:1305
 #: includes/class-sensei-posttypes.php:1306
-#: includes/class-sensei-settings.php:261
+#: includes/class-sensei-settings.php:260
 #: includes/unsupported-theme-handlers/class-sensei-unsupported-theme-handler-course-archive.php:55
 #: assets/blocks/course-completed-actions/index.js:49
 #: assets/blocks/course-list-block/index.js:43
@@ -1096,7 +1097,7 @@ msgstr ""
 #: assets/dist/blocks/shared.js:371
 #: assets/dist/blocks/single-page.js:237
 #: assets/dist/data-port/export.js:16
-#: assets/dist/data-port/import.js:589
+#: assets/dist/data-port/import.js:618
 #: assets/shared/helpers/labels.js:7
 msgid "Courses"
 msgstr ""
@@ -1155,7 +1156,7 @@ msgstr ""
 #: assets/dist/admin/editor-wizard/index.js:208
 #: assets/dist/blocks/global-blocks.js:252
 #: assets/dist/blocks/lesson-action-blocks.js:474
-#: assets/dist/data-port/import.js:466
+#: assets/dist/data-port/import.js:495
 #: assets/dist/setup-wizard/index.js:408
 #: assets/setup-wizard/purpose/index.js:182
 msgid "Continue"
@@ -1417,7 +1418,7 @@ msgid "Reports"
 msgstr ""
 
 #: includes/admin/home/quick-links/class-sensei-home-quick-links-provider.php:33
-#: includes/class-sensei-settings.php:90
+#: includes/class-sensei-settings.php:89
 #: includes/internal/emails/class-email-settings-tab.php:134
 msgid "Settings"
 msgstr ""
@@ -1431,7 +1432,7 @@ msgid "Learning mode"
 msgstr ""
 
 #: includes/admin/home/quick-links/class-sensei-home-quick-links-provider.php:37
-#: includes/class-sensei-settings.php:295
+#: includes/class-sensei-settings.php:294
 msgid "WooCommerce"
 msgstr ""
 
@@ -2607,7 +2608,7 @@ msgstr ""
 #: includes/blocks/course-theme/class-course-navigation.php:197
 #: assets/data-port/export/constants.js:81
 #: assets/dist/data-port/export.js:21
-#, php-format,js-format
+#, js-format,php-format
 msgid "%d lesson"
 msgid_plural "%d lessons"
 msgstr[0] ""
@@ -2889,7 +2890,7 @@ msgstr ""
 #: includes/class-sensei-analysis-lesson-list-table.php:260
 #: includes/class-sensei-grading-main.php:334
 #: assets/data-port/import/done/done-page.js:38
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "Failed"
 msgstr ""
 
@@ -3190,7 +3191,7 @@ msgstr ""
 #: assets/dist/admin/editor-wizard/index.js:176
 #: assets/dist/home/index.js:596
 #: assets/home/sections/sensei-pro-ad.js:63
-#, php-format,js-format
+#, js-format,php-format
 msgid "%s USD"
 msgstr ""
 
@@ -3544,7 +3545,7 @@ msgstr ""
 #. translators: Placeholder is the item title.
 #: includes/class-sensei-course.php:4286
 #: includes/class-sensei-lesson.php:5104
-#: includes/class-sensei-utils.php:1395
+#: includes/class-sensei-utils.php:1443
 #: includes/course-theme/class-sensei-course-theme-lesson.php:236
 #, php-format
 msgid "You must first complete: %1$s"
@@ -3643,7 +3644,6 @@ msgstr ""
 msgid "We couldn't finish marking this course as complete. Reload this page and check its status. Try Mark as Complete again if it is available, or contact your instructor if it isn't."
 msgstr ""
 
-#. translators: Placeholder is the Course title.
 #: includes/class-sensei-frontend.php:910
 #, php-format
 msgid "%1$s marked as complete."
@@ -3939,7 +3939,7 @@ msgid "Guest Student"
 msgstr ""
 
 #: includes/class-sensei-learner-profiles.php:41
-#: includes/class-sensei-settings.php:722
+#: includes/class-sensei-settings.php:721
 msgid "learner"
 msgstr ""
 
@@ -4031,7 +4031,7 @@ msgid "Prerequisite"
 msgstr ""
 
 #: includes/class-sensei-lesson.php:308
-#: includes/class-sensei-settings.php:315
+#: includes/class-sensei-settings.php:314
 msgid "Content Drip"
 msgstr ""
 
@@ -4572,11 +4572,10 @@ msgstr ""
 msgid "Complexity:"
 msgstr ""
 
-#. translators: Placeholders are an opening and closing <a> tag linking to the course permalink.
 #: includes/class-sensei-lesson.php:5016
 #: includes/class-sensei-modules.php:1077
-#: includes/class-sensei-utils.php:1333
-#: includes/class-sensei-utils.php:1474
+#: includes/class-sensei-utils.php:1381
+#: includes/class-sensei-utils.php:1522
 msgid "Sign Up"
 msgstr ""
 
@@ -5180,7 +5179,7 @@ msgstr ""
 #: assets/data-port/export/constants.js:109
 #: assets/dist/blocks/quiz/index.js:1237
 #: assets/dist/data-port/export.js:22
-#: assets/dist/data-port/import.js:589
+#: assets/dist/data-port/import.js:618
 #: assets/shared/helpers/labels.js:9
 msgid "Questions"
 msgstr ""
@@ -5289,7 +5288,6 @@ msgstr ""
 msgid "%1$s scheduled for: %2$s. %3$sPreview %4$s%5$s."
 msgstr ""
 
-#. translators: Placeholders are as follows (in order): - The singular label for the post type. - The formatted post date. - The opening tag for the post's permalink. - The closing tag for the post's permalink.
 #: includes/class-sensei-posttypes.php:1170
 msgid "M j, Y @ G:i"
 msgstr ""
@@ -5517,670 +5515,670 @@ msgstr ""
 msgid "%s updated"
 msgstr ""
 
-#: includes/class-sensei-settings.php:81
+#: includes/class-sensei-settings.php:80
 msgid "Sensei LMS Settings"
 msgstr ""
 
-#: includes/class-sensei-settings.php:251
+#: includes/class-sensei-settings.php:250
 #: assets/dist/js/admin/course-edit.js:118
 #: assets/js/admin/course-general-sidebar.js:122
 msgid "General"
 msgstr ""
 
-#: includes/class-sensei-settings.php:252
-#: includes/class-sensei-settings.php:257
+#: includes/class-sensei-settings.php:251
+#: includes/class-sensei-settings.php:256
 msgid "Settings that apply to the entire plugin."
 msgstr ""
 
-#: includes/class-sensei-settings.php:256
+#: includes/class-sensei-settings.php:255
 msgid "Appearance"
 msgstr ""
 
-#: includes/class-sensei-settings.php:262
+#: includes/class-sensei-settings.php:261
 msgid "Settings that apply to all Courses."
 msgstr ""
 
-#: includes/class-sensei-settings.php:267
+#: includes/class-sensei-settings.php:266
 msgid "Settings that apply to all Lessons."
 msgstr ""
 
-#: includes/class-sensei-settings.php:271
+#: includes/class-sensei-settings.php:270
 msgid "Email Notifications"
 msgstr ""
 
-#: includes/class-sensei-settings.php:272
+#: includes/class-sensei-settings.php:271
 #: includes/internal/emails/class-settings-menu.php:45
 msgid "Settings for email notifications sent from your site."
 msgstr ""
 
-#: includes/class-sensei-settings.php:276
+#: includes/class-sensei-settings.php:275
 msgid "Student Profiles"
 msgstr ""
 
-#: includes/class-sensei-settings.php:277
+#: includes/class-sensei-settings.php:276
 msgid "Settings for public Student Profiles."
 msgstr ""
 
-#: includes/class-sensei-settings.php:296
+#: includes/class-sensei-settings.php:295
 msgid "Optional settings for WooCommerce functions."
 msgstr ""
 
-#: includes/class-sensei-settings.php:316
+#: includes/class-sensei-settings.php:315
 msgid "Optional settings for the Content Drip extension."
 msgstr ""
 
-#: includes/class-sensei-settings.php:322
+#: includes/class-sensei-settings.php:321
 msgid "Experimental Features"
 msgstr ""
 
-#: includes/class-sensei-settings.php:323
+#: includes/class-sensei-settings.php:322
 msgid "Experimental features that are incomplete and not yet ready for production."
 msgstr ""
 
-#: includes/class-sensei-settings.php:372
+#: includes/class-sensei-settings.php:371
 msgid "Once all the course lessons have been completed"
 msgstr ""
 
-#: includes/class-sensei-settings.php:373
+#: includes/class-sensei-settings.php:372
 msgid "At any time (by clicking the 'Complete Course' button)"
 msgstr ""
 
-#: includes/class-sensei-settings.php:376
+#: includes/class-sensei-settings.php:375
 msgid "Don't show quiz question points"
 msgstr ""
 
-#: includes/class-sensei-settings.php:377
+#: includes/class-sensei-settings.php:376
 msgid "Number (e.g. 1. Default)"
 msgstr ""
 
-#: includes/class-sensei-settings.php:378
+#: includes/class-sensei-settings.php:377
 msgid "Brackets (e.g. [1])"
 msgstr ""
 
-#: includes/class-sensei-settings.php:379
+#: includes/class-sensei-settings.php:378
 msgid "Text (e.g. Points: 1)"
 msgstr ""
 
-#: includes/class-sensei-settings.php:380
+#: includes/class-sensei-settings.php:379
 msgid "Text and Brackets (e.g. [Points: 1])"
 msgstr ""
 
-#: includes/class-sensei-settings.php:385
+#: includes/class-sensei-settings.php:384
 msgid "Access Permissions"
 msgstr ""
 
-#: includes/class-sensei-settings.php:386
+#: includes/class-sensei-settings.php:385
 msgid "Users must be logged in to view lesson content."
 msgstr ""
 
-#: includes/class-sensei-settings.php:393
+#: includes/class-sensei-settings.php:392
 msgid "Disable Private Messages"
 msgstr ""
 
-#: includes/class-sensei-settings.php:394
+#: includes/class-sensei-settings.php:393
 msgid "Disable the private message functions between students and teachers."
 msgstr ""
 
-#: includes/class-sensei-settings.php:401
+#: includes/class-sensei-settings.php:400
 msgid "Course Archive Page"
 msgstr ""
 
 #. translators: Placeholder is the docs link.
-#: includes/class-sensei-settings.php:404
+#: includes/class-sensei-settings.php:403
 #, php-format
 msgid "The <a href=\"%s\" target=\"_blank\">page</a> to use to display courses. If you leave this blank the default custom post type archive will apply."
 msgstr ""
 
-#: includes/class-sensei-settings.php:415
+#: includes/class-sensei-settings.php:414
 msgid "My Courses Page"
 msgstr ""
 
 #. translators: Placeholder is the docs link.
-#: includes/class-sensei-settings.php:418
+#: includes/class-sensei-settings.php:417
 #, php-format
 msgid "The <a href=\"%s\" target=\"_blank\">page</a> to use to display the courses that a user is currently taking as well as the courses a user has completed."
 msgstr ""
 
-#: includes/class-sensei-settings.php:429
+#: includes/class-sensei-settings.php:428
 msgid "Course Completed Page"
 msgstr ""
 
 #. translators: Placeholder is the docs link.
-#: includes/class-sensei-settings.php:432
+#: includes/class-sensei-settings.php:431
 #, php-format
 msgid "The <a href=\"%s\" target=\"_blank\">page</a> that is displayed after a student completes a course."
 msgstr ""
 
-#: includes/class-sensei-settings.php:443
+#: includes/class-sensei-settings.php:442
 msgid "Use placeholder images"
 msgstr ""
 
-#: includes/class-sensei-settings.php:444
+#: includes/class-sensei-settings.php:443
 msgid "Output a placeholder image when no featured image has been specified for Courses and Lessons."
 msgstr ""
 
-#: includes/class-sensei-settings.php:451
+#: includes/class-sensei-settings.php:450
 msgid "Disable Sensei LMS Styles"
 msgstr ""
 
-#: includes/class-sensei-settings.php:452
+#: includes/class-sensei-settings.php:451
 msgid "Prevent the frontend stylesheets from loading. This will remove the default styles for all Sensei LMS elements."
 msgstr ""
 
-#: includes/class-sensei-settings.php:458
+#: includes/class-sensei-settings.php:457
 msgid "Quiz question points format"
 msgstr ""
 
-#: includes/class-sensei-settings.php:459
+#: includes/class-sensei-settings.php:458
 msgid "Set the quiz question points format"
 msgstr ""
 
-#: includes/class-sensei-settings.php:467
+#: includes/class-sensei-settings.php:466
 msgid "Disable Sensei LMS Javascript"
 msgstr ""
 
-#: includes/class-sensei-settings.php:468
+#: includes/class-sensei-settings.php:467
 msgid "Prevent the frontend javascript from loading. This affects the progress bars and the My Courses tabs."
 msgstr ""
 
-#: includes/class-sensei-settings.php:475
+#: includes/class-sensei-settings.php:474
 msgid "Disable HTML security"
 msgstr ""
 
-#: includes/class-sensei-settings.php:476
+#: includes/class-sensei-settings.php:475
 msgid "Allow any HTML tags in the Video Embed field. Warning: Enabling this may leave your site more vulnerable to XSS attacks"
 msgstr ""
 
-#: includes/class-sensei-settings.php:483
+#: includes/class-sensei-settings.php:482
 msgid "Delete data on uninstall"
 msgstr ""
 
-#: includes/class-sensei-settings.php:484
+#: includes/class-sensei-settings.php:483
 msgid "Delete Sensei LMS data when the plugin is deleted. Once removed, this data cannot be restored."
 msgstr ""
 
-#: includes/class-sensei-settings.php:491
+#: includes/class-sensei-settings.php:490
 msgid "Courses are complete:"
 msgstr ""
 
-#: includes/class-sensei-settings.php:492
+#: includes/class-sensei-settings.php:491
 msgid "This will determine when courses are marked as complete."
 msgstr ""
 
-#: includes/class-sensei-settings.php:501
+#: includes/class-sensei-settings.php:500
 msgid "Course Author"
 msgstr ""
 
-#: includes/class-sensei-settings.php:502
+#: includes/class-sensei-settings.php:501
 msgid "Display the author on the Course Archive and My Courses pages. This setting does not apply when these pages use blocks."
 msgstr ""
 
-#: includes/class-sensei-settings.php:509
+#: includes/class-sensei-settings.php:508
 msgid "My Courses Pagination"
 msgstr ""
 
-#: includes/class-sensei-settings.php:510
+#: includes/class-sensei-settings.php:509
 msgid "The number of courses to output for the my courses page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:519
+#: includes/class-sensei-settings.php:518
 msgid "Course Archive Image"
 msgstr ""
 
-#: includes/class-sensei-settings.php:520
+#: includes/class-sensei-settings.php:519
 msgid "Output the Course Image on the Course Archive Page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:527
+#: includes/class-sensei-settings.php:526
 msgid "Image Width - Archive"
 msgstr ""
 
-#: includes/class-sensei-settings.php:528
+#: includes/class-sensei-settings.php:527
 msgid "The width in pixels of the featured image for the Course Archive page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:536
+#: includes/class-sensei-settings.php:535
 msgid "Image Height - Archive"
 msgstr ""
 
-#: includes/class-sensei-settings.php:537
+#: includes/class-sensei-settings.php:536
 msgid "The height in pixels of the featured image for the Course Archive page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:545
+#: includes/class-sensei-settings.php:544
 msgid "Image Hard Crop - Archive"
 msgstr ""
 
 #. translators: Placeholders are an opening and closing <a> tag linking to the documentation page.
-#: includes/class-sensei-settings.php:547
-#: includes/class-sensei-settings.php:582
-#: includes/class-sensei-settings.php:672
-#: includes/class-sensei-settings.php:707
+#: includes/class-sensei-settings.php:546
+#: includes/class-sensei-settings.php:581
+#: includes/class-sensei-settings.php:671
+#: includes/class-sensei-settings.php:706
 #, php-format
 msgid "After changing this setting, you may need to %1$sregenerate your thumbnails%2$s."
 msgstr ""
 
-#: includes/class-sensei-settings.php:554
+#: includes/class-sensei-settings.php:553
 msgid "Single Course Image"
 msgstr ""
 
-#: includes/class-sensei-settings.php:555
+#: includes/class-sensei-settings.php:554
 msgid "Output the Course Image on the Single Course Page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:562
-#: includes/class-sensei-settings.php:687
+#: includes/class-sensei-settings.php:561
+#: includes/class-sensei-settings.php:686
 msgid "Image Width - Single"
 msgstr ""
 
-#: includes/class-sensei-settings.php:563
+#: includes/class-sensei-settings.php:562
 msgid "The width in pixels of the featured image for the Course single post page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:571
-#: includes/class-sensei-settings.php:696
+#: includes/class-sensei-settings.php:570
+#: includes/class-sensei-settings.php:695
 msgid "Image Height - Single"
 msgstr ""
 
-#: includes/class-sensei-settings.php:572
+#: includes/class-sensei-settings.php:571
 msgid "The height in pixels of the featured image for the Course single post page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:580
-#: includes/class-sensei-settings.php:705
+#: includes/class-sensei-settings.php:579
+#: includes/class-sensei-settings.php:704
 msgid "Image Hard Crop - Single"
 msgstr ""
 
-#: includes/class-sensei-settings.php:589
+#: includes/class-sensei-settings.php:588
 msgid "Featured Courses Panel"
 msgstr ""
 
-#: includes/class-sensei-settings.php:590
+#: includes/class-sensei-settings.php:589
 msgid "Output the Featured Courses Panel on the Course Archive Page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:597
+#: includes/class-sensei-settings.php:596
 msgid "More link text"
 msgstr ""
 
-#: includes/class-sensei-settings.php:598
+#: includes/class-sensei-settings.php:597
 msgid "The text that will be displayed on the Course Archive for the more courses link."
 msgstr ""
 
-#: includes/class-sensei-settings.php:600
+#: includes/class-sensei-settings.php:599
 msgid "More"
 msgstr ""
 
-#: includes/class-sensei-settings.php:607
+#: includes/class-sensei-settings.php:606
 #: assets/dist/js/admin/course-edit.js:203
 #: assets/js/admin/course-theme/course-theme-sidebar.js:23
 msgid "Learning Mode"
 msgstr ""
 
-#: includes/class-sensei-settings.php:608
+#: includes/class-sensei-settings.php:607
 #: assets/dist/js/admin/course-edit.js:203
 #: assets/js/admin/course-theme/course-theme-sidebar.js:39
 msgid "Show an immersive and distraction-free view for lessons and quizzes."
 msgstr ""
 
-#: includes/class-sensei-settings.php:617
+#: includes/class-sensei-settings.php:616
 msgid "Learning Mode Templates"
 msgstr ""
 
-#: includes/class-sensei-settings.php:618
+#: includes/class-sensei-settings.php:617
 msgid "Choose a learning mode template that is most suited for your type of content and the style you want to offer to your students."
 msgstr ""
 
-#: includes/class-sensei-settings.php:628
+#: includes/class-sensei-settings.php:627
 msgid "Allow Comments for Lessons"
 msgstr ""
 
-#: includes/class-sensei-settings.php:629
+#: includes/class-sensei-settings.php:628
 msgid "This will allow students to post comments on the single Lesson page, only student who have access to the Lesson will be allowed to comment."
 msgstr ""
 
-#: includes/class-sensei-settings.php:636
+#: includes/class-sensei-settings.php:635
 msgid "Display Lesson Author"
 msgstr ""
 
-#: includes/class-sensei-settings.php:637
+#: includes/class-sensei-settings.php:636
 msgid "Output the Lesson Author on Course single page & Lesson archive page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:644
+#: includes/class-sensei-settings.php:643
 msgid "Course Lesson Images"
 msgstr ""
 
-#: includes/class-sensei-settings.php:645
+#: includes/class-sensei-settings.php:644
 msgid "Output the Lesson Image on the Single Course Page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:652
+#: includes/class-sensei-settings.php:651
 msgid "Image Width - Course Lessons"
 msgstr ""
 
-#: includes/class-sensei-settings.php:653
+#: includes/class-sensei-settings.php:652
 msgid "The width in pixels of the featured image for the Lessons on the Course Single page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:661
+#: includes/class-sensei-settings.php:660
 msgid "Image Height - Course Lessons"
 msgstr ""
 
-#: includes/class-sensei-settings.php:662
+#: includes/class-sensei-settings.php:661
 msgid "The height in pixels of the featured image for the Lessons on the Course Single page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:670
+#: includes/class-sensei-settings.php:669
 msgid "Image Hard Crop - Course Lessons"
 msgstr ""
 
-#: includes/class-sensei-settings.php:679
+#: includes/class-sensei-settings.php:678
 msgid "Single Lesson Images"
 msgstr ""
 
-#: includes/class-sensei-settings.php:680
+#: includes/class-sensei-settings.php:679
 msgid "Output the Lesson Image on the Single Lesson Page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:688
+#: includes/class-sensei-settings.php:687
 msgid "The width in pixels of the featured image for the Lessons single post page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:697
+#: includes/class-sensei-settings.php:696
 msgid "The height in pixels of the featured image for the Lessons single post page."
 msgstr ""
 
-#: includes/class-sensei-settings.php:726
+#: includes/class-sensei-settings.php:725
 msgid "Public student profiles"
 msgstr ""
 
 #. translators: Placeholder is a profile URL example.
-#: includes/class-sensei-settings.php:728
+#: includes/class-sensei-settings.php:727
 #, php-format
 msgid "Enable public student profiles that will be accessible to everyone. Profile URL format: %s"
 msgstr ""
 
-#: includes/class-sensei-settings.php:735
+#: includes/class-sensei-settings.php:734
 msgid "Show student's courses"
 msgstr ""
 
-#: includes/class-sensei-settings.php:736
+#: includes/class-sensei-settings.php:735
 msgid "Display the student's active and completed courses on their profile."
 msgstr ""
 
-#: includes/class-sensei-settings.php:744
+#: includes/class-sensei-settings.php:743
 msgid "Their quiz is graded (auto and manual grading)"
 msgstr ""
 
-#: includes/class-sensei-settings.php:745
+#: includes/class-sensei-settings.php:744
 msgid "They complete a course"
 msgstr ""
 
-#: includes/class-sensei-settings.php:749
+#: includes/class-sensei-settings.php:748
 msgid "A student starts their course"
 msgstr ""
 
-#: includes/class-sensei-settings.php:750
+#: includes/class-sensei-settings.php:749
 msgid "A student completes their course"
 msgstr ""
 
-#: includes/class-sensei-settings.php:751
+#: includes/class-sensei-settings.php:750
 msgid "A student completes a lesson"
 msgstr ""
 
-#: includes/class-sensei-settings.php:752
+#: includes/class-sensei-settings.php:751
 msgid "A student submits a quiz for grading"
 msgstr ""
 
-#: includes/class-sensei-settings.php:753
+#: includes/class-sensei-settings.php:752
 msgid "A student sends a private message to a teacher"
 msgstr ""
 
-#: includes/class-sensei-settings.php:757
+#: includes/class-sensei-settings.php:756
 msgid "They receive a reply to their private message"
 msgstr ""
 
-#: includes/class-sensei-settings.php:761
+#: includes/class-sensei-settings.php:760
 msgid "Emails Sent to Students"
 msgstr ""
 
-#: includes/class-sensei-settings.php:762
+#: includes/class-sensei-settings.php:761
 msgid "Select the notifications that will be sent to students."
 msgstr ""
 
-#: includes/class-sensei-settings.php:770
+#: includes/class-sensei-settings.php:769
 msgid "Emails Sent to Teachers"
 msgstr ""
 
-#: includes/class-sensei-settings.php:771
+#: includes/class-sensei-settings.php:770
 msgid "Select the notifications that will be sent to teachers."
 msgstr ""
 
-#: includes/class-sensei-settings.php:779
+#: includes/class-sensei-settings.php:778
 msgid "Emails Sent to All Users"
 msgstr ""
 
-#: includes/class-sensei-settings.php:780
+#: includes/class-sensei-settings.php:779
 msgid "Select the notifications that will be sent to all users."
 msgstr ""
 
-#: includes/class-sensei-settings.php:788
+#: includes/class-sensei-settings.php:787
 msgid "\"From\" Name"
 msgstr ""
 
-#: includes/class-sensei-settings.php:789
+#: includes/class-sensei-settings.php:788
 msgid "The name from which all emails will be sent."
 msgstr ""
 
-#: includes/class-sensei-settings.php:797
+#: includes/class-sensei-settings.php:796
 msgid "\"From\" Address"
 msgstr ""
 
-#: includes/class-sensei-settings.php:798
+#: includes/class-sensei-settings.php:797
 msgid "The address from which all emails will be sent."
 msgstr ""
 
-#: includes/class-sensei-settings.php:806
+#: includes/class-sensei-settings.php:805
 #: includes/internal/emails/class-email-settings-tab.php:275
 msgid "\"Reply To\" Name"
 msgstr ""
 
-#: includes/class-sensei-settings.php:814
+#: includes/class-sensei-settings.php:813
 #: includes/internal/emails/class-email-settings-tab.php:283
 msgid "\"Reply To\" Address"
 msgstr ""
 
-#: includes/class-sensei-settings.php:822
+#: includes/class-sensei-settings.php:821
 msgid "CC"
 msgstr ""
 
-#: includes/class-sensei-settings.php:823
+#: includes/class-sensei-settings.php:822
 msgid "Enter email addresses to CC on all emails. Separate multiple email addresses with commas."
 msgstr ""
 
-#: includes/class-sensei-settings.php:829
+#: includes/class-sensei-settings.php:828
 msgid "One or more of the email addresses entered for CC is invalid."
 msgstr ""
 
-#: includes/class-sensei-settings.php:833
+#: includes/class-sensei-settings.php:832
 msgid "BCC"
 msgstr ""
 
-#: includes/class-sensei-settings.php:834
+#: includes/class-sensei-settings.php:833
 msgid "Enter email addresses to BCC on all emails. Separate multiple email addresses with commas."
 msgstr ""
 
-#: includes/class-sensei-settings.php:840
+#: includes/class-sensei-settings.php:839
 msgid "One or more of the email addresses entered for BCC is invalid."
 msgstr ""
 
-#: includes/class-sensei-settings.php:844
+#: includes/class-sensei-settings.php:843
 msgid "Header Image"
 msgstr ""
 
 #. translators: Placeholders are opening and closing <a> tags linking to the media uploader.
-#: includes/class-sensei-settings.php:846
+#: includes/class-sensei-settings.php:845
 #, php-format
 msgid "Enter a URL to an image you want to show in the email's header. Upload your image using the %1$smedia uploader%2$s."
 msgstr ""
 
-#: includes/class-sensei-settings.php:854
+#: includes/class-sensei-settings.php:853
 msgid "Email Footer Text"
 msgstr ""
 
-#: includes/class-sensei-settings.php:855
+#: includes/class-sensei-settings.php:854
 msgid "The text to appear in the footer of Sensei LMS emails."
 msgstr ""
 
 #. translators: Placeholder is the blog name.
-#: includes/class-sensei-settings.php:858
+#: includes/class-sensei-settings.php:857
 #: templates/emails/footer.php:26
 #, php-format
 msgid "%1$s - Powered by Sensei LMS"
 msgstr ""
 
-#: includes/class-sensei-settings.php:864
+#: includes/class-sensei-settings.php:863
 msgid "Base Colour"
 msgstr ""
 
 #. translators: Placeholders are opening and closing <code> tags.
-#: includes/class-sensei-settings.php:866
+#: includes/class-sensei-settings.php:865
 #, php-format
 msgid "The base colour for Sensei LMS email templates. Default %1$s#557da1%2$s."
 msgstr ""
 
-#: includes/class-sensei-settings.php:874
+#: includes/class-sensei-settings.php:873
 msgid "Background Colour"
 msgstr ""
 
 #. translators: Placeholders are opening and closing <code> tags.
-#: includes/class-sensei-settings.php:876
+#: includes/class-sensei-settings.php:875
 #, php-format
 msgid "The background colour for Sensei LMS email templates. Default %1$s#f5f5f5%2$s."
 msgstr ""
 
-#: includes/class-sensei-settings.php:884
+#: includes/class-sensei-settings.php:883
 msgid "Body Background Colour"
 msgstr ""
 
 #. translators: Placeholders are opening and closing <code> tags.
-#: includes/class-sensei-settings.php:886
+#: includes/class-sensei-settings.php:885
 #, php-format
 msgid "The main body background colour for Sensei LMS email templates. Default %1$s#fdfdfd%2$s."
 msgstr ""
 
-#: includes/class-sensei-settings.php:894
+#: includes/class-sensei-settings.php:893
 msgid "Body Text Colour"
 msgstr ""
 
 #. translators: Placeholders are opening and closing <code> tags.
-#: includes/class-sensei-settings.php:896
+#: includes/class-sensei-settings.php:895
 #, php-format
 msgid "The main body text colour for Sensei LMS email templates. Default %1$s#505050%2$s."
 msgstr ""
 
-#: includes/class-sensei-settings.php:905
+#: includes/class-sensei-settings.php:904
 msgid "High-Performance Progress Storage"
 msgstr ""
 
-#: includes/class-sensei-settings.php:906
+#: includes/class-sensei-settings.php:905
 msgid "Store the progress of your students in separate tables."
 msgstr ""
 
-#: includes/class-sensei-settings.php:914
+#: includes/class-sensei-settings.php:913
 msgid "Synchronize the student progress between storages."
 msgstr ""
 
-#: includes/class-sensei-settings.php:922
+#: includes/class-sensei-settings.php:921
 msgid "Choose a repository to store the progress and quiz submissions of your students."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1006
+#: includes/class-sensei-settings.php:1005
 msgid "Select a Page:"
 msgstr ""
 
-#: includes/class-sensei-settings.php:1267
+#: includes/class-sensei-settings.php:1265
 msgid "Save changes to make the feature settings available."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1272
+#: includes/class-sensei-settings.php:1270
 msgid "Instructions"
 msgstr ""
 
-#: includes/class-sensei-settings.php:1273
+#: includes/class-sensei-settings.php:1271
 msgid "To enable High-Performance Progress Storage, follow these steps:"
 msgstr ""
 
-#: includes/class-sensei-settings.php:1275
+#: includes/class-sensei-settings.php:1273
 msgid "Select the \"Store the progress of your students in separate tables\" checkbox and save the changes."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1276
+#: includes/class-sensei-settings.php:1274
 msgid "Select the \"Synchronize the student progress between storages\" checkbox and save the changes."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1277
+#: includes/class-sensei-settings.php:1275
 msgid "Wait until the \"Migration complete and data synchronization enabled\" message is displayed. This may take awhile and you will need to refresh the page to see the updated status."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1278
+#: includes/class-sensei-settings.php:1276
 msgid "Select the \"High-Performance progress storage (experimental)\" option and save the changes."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1279
+#: includes/class-sensei-settings.php:1277
 msgid "You are now using High-Performance Progress Storage!"
 msgstr ""
 
-#: includes/class-sensei-settings.php:1281
+#: includes/class-sensei-settings.php:1279
 msgid "To learn more about the feature, check the <a href=\"https://senseilms.com/documentation/high-performance-progress-storage/\" target=\"_blank\">docs</a>."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1303
+#: includes/class-sensei-settings.php:1301
 msgid "Progress storage repository"
 msgstr ""
 
-#: includes/class-sensei-settings.php:1326
+#: includes/class-sensei-settings.php:1324
 msgid "Enable storage synchronization and wait for full synchronization to complete before switching to another repository."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1334
+#: includes/class-sensei-settings.php:1332
 msgid "Wait for full synchronization to complete before switching to another repository."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1375
+#: includes/class-sensei-settings.php:1373
 msgid "Progress storage synchronization"
 msgstr ""
 
-#: includes/class-sensei-settings.php:1397
+#: includes/class-sensei-settings.php:1395
 msgid "Data migration is in progress. Please wait for it to switch repository."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1403
+#: includes/class-sensei-settings.php:1401
 msgid "Migration complete and data synchronization enabled."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1409
+#: includes/class-sensei-settings.php:1407
 msgid "Migration complete, but errors occurred during data synchronization."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1415
+#: includes/class-sensei-settings.php:1413
 msgid "Migration failed. Please retry."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1421
+#: includes/class-sensei-settings.php:1419
 msgid "Cannot get the migration status."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1426
+#: includes/class-sensei-settings.php:1424
 msgid "Waiting for data migration to start."
 msgstr ""
 
-#: includes/class-sensei-settings.php:1434
+#: includes/class-sensei-settings.php:1432
 msgid "Errors occurred during migration:"
 msgstr ""
 
-#: includes/class-sensei-settings.php:1497
+#: includes/class-sensei-settings.php:1495
 msgid "Enable for all courses"
 msgstr ""
 
@@ -6205,7 +6203,7 @@ msgid "Show all teachers"
 msgstr ""
 
 #. translators: Placeholder is the author name.
-#: includes/class-sensei-teacher.php:1949
+#: includes/class-sensei-teacher.php:1948
 #, php-format
 msgid "All courses by %s"
 msgstr ""
@@ -6226,162 +6224,160 @@ msgstr ""
 msgid "Help us make Sensei LMS better by allowing us to collect <a href=\"%s\" target=\"_blank\">usage tracking data</a>. No sensitive information is collected."
 msgstr ""
 
-#: includes/class-sensei-utils.php:81
-#: includes/class-sensei-utils.php:168
+#: includes/class-sensei-utils.php:102
+#: includes/class-sensei-utils.php:216
 msgid "At no point should user_id be equal to 0."
 msgstr ""
 
-#: includes/class-sensei-utils.php:1231
+#: includes/class-sensei-utils.php:1279
 msgid "You have not started this course yet."
 msgstr ""
 
 #. translators: Placeholder is the user's grade.
-#: includes/class-sensei-utils.php:1251
+#: includes/class-sensei-utils.php:1299
 #, php-format
 msgid "You have passed this course with a grade of %1$d%%."
 msgstr ""
 
 #. translators: Placeholders are the required grade and the actual grade, respectively.
-#: includes/class-sensei-utils.php:1258
+#: includes/class-sensei-utils.php:1306
 #, php-format
 msgid "You must score at least %1$d%% to pass this course. Your grade is %2$s%%."
 msgstr ""
 
 #. translators: Placeholders are the required grade and the actual grade, respectively.
-#: includes/class-sensei-utils.php:1261
+#: includes/class-sensei-utils.php:1309
 #, php-format
 msgid "You require %1$d%% to pass this course. Your grade is %2$s%%."
 msgstr ""
 
-#: includes/class-sensei-utils.php:1297
+#: includes/class-sensei-utils.php:1345
 msgid "You have not taken this lesson's quiz yet"
 msgstr ""
 
 #. translators: Placeholders are an opening and closing <a> tag linking to the course permalink.
-#: includes/class-sensei-utils.php:1333
+#: includes/class-sensei-utils.php:1381
 #, php-format
 msgid "Please sign up for %1$sthe course%2$s before taking this quiz"
 msgstr ""
 
-#: includes/class-sensei-utils.php:1339
+#: includes/class-sensei-utils.php:1387
 msgid "You must be logged in to take this quiz"
 msgstr ""
 
-#: includes/class-sensei-utils.php:1349
+#: includes/class-sensei-utils.php:1397
 msgid "Congratulations! You have passed this lesson."
 msgstr ""
 
-#: includes/class-sensei-utils.php:1353
+#: includes/class-sensei-utils.php:1401
 msgid "Congratulations! You have completed this lesson."
 msgstr ""
 
 #. translators: Placeholder is the quiz grade.
-#: includes/class-sensei-utils.php:1359
+#: includes/class-sensei-utils.php:1407
 #, php-format
 msgid "Congratulations! You have passed this lesson's quiz achieving %s%%"
 msgstr ""
 
 #. translators: Placeholder is the quiz grade.
-#: includes/class-sensei-utils.php:1362
+#: includes/class-sensei-utils.php:1410
 #, php-format
 msgid "Congratulations! You have passed this quiz achieving %s%%"
 msgstr ""
 
-#: includes/class-sensei-utils.php:1397
+#: includes/class-sensei-utils.php:1445
 #: includes/course-theme/class-sensei-course-theme-lesson.php:238
 msgid "prerequisites"
 msgstr ""
 
-#. translators: Placeholder is the link to the prerequisite lesson.
-#: includes/class-sensei-utils.php:1402
+#: includes/class-sensei-utils.php:1450
 #, php-format
 msgid "You will be able to access this quiz once the %1$s are completed and graded."
 msgstr ""
 
-#. translators: Placeholder is the link to the prerequisite lesson.
-#: includes/class-sensei-utils.php:1404
+#: includes/class-sensei-utils.php:1452
 #, php-format
 msgid "Please complete the %1$s to access this quiz."
 msgstr ""
 
 #. translators: Placeholders are an opening and closing <a> tag linking to the quiz permalink.
-#: includes/class-sensei-utils.php:1412
+#: includes/class-sensei-utils.php:1460
 #, php-format
 msgid "You have completed this lesson's quiz and it will be graded soon. %1$sView the lesson quiz%2$s"
 msgstr ""
 
 #. translators: Placeholder is the quiz passmark.
-#: includes/class-sensei-utils.php:1416
+#: includes/class-sensei-utils.php:1464
 #, php-format
 msgid "You have completed this quiz and it will be graded soon. You must score at least %1$s%% to pass."
 msgstr ""
 
 #. translators: Placeholder is the quiz passmark.
-#: includes/class-sensei-utils.php:1419
+#: includes/class-sensei-utils.php:1467
 #, php-format
 msgid "You have completed this quiz and it will be graded soon. You require %1$s%% to pass."
 msgstr ""
 
 #. translators: Placeholders are the quiz passmark and the learner's grade, respectively.
-#: includes/class-sensei-utils.php:1430
+#: includes/class-sensei-utils.php:1478
 #, php-format
 msgid "You must score at least %1$d%% to pass this lesson's quiz. Your grade is %2$s%%"
 msgstr ""
 
 #. translators: Placeholders are the quiz passmark and the learner's grade, respectively.
-#: includes/class-sensei-utils.php:1433
+#: includes/class-sensei-utils.php:1481
 #, php-format
 msgid "You require %1$d%% to pass this lesson's quiz. Your grade is %2$s%%"
 msgstr ""
 
 #. translators: Placeholders are the quiz passmark and the learner's grade, respectively.
-#: includes/class-sensei-utils.php:1438
+#: includes/class-sensei-utils.php:1486
 #, php-format
 msgid "You must score at least %1$d%% to pass this quiz. Your grade is %2$s%%"
 msgstr ""
 
 #. translators: Placeholders are the quiz passmark and the learner's grade, respectively.
-#: includes/class-sensei-utils.php:1441
+#: includes/class-sensei-utils.php:1489
 #, php-format
 msgid "You require %1$d%% to pass this quiz. Your grade is %2$s%%"
 msgstr ""
 
 #. translators: Placeholder is the quiz passmark.
-#: includes/class-sensei-utils.php:1455
+#: includes/class-sensei-utils.php:1503
 #, php-format
 msgid "You must score at least %1$d%% to pass this lesson's quiz."
 msgstr ""
 
 #. translators: Placeholder is the quiz passmark.
-#: includes/class-sensei-utils.php:1458
+#: includes/class-sensei-utils.php:1506
 #, php-format
 msgid "You require %1$d%% to pass this lesson's quiz."
 msgstr ""
 
 #. translators: Placeholder is the quiz passmark.
-#: includes/class-sensei-utils.php:1463
+#: includes/class-sensei-utils.php:1511
 #, php-format
 msgid "You must score at least %1$d%% to pass this quiz."
 msgstr ""
 
 #. translators: Placeholder is the quiz passmark.
-#: includes/class-sensei-utils.php:1466
+#: includes/class-sensei-utils.php:1514
 #, php-format
 msgid "You require %1$d%% to pass this quiz."
 msgstr ""
 
 #. translators: Placeholder is a link to the course permalink.
-#: includes/class-sensei-utils.php:1479
+#: includes/class-sensei-utils.php:1527
 #, php-format
 msgid "Please sign up for the %1$s before taking this quiz."
 msgstr ""
 
-#: includes/class-sensei-utils.php:1510
+#: includes/class-sensei-utils.php:1558
 msgid "View the lesson quiz"
 msgstr ""
 
 #. translators: Time difference between two dates. %s: Number of seconds/minutes/etc.
-#: includes/class-sensei-utils.php:3128
+#: includes/class-sensei-utils.php:3183
 #: includes/internal/emails/class-email-list-table.php:148
 #, php-format
 msgid "%s ago"
@@ -6393,17 +6389,17 @@ msgstr ""
 msgid "Points: %s"
 msgstr ""
 
-#: includes/class-sensei.php:652
-#: includes/class-sensei.php:661
+#: includes/class-sensei.php:654
+#: includes/class-sensei.php:663
 msgid "Cheatin&#8217; huh?"
 msgstr ""
 
 #. translators: Docs as in Documentation
-#: includes/class-sensei.php:1814
+#: includes/class-sensei.php:1821
 msgid "Docs"
 msgstr ""
 
-#: includes/class-sensei.php:1832
+#: includes/class-sensei.php:1839
 msgctxt "plugin action link"
 msgid "Configure"
 msgstr ""
@@ -6496,13 +6492,11 @@ msgstr ""
 msgid "Lesson quiz in progress"
 msgstr ""
 
-#. translators: Placeholder is the link to the prerequisite lesson.
 #: includes/course-theme/class-sensei-course-theme-lesson.php:243
 #, php-format
 msgid "You will be able to view this lesson once the %1$s are completed and graded."
 msgstr ""
 
-#. translators: Placeholder is the link to the prerequisite lesson.
 #: includes/course-theme/class-sensei-course-theme-lesson.php:245
 #, php-format
 msgid "Please complete the %1$s to view this lesson content."
@@ -6737,7 +6731,7 @@ msgstr ""
 
 #: includes/data-port/class-sensei-import.php:62
 #: assets/data-port/import/steps.js:22
-#: assets/dist/data-port/import.js:419
+#: assets/dist/data-port/import.js:448
 msgid "Import"
 msgstr ""
 
@@ -7552,29 +7546,35 @@ msgid "Other Emails"
 msgstr ""
 
 #. translators: %s: comment id
-#: includes/internal/migration/migrations/class-quiz-migration.php:245
+#: includes/internal/migration/migrations/class-quiz-migration.php:298
 #, php-format
 msgid "No quiz answers found for comment ID %d"
 msgstr ""
 
-#: includes/internal/migration/migrations/class-student-progress-migration.php:90
+#. translators: 1: Quiz submission ID, 2: Question ID.
+#: includes/internal/migration/migrations/class-quiz-migration.php:361
+#, php-format
+msgid "Quiz answer conflict for submission ID %1$d and question ID %2$d: the saved answer differs from the source answer."
+msgstr ""
+
+#: includes/internal/migration/migrations/class-student-progress-migration.php:93
 msgid "Could not find the last comment ID migrating data."
 msgstr ""
 
 #. translators: %s: comment type
-#: includes/internal/migration/migrations/class-student-progress-migration.php:275
+#: includes/internal/migration/migrations/class-student-progress-migration.php:284
 #, php-format
 msgid "Unknown comment (id %1$d) type: %2$s"
 msgstr ""
 
 #. translators: %s: comment id
-#: includes/internal/migration/migrations/class-student-progress-migration.php:312
+#: includes/internal/migration/migrations/class-student-progress-migration.php:313
 #, php-format
 msgid "Unable to convert course progress start date (comment id %s) to UTC."
 msgstr ""
 
 #. translators: %s: comment id
-#: includes/internal/migration/migrations/class-student-progress-migration.php:368
+#: includes/internal/migration/migrations/class-student-progress-migration.php:360
 #, php-format
 msgid "Unable to convert lesson progress start date (comment id %s) to UTC."
 msgstr ""
@@ -7864,7 +7864,7 @@ msgstr ""
 msgid "Lesson not found."
 msgstr ""
 
-#: includes/rest-api/class-sensei-rest-api-lessons-controller.php:296
+#: includes/rest-api/class-sensei-rest-api-lessons-controller.php:295
 msgid "Sorry, you are not allowed to add lessons to this course."
 msgstr ""
 
@@ -9732,7 +9732,7 @@ msgstr ""
 #: assets/blocks/quiz/quiz-block/pagination-settings.js:59
 #: assets/data-port/import/done/import-success-results.js:17
 #: assets/dist/blocks/quiz/index.js:1162
-#: assets/dist/data-port/import.js:331
+#: assets/dist/data-port/import.js:360
 msgid "question"
 msgid_plural "questions"
 msgstr[0] ""
@@ -10438,7 +10438,7 @@ msgid "Start Export"
 msgstr ""
 
 #: assets/data-port/import.js:42
-#: assets/dist/data-port/import.js:801
+#: assets/dist/data-port/import.js:733
 #: assets/dist/home/index.js:409
 #: assets/dist/setup-wizard/index.js:856
 #: assets/home/main.js:58
@@ -10447,7 +10447,7 @@ msgid "An error has occurred while fetching the data. Please try again later!"
 msgstr ""
 
 #: assets/data-port/import.js:47
-#: assets/dist/data-port/import.js:801
+#: assets/dist/data-port/import.js:733
 #: assets/dist/home/index.js:409
 #: assets/dist/setup-wizard/index.js:856
 #: assets/home/main.js:63
@@ -10456,134 +10456,134 @@ msgid "Error details:"
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:40
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "The following content was not imported. Please make the necessary corrections to the import file and try again."
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:54
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "Partial"
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:56
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "The following content was partially imported. The import process encountered some issues that you can resolve manually by clicking the link and making the necessary adjustments."
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:72
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "Fetching log details…"
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:78
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "Failed to load import log."
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:81
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 #: assets/dist/setup-wizard/index.js:321
 #: assets/setup-wizard/features/use-actions-navigator.js:76
 msgid "Retry"
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:95
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "The following content was imported:"
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:107
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "No content was imported."
 msgstr ""
 
 #: assets/data-port/import/done/done-page.js:113
-#: assets/dist/data-port/import.js:312
+#: assets/dist/data-port/import.js:341
 msgid "Import More Content"
 msgstr ""
 
 #: assets/data-port/import/done/import-log.js:47
-#: assets/dist/data-port/import.js:317
+#: assets/dist/data-port/import.js:346
 msgid "File"
 msgstr ""
 
 #: assets/data-port/import/done/import-log.js:49
-#: assets/dist/data-port/import.js:317
+#: assets/dist/data-port/import.js:346
 msgid "Title"
 msgstr ""
 
 #: assets/data-port/import/done/import-log.js:50
-#: assets/dist/data-port/import.js:317
+#: assets/dist/data-port/import.js:346
 msgid "Line #"
 msgstr ""
 
 #: assets/data-port/import/import-progress/import-progress-page.js:26
-#: assets/dist/data-port/import.js:372
+#: assets/dist/data-port/import.js:401
 msgid "Importing"
 msgstr ""
 
 #: assets/data-port/import/import-progress/import-progress-page.js:28
-#: assets/dist/data-port/import.js:372
+#: assets/dist/data-port/import.js:401
 msgid "Your content is now being imported…"
 msgstr ""
 
 #: assets/data-port/import/levels.js:9
-#: assets/dist/data-port/import.js:406
+#: assets/dist/data-port/import.js:435
 msgid "Courses CSV File"
 msgstr ""
 
 #: assets/data-port/import/levels.js:13
-#: assets/dist/data-port/import.js:406
+#: assets/dist/data-port/import.js:435
 msgid "Lessons CSV File"
 msgstr ""
 
 #: assets/data-port/import/levels.js:17
-#: assets/dist/data-port/import.js:406
+#: assets/dist/data-port/import.js:435
 msgid "Questions CSV File"
 msgstr ""
 
 #: assets/data-port/import/steps.js:17
-#: assets/dist/data-port/import.js:419
+#: assets/dist/data-port/import.js:448
 msgid "Upload CSV Files"
 msgstr ""
 
 #: assets/data-port/import/steps.js:27
-#: assets/dist/data-port/import.js:419
+#: assets/dist/data-port/import.js:448
 msgid "Done"
 msgstr ""
 
 #: assets/data-port/import/upload-level/upload-level.js:39
-#: assets/dist/data-port/import.js:440
+#: assets/dist/data-port/import.js:469
 msgid "Only CSV files are supported."
 msgstr ""
 
 #: assets/data-port/import/upload-level/upload-level.js:95
-#: assets/dist/data-port/import.js:440
+#: assets/dist/data-port/import.js:469
 msgid "Delete File"
 msgstr ""
 
 #: assets/data-port/import/upload-level/upload-level.js:136
-#: assets/dist/data-port/import.js:440
+#: assets/dist/data-port/import.js:469
 msgid "Uploading…"
 msgstr ""
 
 #: assets/data-port/import/upload-level/upload-level.js:137
-#: assets/dist/data-port/import.js:440
+#: assets/dist/data-port/import.js:469
 msgid "Upload"
 msgstr ""
 
 #: assets/data-port/import/upload/upload-page.js:29
-#: assets/dist/data-port/import.js:461
+#: assets/dist/data-port/import.js:490
 msgid "Import content from a CSV file"
 msgstr ""
 
 #: assets/data-port/import/upload/upload-page.js:32
-#: assets/dist/data-port/import.js:461
+#: assets/dist/data-port/import.js:490
 msgid "This tool enables you to import courses, lessons, and questions from a CSV file. Please review the {{link}}documentation{{/link}} to learn more about the expected file structure."
 msgstr ""
 
 #: assets/data-port/import/upload/upload-page.js:56
-#: assets/dist/data-port/import.js:466
+#: assets/dist/data-port/import.js:495
 msgid "Choose one or more CSV files to upload from your computer."
 msgstr ""
 
@@ -10650,12 +10650,12 @@ msgstr ""
 msgid "This tool enables you to export courses, lessons, and questions to CSV files. These files are bundled together and downloaded to your computer in .zip format."
 msgstr ""
 
-#: assets/dist/data-port/import.js:589
+#: assets/dist/data-port/import.js:618
 #: assets/shared/helpers/labels.js:13
 msgid "Error"
 msgstr ""
 
-#: assets/dist/data-port/import.js:589
+#: assets/dist/data-port/import.js:618
 #: assets/shared/helpers/labels.js:14
 msgid "Warning"
 msgstr ""
