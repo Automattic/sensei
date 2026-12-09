@@ -301,7 +301,7 @@ class Sensei_Course_Structure {
 			'draft'          => 'draft' === $lesson_post->post_status,
 			'preview'        => Sensei_Utils::is_preview_lesson( $lesson_post->ID ),
 			'initialContent' => current_user_can( 'edit_lesson', $lesson_post->ID )
-				? get_post_meta( $lesson_post->ID, '_initial_content', true )
+				? wp_kses_post( get_post_meta( $lesson_post->ID, '_initial_content', true ) )
 				: '',
 		];
 	}
@@ -714,7 +714,7 @@ class Sensei_Course_Structure {
 			'meta_input'   => [
 				'_lesson_course'   => $this->course_id,
 				'_new_post'        => true,
-				'_initial_content' => $item['initialContent'],
+				'_initial_content' => $item['initialContent'] ?? '',
 			],
 		];
 

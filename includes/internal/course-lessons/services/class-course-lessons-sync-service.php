@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @internal
  *
- * @since $$next-version$$
+ * @since 4.29.0
  */
 class Course_Lessons_Sync_Service {
 	use WPML_API;
@@ -62,7 +62,7 @@ class Course_Lessons_Sync_Service {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 */
 	public function init(): void {
 		add_action( 'added_post_meta', array( $this, 'handle_meta_change' ), 10, 3 );
@@ -77,7 +77,7 @@ class Course_Lessons_Sync_Service {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int|int[] $meta_ids  Meta ID, or IDs when deleting.
 	 * @param int       $object_id Post ID.
@@ -96,7 +96,7 @@ class Course_Lessons_Sync_Service {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int    $object_id  Post ID.
 	 * @param array  $terms      Terms set.
@@ -119,7 +119,7 @@ class Course_Lessons_Sync_Service {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int    $object_id Post ID.
 	 * @param array  $tt_ids    Term taxonomy IDs removed.
@@ -134,7 +134,7 @@ class Course_Lessons_Sync_Service {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int $lesson_id Lesson ID.
 	 */

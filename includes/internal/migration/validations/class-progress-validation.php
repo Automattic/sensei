@@ -72,7 +72,7 @@ class Progress_Validation {
 	 * Inspect one stored identity using the validation comparison rules.
 	 *
 	 * @internal
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param string     $type    The progress type.
 	 * @param int        $post_id The stored content ID.

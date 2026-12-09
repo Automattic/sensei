@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Preview differences and conditional repairs without changing either store.
  *
- * @since $$next-version$$
+ * @since 4.29.0
  */
 class Sensei_Progress_Preview_Command {
 	/**
@@ -47,7 +47,7 @@ class Sensei_Progress_Preview_Command {
 	 *     wp sensei progress preview quiz 124 --student=456 --from=tables
 	 *     wp sensei progress preview quiz 124 --student=456 --format=json
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Named arguments.

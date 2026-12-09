@@ -541,7 +541,7 @@ class Validation_Records {
 	/**
 	 * Read answer rows for the inspected submissions, retaining duplicate identities.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int        $submission_id The submission ID to use when no submissions have been collected.
 	 * @param array|null $records       Shared rows for one targeted inspection, or null for a fresh read.
@@ -610,7 +610,7 @@ class Validation_Records {
 	/**
 	 * Read grade rows through the inspected submissions' answers, retaining duplicate identities.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int        $submission_id The submission ID to use when no submissions have been collected.
 	 * @param array|null $records       Shared rows for one targeted inspection, or null for a fresh read.

@@ -198,7 +198,7 @@ interface Course_Lessons_Repository_Interface {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int $lesson_id Lesson ID.
 	 * @param int $term_id   Module term ID.
@@ -296,7 +296,7 @@ interface Course_Lessons_Repository_Interface {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int      $post_id     The lesson or course to copy from.
 	 * @param int      $new_post_id The post to copy to.

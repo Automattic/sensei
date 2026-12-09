@@ -51,9 +51,13 @@ trait Quiz_Translation_Helper {
 
 		// Create translations for the quiz if they don't exist.
 		$is_quiz_translated = $this->has_translation_in_language( $master_quiz_id, 'post_quiz', $target_language );
+
+		// WPML attaches the quiz copy to the translated lesson, which the translator may not be able to edit.
+		remove_filter( 'wp_insert_post_data', array( Sensei()->quiz, 'restrict_quiz_parent' ), 9 );
 		$translated_quiz_id = $is_quiz_translated
 			? $this->get_object_id( $master_quiz_id, 'quiz', false, $target_language )
 			: $this->copy_post_to_language( $master_quiz_id, $target_language, true );
+		add_filter( 'wp_insert_post_data', array( Sensei()->quiz, 'restrict_quiz_parent' ), 9, 2 );
 
 		if ( empty( $translated_quiz_id ) ) {
 			return;

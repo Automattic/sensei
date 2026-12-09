@@ -209,7 +209,7 @@ class Meta_Based_Course_Lessons_Repository implements Course_Lessons_Repository_
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int $lesson_id Lesson ID.
 	 * @return WP_Term[] The lesson's module terms, or an empty array when it has none.
@@ -389,7 +389,7 @@ class Meta_Based_Course_Lessons_Repository implements Course_Lessons_Repository_
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int $lesson_id Lesson ID.
 	 * @param int $term_id   Module term ID.
@@ -542,7 +542,7 @@ class Meta_Based_Course_Lessons_Repository implements Course_Lessons_Repository_
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int      $post_id     The lesson or course to copy from.
 	 * @param int      $new_post_id The post to copy to.

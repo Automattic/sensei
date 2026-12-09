@@ -973,6 +973,35 @@ class Sensei_REST_API_Lesson_Quiz_Controller_Tests extends WP_Test_REST_TestCase
 	}
 
 	/**
+	 * Answer feedback saved from the block editor cannot hold scripts.
+	 *
+	 * @covers Sensei_REST_API_Lesson_Quiz_Controller::save_quiz
+	 */
+	public function testSaveQuiz_AnswerFeedbackWithEventHandlerGiven_StoresFeedbackWithoutHandler() {
+		/* Arrange. */
+		$this->login_as_teacher();
+		$lesson_id = $this->factory->lesson->create();
+		$question  = array(
+			'title'   => 'Question',
+			'type'    => 'multiple-choice',
+			'options' => array( 'answerFeedback' => '<p>Feedback<img src="x" onerror="alert(1)"></p>' ),
+		);
+
+		/* Act. */
+		$this->send_post_request(
+			$lesson_id,
+			array(
+				'options'   => array(),
+				'questions' => array( $question ),
+			)
+		);
+
+		/* Assert. */
+		$questions = Sensei()->quiz->get_questions( Sensei()->lesson->lesson_quizzes( $lesson_id ) );
+		$this->assertSame( '<p>Feedback<img src="x"></p>', get_post_meta( $questions[0]->ID, '_answer_feedback', true ) );
+	}
+
+	/**
 	 * Tests default values for quiz pagination settings.
 	 */
 	public function testPaginationSettingsDefaultValues() {

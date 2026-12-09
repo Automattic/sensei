@@ -52,7 +52,7 @@ class Quiz_Submission_Validation {
 	 * Inspect a quiz submission and its question data in both stores.
 	 *
 	 * @internal
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int        $quiz_id The stored quiz ID.
 	 * @param int        $user_id The student ID.
