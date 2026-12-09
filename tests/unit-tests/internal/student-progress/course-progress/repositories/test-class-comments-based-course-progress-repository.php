@@ -351,6 +351,30 @@ class Comments_Based_Course_Progress_Repository_Test extends Course_Progress_Rep
 		);
 	}
 
+	/**
+	 * Course comments store the recorded completion time in the site timezone and UTC.
+	 *
+	 * @covers \Sensei\Internal\Student_Progress\Course_Progress\Repositories\Comments_Based_Course_Progress_Repository::save
+	 */
+	public function testSave_RecordedCompletionGiven_StoresLocalAndUtcDates(): void {
+		/* Arrange. */
+		update_option( 'timezone_string', 'America/Toronto' );
+		$course_id  = $this->factory->course->create();
+		$user_id    = $this->factory->user->create();
+		$repository = new Comments_Based_Course_Progress_Repository();
+		$progress   = $repository->create( $course_id, $user_id );
+		$progress->start( new \DateTimeImmutable( '2025-01-01T00:00:00Z' ) );
+		$progress->complete( new \DateTimeImmutable( '2025-01-02T03:04:05Z' ) );
+
+		/* Act. */
+		$repository->save( $progress );
+
+		/* Assert. */
+		$comment = get_comment( $progress->get_id() );
+		self::assertSame( '2025-01-01 22:04:05', $comment->comment_date, 'The comment should retain the recorded completion time in the site timezone.' );
+		self::assertSame( '2025-01-02 03:04:05', $comment->comment_date_gmt, 'The comment should retain the recorded completion time in UTC.' );
+	}
+
 	public function testFind_ArgumentsGiven_ReturnsMatchingProgress(): void {
 		/* Arrange. */
 		$course_ids = $this->factory->course->create_many( 5 );

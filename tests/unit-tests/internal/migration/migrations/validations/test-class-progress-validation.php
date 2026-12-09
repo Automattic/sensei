@@ -452,8 +452,7 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 	 */
 	public function testRun_WhenQuizWasNotSubmitted_HasNoErrors( bool $lesson_started, bool $quiz_opened, bool $lesson_completed ): void {
 		/* Arrange. */
-		// Keep the course unfinished so quiz-state validation does not depend on course-completion timing.
-		[ $lesson_id, $quiz_id, $student_id ] = $this->create_enrolled_quiz_student( array( 'lesson_count' => 2 ) );
+		[ $lesson_id, $quiz_id, $student_id ] = $this->create_enrolled_quiz_student();
 		delete_post_meta( $quiz_id, '_pass_required' );
 
 		if ( $lesson_started ) {
