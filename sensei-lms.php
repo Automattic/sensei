@@ -7,8 +7,8 @@
  * Author: Automattic
  * Author URI: https://automattic.com
  * License: GPLv2 or later
- * Requires at least: 6.9
- * Tested up to: 7.1
+ * Requires at least: 7.0
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  * Text Domain: sensei-lms
  * Domain path: /lang/
