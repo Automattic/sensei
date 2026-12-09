@@ -395,7 +395,7 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 		$old_text_values = [];
 		if ( isset( $question['id'] ) ) {
 			$old_meta        = get_post_meta( $question['id'], '_question_right_answer', true );
-			$old_text_values = explode( '||', $old_meta );
+			$old_text_values = $this->get_gap_fill_text_values( $old_meta );
 		}
 
 		$text_values = [];
@@ -614,13 +614,33 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 		}
 
 		$result      = [];
-		$text_values = explode( '||', $right_answer_meta );
+		$text_values = $this->get_gap_fill_text_values( $right_answer_meta );
 
 		$result['before'] = isset( $text_values[0] ) ? $text_values[0] : '';
 		$result['gap']    = ( ! isset( $text_values[1] ) || '' === $text_values[1] ) ? [] : explode( '|', $text_values[1] );
 		$result['after']  = isset( $text_values[2] ) ? $text_values[2] : '';
 
 		return $result;
+	}
+
+	/**
+	 * Splits a gap fill right answer into the text before the gap, the gap answers and the text after the gap.
+	 *
+	 * The stored right answer is an array, not a gap fill value, when the question was saved
+	 * as another type, such as multiple choice, before it was changed to gap fill.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param mixed $right_answer_meta The `_question_right_answer` meta value.
+	 *
+	 * @return string[] The text values, or an empty array if the meta is not a gap fill value.
+	 */
+	private function get_gap_fill_text_values( $right_answer_meta ): array {
+		if ( ! is_string( $right_answer_meta ) ) {
+			return array();
+		}
+
+		return explode( '||', $right_answer_meta );
 	}
 
 	/**
