@@ -335,7 +335,7 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 			case 'boolean':
 			case 'gap-fill':
 				if ( isset( $options['answerFeedback'] ) ) {
-					$meta['_answer_feedback'] = $options['answerFeedback'];
+					$meta['_answer_feedback'] = wp_kses_post( $options['answerFeedback'] );
 				}
 				break;
 			case 'single-line':
@@ -585,8 +585,10 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 			case 'multiple-choice':
 			case 'gap-fill':
 			case 'boolean':
+				// The editor turns this value into feedback blocks saved by the user who opens the lesson, who may have
+				// `unfiltered_html`. Values stored before this filter was added are filtered when they are read.
 				$answer_feedback                                       = get_post_meta( $question->ID, '_answer_feedback', true );
-				$type_specific_properties['options']['answerFeedback'] = empty( $answer_feedback ) ? null : $answer_feedback;
+				$type_specific_properties['options']['answerFeedback'] = empty( $answer_feedback ) ? null : wp_kses_post( $answer_feedback );
 				break;
 			case 'single-line':
 			case 'multi-line':
