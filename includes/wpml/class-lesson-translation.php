@@ -108,7 +108,7 @@ class Lesson_Translation {
 	 * complete after the lesson does. The lesson's completion could not link
 	 * a post that did not exist yet, so the links are updated again here.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @internal
 	 *

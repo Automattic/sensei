@@ -18,13 +18,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Inspect both copies without choosing an authoritative store or writing data.
  *
  * @internal
- * @since $$next-version$$
+ * @since 4.29.0
  */
 class Sensei_Progress_Recovery_Preview {
 	/**
 	 * Inspect a student and one course, lesson, or quiz.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param string      $type       The content type.
 	 * @param int         $content_id The stored content ID.

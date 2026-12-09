@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @internal
  *
- * @since $$next-version$$
+ * @since 4.29.0
  */
 class Tables_Based_Course_Lessons_Repository {
 	/**
@@ -56,7 +56,7 @@ class Tables_Based_Course_Lessons_Repository {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param Course_Lesson $course_lesson The row to save.
 	 */
@@ -108,7 +108,7 @@ class Tables_Based_Course_Lessons_Repository {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 *
 	 * @param int      $lesson_id        Lesson ID.
 	 * @param int|null $except_course_id Course whose row is kept.

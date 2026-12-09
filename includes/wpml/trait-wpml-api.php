@@ -50,7 +50,7 @@ trait WPML_API {
 	 *
 	 * @see https://wpml.org/wpml-hook/wpml_get_element_translations/
 	 *
-	 * @since $$next-version$$ Added the `$all_statuses` parameter.
+	 * @since 4.29.0 Added the `$all_statuses` parameter.
 	 *
 	 * @param int    $element_id   Element ID.
 	 * @param string $element_type Element type. Prefix with 'post_' for post types and with 'tax_' for taxonomies.

@@ -15,13 +15,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Interprets comment statuses and completion dates across progress readers.
  *
  * @internal
- * @since $$next-version$$
+ * @since 4.29.0
  */
 final class Comment_Progress {
 	/**
 	 * Resolve a comment's status, including its saved pre-trash status.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 * @param string $type         Course, lesson, or quiz progress.
 	 * @param string $status       Stored comment status.
 	 * @param mixed  $saved_status Saved status from before trashing, if available.
@@ -42,7 +42,7 @@ final class Comment_Progress {
 	/**
 	 * Get the completion date represented by a comment's resolved status.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 * @param string $type             Course, lesson, or quiz progress.
 	 * @param string $status           Resolved comment status.
 	 * @param string $comment_date_gmt Stored UTC comment date.
@@ -56,7 +56,7 @@ final class Comment_Progress {
 	/**
 	 * Check whether a resolved comment status represents completed progress.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.29.0
 	 * @param string      $type          Course, lesson, or quiz progress.
 	 * @param string|null $status        Resolved comment status.
 	 * @param bool        $pass_required Whether the lesson requires a quiz pass to complete.
