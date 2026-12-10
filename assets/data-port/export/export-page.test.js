@@ -8,8 +8,8 @@ import { render } from '@testing-library/react';
  */
 import { ExportPage } from './export-page';
 
-// The content selection screen fetches totals on mount. Keep those requests
-// pending so nothing is logged after the tests finish.
+// The page fetches data on mount, which these tests do not need. Leaving the
+// requests pending stops late console output, which fails the Jest run.
 jest.mock( '@wordpress/api-fetch', () =>
 	jest.fn( () => new Promise( () => {} ) )
 );
