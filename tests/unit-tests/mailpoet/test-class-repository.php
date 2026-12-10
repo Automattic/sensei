@@ -48,57 +48,49 @@ class Repository_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests generating a prefixed list name from a course title.
-	 */
-	public function testGetListName_CourseName_IsPrefixed() {
-		$course_id = $this->factory->course->create();
-		$post      = get_post( $course_id );
-
-		$list_name     = Sensei\Emails\MailPoet\Repository::get_list_name( $post->post_title, $post->post_type );
-		$expected_name = 'Sensei LMS Course: ' . $post->post_title;
-
-		$this->assertEquals( $list_name, $expected_name );
-	}
-
-	/**
-	 * Tests that list names fit the length MailPoet can store, so the stored list is found again.
+	 * Tests generating a prefixed list name from a course title that fits the length MailPoet can store.
 	 *
 	 * @covers \Sensei\Emails\MailPoet\Repository::get_list_name
-	 * @dataProvider providerGetListName_LongCourseTitle_FitsMailPoetLength
+	 * @dataProvider providerGetListName_CourseTitleGiven_ReturnsListName
 	 *
 	 * @param string $course_title  The course title.
 	 * @param string $expected_name The expected list name.
 	 */
-	public function testGetListName_LongCourseTitle_FitsMailPoetLength( $course_title, $expected_name ) {
-		$list_name = Sensei\Emails\MailPoet\Repository::get_list_name( $course_title, 'course' );
+	public function testGetListName_CourseTitleGiven_ReturnsListName( $course_title, $expected_name ) {
+		$list_name = Sensei\Emails\MailPoet\Repository::get_list_name( $course_title, 'course', 123 );
 
 		self::assertSame( $expected_name, $list_name );
 	}
 
 	/**
-	 * Data provider for testGetListName_LongCourseTitle_FitsMailPoetLength.
+	 * Data provider for testGetListName_CourseTitleGiven_ReturnsListName.
 	 *
-	 * The "Sensei LMS Course: " prefix is 19 characters, leaving 71 for the title.
+	 * The "Sensei LMS Course: " prefix is 19 characters, leaving 71 for the title. A shortened
+	 * name ends with the 7-character " (#123)" ID suffix, leaving 64 for the title.
 	 *
 	 * @return array
 	 */
-	public function providerGetListName_LongCourseTitle_FitsMailPoetLength(): array {
+	public function providerGetListName_CourseTitleGiven_ReturnsListName(): array {
 		return array(
-			'name at the limit'     => array(
+			'short title'          => array(
+				'Life 101',
+				'Sensei LMS Course: Life 101',
+			),
+			'exact limit'          => array(
 				str_repeat( 'a', 71 ),
 				'Sensei LMS Course: ' . str_repeat( 'a', 71 ),
 			),
-			'name over the limit'   => array(
-				str_repeat( 'a', 80 ),
-				'Sensei LMS Course: ' . str_repeat( 'a', 71 ),
+			'over limit'           => array(
+				str_repeat( 'a', 72 ),
+				'Sensei LMS Course: ' . str_repeat( 'a', 64 ) . ' (#123)',
 			),
-			'cut ending on a space' => array(
-				str_repeat( 'a', 70 ) . ' bbb',
-				'Sensei LMS Course: ' . str_repeat( 'a', 70 ),
+			'trailing space'       => array(
+				str_repeat( 'a', 63 ) . ' bbbbbbbbbb',
+				'Sensei LMS Course: ' . str_repeat( 'a', 63 ) . ' (#123)',
 			),
-			'multibyte characters'  => array(
-				str_repeat( 'é', 80 ),
-				'Sensei LMS Course: ' . str_repeat( 'é', 71 ),
+			'multibyte characters' => array(
+				str_repeat( 'é', 72 ),
+				'Sensei LMS Course: ' . str_repeat( 'é', 64 ) . ' (#123)',
 			),
 		);
 	}

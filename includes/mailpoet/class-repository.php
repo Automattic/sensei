@@ -76,21 +76,31 @@ class Repository {
 	 * Generates a Sensei LMS prefixed name for a MailPoet list.
 	 *
 	 * @since 4.13.0
-	 * @since $$next-version$$ Shortens the name to fit MailPoet's list name length.
+	 * @since $$next-version$$ Shortens the name to fit MailPoet's list name length, and added the `$post_id` parameter.
 	 * @param string $name The name of the course or group.
 	 * @param string $post_type The post type: course or group.
+	 * @param int    $post_id Optional. The ID of the course or group, added to shortened names to keep them unique.
 	 *
 	 * @return string
 	 */
-	public static function get_list_name( $name, $post_type ) {
+	public static function get_list_name( $name, $post_type, $post_id = 0 ) {
 		$singular_name = get_post_type_object( $post_type )->labels->singular_name ?? ucfirst( $post_type );
 		// translators: Placeholder is the post type singular name: Course or Group. The second placeholder is the Course or Group name.
 		$list_name = sprintf( __( 'Sensei LMS %1$s: %2$s', 'sensei-lms' ), $singular_name, $name );
 
-		// The database cuts longer names when MailPoet saves the list, so the full name
-		// would never match the saved list and the sync would try to create it again.
+		if ( mb_strlen( $list_name, 'UTF-8' ) <= self::LIST_NAME_MAX_LENGTH ) {
+			return $list_name;
+		}
+
+		/*
+		 * The database cuts longer names when MailPoet saves the list, so the full name would never
+		 * match the saved list and the sync would try to create it again. Shortened names can be the
+		 * same for different courses or groups, so the ID is added to keep their lists separate.
+		 */
+		$suffix = $post_id ? sprintf( ' (#%d)', $post_id ) : '';
+
 		// MailPoet trims list names, so trim too in case the cut ends on a space.
-		return rtrim( mb_substr( $list_name, 0, self::LIST_NAME_MAX_LENGTH ) );
+		return rtrim( mb_substr( $list_name, 0, self::LIST_NAME_MAX_LENGTH - mb_strlen( $suffix, 'UTF-8' ), 'UTF-8' ) ) . $suffix;
 	}
 
 	/**

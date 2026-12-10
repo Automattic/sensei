@@ -262,7 +262,7 @@ class Main {
 		}
 
 		$mailpoet_lists = $this->get_mailpoet_lists();
-		$list_name      = Repository::get_list_name( $post->post_title, $post->post_type );
+		$list_name      = Repository::get_list_name( $post->post_title, $post->post_type, $post->ID );
 		if ( ! array_key_exists( $list_name, $mailpoet_lists ) ) {
 			$mp_list_id = $this->create_list( $list_name, $post->post_excerpt );
 		} else {
@@ -299,7 +299,7 @@ class Main {
 		}
 
 		$mailpoet_lists = $this->get_mailpoet_lists();
-		$list_name      = Repository::get_list_name( $post->post_title, $post->post_type );
+		$list_name      = Repository::get_list_name( $post->post_title, $post->post_type, $post->ID );
 
 		if ( ! array_key_exists( $list_name, $mailpoet_lists ) ) {
 			return;

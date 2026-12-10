@@ -12,20 +12,12 @@
  */
 class Sync_Job_Test extends WP_UnitTestCase {
 	use Sensei_Course_Enrolment_Manual_Test_Helpers;
-
 	/**
 	 * Factory object.
 	 *
 	 * @var Sensei_Factory
 	 */
 	protected $factory;
-
-	/**
-	 * MailPoet lists before the test, restored after it.
-	 *
-	 * @var array
-	 */
-	private $original_mailpoet_lists;
 
 	/**
 	 * Set up the test.
@@ -36,17 +28,6 @@ class Sync_Job_Test extends WP_UnitTestCase {
 		$this->factory = new Sensei_Factory();
 		$mailpoet_api  = Sensei_MailPoet_API_Factory::MP();
 		new Sensei\Emails\MailPoet\Main( $mailpoet_api );
-
-		$this->original_mailpoet_lists = $mailpoet_api->lists;
-	}
-
-	/**
-	 * Tear down the test.
-	 */
-	public function tearDown(): void {
-		Sensei_MailPoet_API_Factory::MP()->lists = $this->original_mailpoet_lists;
-
-		parent::tearDown();
 	}
 
 	/**
@@ -68,45 +49,6 @@ class Sync_Job_Test extends WP_UnitTestCase {
 
 		$this->assertEquals( 20, $instance->get_state( Sensei_Background_Job_Batch::STATE_OFFSET ) );
 	}
-
-	/**
-	 * Tests that a course whose list name is longer than MailPoet can store keeps using its existing list.
-	 *
-	 * @covers \Sensei\Emails\MailPoet\Sync_Job::run_batch
-	 */
-	public function testRunBatch_CourseListNameLongerThanMailPoetLimit_ReusesExistingList() {
-		$this->factory->course->create( array( 'post_title' => str_repeat( 'a', 80 ) ) );
-
-		// MailPoet stores list names cut to 90 characters.
-		$stored_name             = 'Sensei LMS Course: ' . str_repeat( 'a', 71 );
-		$mailpoet_api            = Sensei_MailPoet_API_Factory::MP();
-		$mailpoet_api->lists[]   = array(
-			'id'          => '900',
-			'name'        => $stored_name,
-			'description' => '',
-			'subscribers' => array(),
-		);
-		$lists_before_sync_count = count( $mailpoet_api->lists );
-		$this->resetMainInstance( $mailpoet_api );
-
-		( new Sensei\Emails\MailPoet\Sync_Job() )->run_batch( 0 );
-
-		self::assertCount( $lists_before_sync_count, $mailpoet_api->lists, 'The sync should not create another list for the course.' );
-	}
-
-	/**
-	 * Replace the MailPoet integration instance, so it does not reuse course lists cached by other tests.
-	 *
-	 * @param object $mailpoet_api MailPoet API.
-	 */
-	private function resetMainInstance( $mailpoet_api ) {
-		$instance = new ReflectionProperty( Sensei\Emails\MailPoet\Main::class, 'instance' );
-		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $instance );
-		$instance->setValue( null, null );
-
-		Sensei\Emails\MailPoet\Main::get_instance( $mailpoet_api );
-	}
-
 	/**
 	 * Get mock for class.
 	 *

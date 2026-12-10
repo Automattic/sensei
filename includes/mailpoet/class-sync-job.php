@@ -52,7 +52,7 @@ class Sync_Job extends \Sensei_Background_Job_Batch {
 		$remaining = count( $sensei_lists ) - $offset;
 
 		foreach ( $current_batch as $list ) {
-			$list_name = Repository::get_list_name( $list['name'], $list['post_type'] );
+			$list_name = Repository::get_list_name( $list['name'], $list['post_type'], $list['id'] );
 			// find list in MailPoet lists array. if not exists, create one.
 			if ( ! array_key_exists( $list_name, $mailpoet_lists ) ) {
 				$mp_list_id = $sensei_mp_instance->create_list( $list_name, $list['description'] );
