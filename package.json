@@ -183,7 +183,7 @@
 		"test:e2e:gutenberg": "ENABLE_GUTENBERG=true npm run test:e2e",
 		"test:e2e:setup-only": "node scripts/sensei-env.cjs exec playwright test --grep @setup",
 		"test:e2e:debug": "npm run test:e2e -- --headed",
-		"test-js": "NODE_OPTIONS=--experimental-vm-modules wp-scripts test-unit-jest",
+		"test-js": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" wp-scripts test-unit-jest",
 		"test-js:coverage": "npm run test-js -- --coverage",
 		"test-js:watch": "npm run test-js -- --watch",
 		"test-php": "./vendor/bin/phpunit",
