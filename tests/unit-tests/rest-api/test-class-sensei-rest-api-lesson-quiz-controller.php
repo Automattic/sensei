@@ -374,6 +374,35 @@ class Sensei_REST_API_Lesson_Quiz_Controller_Tests extends WP_Test_REST_TestCase
 	}
 
 	/**
+	 * Tests that a gap fill question still storing another question type's right answers returns an empty answer.
+	 *
+	 * @covers Sensei_REST_API_Lesson_Quiz_Controller::get_quiz
+	 */
+	public function testGetQuiz_WhenGapFillRightAnswerIsArray_ReturnsEmptyAnswer() {
+		$this->login_as_teacher();
+
+		list( $lesson_id, $quiz_id ) = $this->create_lesson_with_quiz();
+		$question_id                 = $this->factory->question->create(
+			array(
+				'quiz_id'       => $quiz_id,
+				'question_type' => 'gap-fill',
+			)
+		);
+		update_post_meta( $question_id, '_question_right_answer', array( '33' ) );
+
+		$response_data = $this->send_get_request( $lesson_id );
+
+		$this->assertSame(
+			array(
+				'before' => '',
+				'gap'    => array(),
+				'after'  => '',
+			),
+			$response_data['questions'][0]['answer']
+		);
+	}
+
+	/**
 	 * Tests single line question properties.
 	 */
 	public function testGetSingleLineQuestion() {
@@ -837,6 +866,43 @@ class Sensei_REST_API_Lesson_Quiz_Controller_Tests extends WP_Test_REST_TestCase
 
 		$this->assertEquals( 'Will it blend?', $questions[0]->post_title );
 		$this->assertEquals( 'Yes ||it|he|she|| blends.', get_post_meta( $questions[0]->ID, '_question_right_answer', true ) );
+	}
+
+	/**
+	 * Tests that a multiple choice question can be changed to a gap fill question.
+	 *
+	 * @covers Sensei_REST_API_Lesson_Quiz_Controller::save_quiz
+	 */
+	public function testSaveQuiz_WhenMultipleChoiceQuestionChangedToGapFill_SavesGapFillAnswer() {
+		$this->login_as_teacher();
+
+		list( $lesson_id, $quiz_id ) = $this->create_lesson_with_quiz();
+		$question_id                 = $this->factory->question->create(
+			array(
+				'quiz_id'       => $quiz_id,
+				'question_type' => 'multiple-choice',
+			)
+		);
+
+		$response = $this->send_post_request(
+			$lesson_id,
+			array(
+				'options'   => array(),
+				'questions' => array(
+					array(
+						'id'     => $question_id,
+						'title'  => 'What is 30 + 3?',
+						'type'   => 'gap-fill',
+						'answer' => array(
+							'gap' => array( '33' ),
+						),
+					),
+				),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status(), 'The quiz should be saved.' );
+		$this->assertSame( '||33||', get_post_meta( $question_id, '_question_right_answer', true ), 'The right answer should be stored as a gap fill answer.' );
 	}
 
 	/**
