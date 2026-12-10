@@ -389,6 +389,11 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 	private function get_gap_fill_meta( $question ): array {
 		$answer = $question['answer'];
 		if ( ! ( isset( $answer['before'] ) || isset( $answer['gap'] ) || isset( $answer['after'] ) ) ) {
+			// Clear a right answer left by another question type, so it isn't read as a gap fill value.
+			if ( isset( $question['id'] ) && ! is_string( get_post_meta( $question['id'], '_question_right_answer', true ) ) ) {
+				return array( '_question_right_answer' => '' );
+			}
+
 			return [];
 		}
 
@@ -626,14 +631,14 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 	/**
 	 * Splits a gap fill right answer into the text before the gap, the gap answers and the text after the gap.
 	 *
-	 * The stored right answer is an array, not a gap fill value, when the question was saved
-	 * as another type, such as multiple choice, before it was changed to gap fill.
+	 * Rejects meta that is not a string, such as the array of right answers stored when
+	 * the question was saved as multiple choice before it was changed to gap fill.
 	 *
 	 * @since $$next-version$$
 	 *
 	 * @param mixed $right_answer_meta The `_question_right_answer` meta value.
 	 *
-	 * @return string[] The text values, or an empty array if the meta is not a gap fill value.
+	 * @return string[] The text values, or an empty array if the meta is not a string.
 	 */
 	private function get_gap_fill_text_values( $right_answer_meta ): array {
 		if ( ! is_string( $right_answer_meta ) ) {

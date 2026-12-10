@@ -378,7 +378,7 @@ class Sensei_REST_API_Lesson_Quiz_Controller_Tests extends WP_Test_REST_TestCase
 	 *
 	 * @covers Sensei_REST_API_Lesson_Quiz_Controller::get_quiz
 	 */
-	public function testGetGapFillQuestion_WhenRightAnswerIsArray_ReturnsEmptyAnswer() {
+	public function testGetQuiz_WhenGapFillRightAnswerIsArray_ReturnsEmptyAnswer() {
 		$this->login_as_teacher();
 
 		list( $lesson_id, $quiz_id ) = $this->create_lesson_with_quiz();
@@ -876,33 +876,13 @@ class Sensei_REST_API_Lesson_Quiz_Controller_Tests extends WP_Test_REST_TestCase
 	public function testSaveQuiz_WhenMultipleChoiceQuestionChangedToGapFill_SavesGapFillAnswer() {
 		$this->login_as_teacher();
 
-		$lesson_id = $this->factory->lesson->create();
-
-		$multiple_choice_response = $this->send_post_request(
-			$lesson_id,
+		list( $lesson_id, $quiz_id ) = $this->create_lesson_with_quiz();
+		$question_id                 = $this->factory->question->create(
 			array(
-				'options'   => array(),
-				'questions' => array(
-					array(
-						'title'  => 'What is 30 + 3?',
-						'type'   => 'multiple-choice',
-						'answer' => array(
-							'answers' => array(
-								array(
-									'label'   => '33',
-									'correct' => true,
-								),
-								array(
-									'label'   => '30',
-									'correct' => false,
-								),
-							),
-						),
-					),
-				),
+				'quiz_id'       => $quiz_id,
+				'question_type' => 'multiple-choice',
 			)
 		);
-		$question_id              = $multiple_choice_response->get_data()['questions'][0]['id'];
 
 		$response = $this->send_post_request(
 			$lesson_id,
