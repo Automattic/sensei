@@ -50,14 +50,18 @@ base_branch=${GITHUB_BASE_REF:-trunk}
 
 echo "Getting merge base for ${base_branch}"
 
-# Get merge-base with trunk
+# Full-history CI checkouts already contain the base branch.
+base_ref=$base_branch
 
 if [[ "trunk" != "${base_branch}" ]]; then
-	git fetch origin ${base_branch}
-	git branch ${base_branch} FETCH_HEAD || true
+	base_ref="refs/remotes/origin/${base_branch}"
+	if ! git show-ref --verify --quiet "$base_ref"; then
+		git fetch origin "$base_branch"
+		base_ref=FETCH_HEAD
+	fi
 fi
 
-merge_base=`git merge-base HEAD ${base_branch}`
+merge_base=`git merge-base HEAD "$base_ref"`
 
 if ! git diff $merge_base.. --name-only | grep '\.php$' > diffs/changed-files
 then
