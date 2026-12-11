@@ -532,6 +532,42 @@ class Sensei_REST_API_Lesson_Quiz_Controller_Tests extends WP_Test_REST_TestCase
 	}
 
 	/**
+	 * Tests that turning off the random question order clears the number of questions, which the editor hides.
+	 *
+	 * @covers Sensei_REST_API_Lesson_Quiz_Controller::save_quiz
+	 */
+	public function testSaveQuiz_WhenRandomQuestionOrderTurnedOff_ClearsNumberOfQuestions() {
+		$this->login_as_teacher();
+
+		$lesson_id = $this->factory->lesson->create();
+		$options   = array(
+			'show_questions'        => 2,
+			'random_question_order' => true,
+		);
+		$this->send_post_request(
+			$lesson_id,
+			array(
+				'options'   => $options,
+				'questions' => array(),
+			)
+		);
+
+		// The editor still sends the hidden number of questions.
+		$options['random_question_order'] = false;
+		$this->send_post_request(
+			$lesson_id,
+			array(
+				'options'   => $options,
+				'questions' => array(),
+			)
+		);
+
+		$quiz_id = Sensei()->lesson->lesson_quizzes( $lesson_id );
+		$this->assertSame( 'no', get_post_meta( $quiz_id, '_random_question_order', true ) );
+		$this->assertSame( '', get_post_meta( $quiz_id, '_show_questions', true ) );
+	}
+
+	/**
 	 * Tests that a quiz is only edited by admins and the teacher that created it.
 	 */
 	public function testPostAnotherTeachersCourse() {
