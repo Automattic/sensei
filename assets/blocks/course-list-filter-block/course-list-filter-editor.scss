@@ -1,4 +1,5 @@
 .editor-styles-wrapper {
+
 	.wp-block-sensei-lms-course-list-filter {
 		display: flex;
 		flex-wrap: wrap;
@@ -8,7 +9,7 @@
 			display: block;
 		}
 
-		&:after {
+		&::after {
 			clear: both;
 		}
 	}

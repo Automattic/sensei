@@ -1,9 +1,12 @@
 .sensei-extensions {
+
 	&__card-wrapper {
 		margin-top: 13px;
 	}
 }
+
 .sensei-home {
+
 	&__section__extensions .postbox .inside {
 		// Correct marging for Extensions section.
 		margin: 0 0 10px 0;
@@ -89,14 +92,14 @@
 					color: inherit;
 				}
 
-				& .components-button.has-icon.has-text, // Just to increase specificity for this case.
-				& .components-button {
+				.components-button.has-icon.has-text, // Just to increase specificity for this case.
+				.components-button {
 					padding: 10px 24px;
 					width: 100%;
 					justify-content: center;
 
 					&.is-primary {
-						background-color: #43AF99;
+						background-color: #43af99;
 					}
 
 					&.is-secondary {

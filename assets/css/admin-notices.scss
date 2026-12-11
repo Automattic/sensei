@@ -5,7 +5,7 @@ $sensei-notice-icon-width: 30px;
 
 /* Sensei Notice */
 .sensei-notice {
-	@import '../shared/styles/wp-admin';
+	@import "../shared/styles/wp-admin"; // stylelint-disable-line no-invalid-position-at-import-rule -- Sass scopes these styles to the surrounding selector.
 
 	border-left-color: $primary;
 	display: flex;
@@ -33,7 +33,7 @@ $sensei-notice-icon-width: 30px;
 	}
 
 	&__icon {
-		color: #26212E;
+		color: #26212e;
 		flex: 0 0 auto;
 		margin-top: 0;
 		width: $sensei-notice-icon-width;
@@ -42,7 +42,7 @@ $sensei-notice-icon-width: 30px;
 
 	&__heading {
 		margin-bottom: 5px;
-		font-weight: bold;
+		font-weight: 700;
 	}
 
 	&__actions {
@@ -58,8 +58,8 @@ $sensei-notice-icon-width: 30px;
 	}
 
 	.button-secondary {
-		color: #155E65;
-		border-color: #43AF99;
+		color: #155e65;
+		border-color: #43af99;
 	}
 
 	.notice-dismiss {

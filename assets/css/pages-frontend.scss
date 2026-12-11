@@ -1,8 +1,8 @@
 /**
  * Imports
  */
-@import 'fontawesome';
-@import 'mixins';
+@import "fontawesome";
+@import "mixins";
 @import "notices";
 @import "@wordpress/base-styles/breakpoints";
 
@@ -10,6 +10,7 @@
  * Course Completed Page
  */
 .course-completed {
+
 	&.singular .entry-header,
 	.entry-title {
 		border: 0;
@@ -21,7 +22,8 @@
 }
 
 #my-courses {
-	#customer_login {
+
+	#customer_login { // stylelint-disable-line selector-id-pattern -- Match WooCommerce's login markup.
 		column-gap: 1.5rem;
 		display: flex;
 
@@ -44,7 +46,7 @@
 			width: 100%;
 		}
 
-		& > div {
+		> div {
 			display: flex;
 			flex: 1 1 0;
 			flex-direction: column;
@@ -60,6 +62,7 @@
 		}
 
 		.sensei-login-submit {
+
 			.button {
 				margin-right: 1em;
 			}
@@ -68,7 +71,9 @@
 }
 
 .theme-twentytwentyone {
-	#customer_login {
+
+	#customer_login { // stylelint-disable-line selector-id-pattern -- Match WooCommerce's login markup.
+
 		.remember_me,
 		.sensei-login-submit,
 		.form-row:last-child {

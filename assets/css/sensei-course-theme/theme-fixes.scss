@@ -1,5 +1,6 @@
 // Theme compatibilty fixes
 .wp-block-site-logo {
+
 	.custom-logo-link {
 		margin: 0;
 	}
@@ -12,7 +13,8 @@
 
 .sensei-course-theme {
 	// Twenty twenty one
-	.wp-block-group::before, .wp-block-group::after {
+	.wp-block-group::before,
+	.wp-block-group::after {
 		content: none;
 	}
 
@@ -22,6 +24,7 @@
 .sensei-course-theme__frame {
 	// Twenty twenty
 	.wp-block-group.wp-block-group.wp-block-group.wp-block-group {
+
 		&:not(.alignfull):not(.alignwide):not(.alignleft):not(.alignright):not(.is-style-wide) {
 			margin: unset;
 		}
@@ -39,8 +42,13 @@
 }
 
 .sensei-twentytwenty {
-	[class*='__inner-container'] {
-		> *, > .wp-block-group, > .wp-block-cover {
+
+	[class*="__inner-container"] {
+
+		> *,
+		> .wp-block-group,
+		> .wp-block-cover {
+
 			&:not(.alignfull):not(.alignwide):not(.alignleft):not(.alignright):not(.is-style-wide) {
 				max-width: unset;
 				margin: unset;
@@ -51,10 +59,10 @@
 
 // Twenty Fifteen
 .sensei-course-theme::before {
-	width: 0px;
+	width: 0;
 }
 
 // Astra Mobile
 #ast-scroll-top.ast-scroll-to-top-right {
-	bottom:  90px;
+	bottom: 90px;
 }

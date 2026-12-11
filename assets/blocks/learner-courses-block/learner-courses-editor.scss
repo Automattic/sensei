@@ -1,10 +1,11 @@
-@import 'learner-courses-mixins';
-@import '../../shared/blocks/progress-bar/progress-bar-settings';
+@import "learner-courses-mixins";
+@import "../../shared/blocks/progress-bar/progress-bar-settings";
 
-$block: '.wp-block-sensei-lms-learner-courses';
-$courses-list: '#{$block}__courses-list';
+$block: ".wp-block-sensei-lms-learner-courses";
+$courses-list: "#{$block}__courses-list";
 
 .editor-styles-wrapper #{$block} {
+
 	&__deprecation-notice {
 		margin-bottom: 1rem;
 	}
@@ -19,11 +20,12 @@ $courses-list: '#{$block}__courses-list';
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background-color: #C3C4C7;
-		fill: #FFF;
+		background-color: #c3c4c7;
+		fill: #fff;
 	}
 
 	&__title {
+
 		&,
 		.editor-styles-wrapper .wp-block & {
 			margin: 0;

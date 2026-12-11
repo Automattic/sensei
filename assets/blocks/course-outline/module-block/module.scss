@@ -1,4 +1,4 @@
-$block: '.wp-block-sensei-lms-course-outline-module';
+$block: ".wp-block-sensei-lms-course-outline-module";
 
 .wp-block-sensei-lms-course-outline #{$block}, .wp-block #{$block} {
 	margin: 1em 0;
@@ -11,7 +11,7 @@ $block: '.wp-block-sensei-lms-course-outline-module';
 		margin-left: 20px;
 
 		&__text {
-			font-weight: normal;
+			font-weight: 400;
 			margin: 2px 15px;
 			font-size: 14px;
 			white-space: nowrap;
@@ -19,20 +19,22 @@ $block: '.wp-block-sensei-lms-course-outline-module';
 		}
 
 		&.completed {
-			background-color: #1FD25A;
+			background-color: #1fd25a;
 			color: #fff;
 		}
 	}
 
 	#{$block}__header {
 		padding: $spacing;
-		font-weight: bold;
+		font-weight: 700;
 		display: flex;
 		align-items: center;
+
 		.teacher-name {
 			padding-left: 1em;
 			font-size: 0.8em;
 		}
+
 		.custom-slug {
 			font-size: 0.7em;
 		}
@@ -44,7 +46,7 @@ $block: '.wp-block-sensei-lms-course-outline-module';
 		flex: 1;
 		font-size: 1.25rem;
 		font-weight: inherit;
-    	flex-flow: wrap;
+		flex-flow: wrap;
 		margin: 0;
 		padding: 0;
 
@@ -52,7 +54,8 @@ $block: '.wp-block-sensei-lms-course-outline-module';
 			font-size: inherit;
 		}
 
-		&::before, &::after {
+		&::before,
+		&::after {
 			content: none;
 		}
 
@@ -60,6 +63,7 @@ $block: '.wp-block-sensei-lms-course-outline-module';
 			font-weight: inherit;
 			color: inherit;
 			text-decoration: inherit;
+
 			&:hover {
 				text-decoration: underline;
 			}
@@ -112,17 +116,18 @@ $block: '.wp-block-sensei-lms-course-outline-module';
 	}
 
 	#{$block}__header {
+
 		&:not(.has-background) {
 			background-color: $dark-gray;
 		}
 
 		&:not(.has-text-color) {
-			color: #FFF;
+			color: #fff;
 		}
 	}
 
 	#{$block}__progress-indicator {
-		background-color: #FFF;
+		background-color: #fff;
 		color: $dark-gray;
 	}
 }
@@ -130,12 +135,14 @@ $block: '.wp-block-sensei-lms-course-outline-module';
 .wp-block-sensei-lms-course-outline.is-style-minimal #{$block}:not(.is-style-default), #{$block}.is-style-minimal {
 
 	#{$block}__progress-indicator:not(.completed) {
-		border: 1px solid currentColor;
+		border: 1px solid currentcolor;
 	}
 }
 
 .wp-block[data-type="sensei-lms/course-outline-module"] {
+
 	&:not(.is-selected):not(.has-child-selected) {
+
 		.wp-block-sensei-lms-course-outline-lesson.is-auto-draft {
 			display: none;
 		}

@@ -1,6 +1,7 @@
-@import '../variables';
+@import "../variables";
 
 .sensei-home {
+
 	&__sensei-pro-ad {
 		display: flex;
 		flex-direction: column;
@@ -36,7 +37,7 @@
 			ul {
 				margin-top: 24px;
 				margin-bottom: 0;
-				line-height: 140%;
+				line-height: 140%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 			}
 
 			li {
@@ -46,7 +47,7 @@
 					margin-top: 13px;
 				}
 
-				&:before {
+				&::before {
 					content: url(../../icons/checked-white.svg);
 					margin-right: 10px;
 				}
@@ -90,7 +91,7 @@
 
 			p {
 				margin-top: 8px;
-				margin-bottom: 0px;
+				margin-bottom: 0;
 			}
 		}
 
@@ -104,11 +105,12 @@
 				margin-right: 18px;
 			}
 
-			&.is-primary, &.is-secondary {
+			&.is-primary,
+			&.is-secondary {
 				width: 142px;
 
 				@media (max-width: $break-medium) {
-					width: 100%
+					width: 100%;
 				}
 			}
 

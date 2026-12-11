@@ -11,7 +11,7 @@
 		flex-wrap: wrap;
 	}
 
-	& + * {
+	+ * {
 		clear: both;
 	}
 }

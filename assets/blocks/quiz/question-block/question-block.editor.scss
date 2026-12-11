@@ -1,12 +1,13 @@
-$block: '.sensei-lms-question-block';
+$block: ".sensei-lms-question-block";
 
-@import './question';
-@import './question-grade-toolbar';
-@import '../../../shared/styles/wp-colors';
+@import "./question";
+@import "./question-grade-toolbar";
+@import "../../../shared/styles/wp-colors";
 
 .sensei-lms-question-block {
 
-	.editor-styles-wrapper .wp-block &__title, .editor-styles-wrapper .wp-block &__index {
+	.editor-styles-wrapper .wp-block &__title,
+	.editor-styles-wrapper .wp-block &__index {
 		margin-top: 0;
 		margin-bottom: 0;
 	}
@@ -23,7 +24,7 @@ $block: '.sensei-lms-question-block';
 		white-space: nowrap;
 
 		#{$block}.is-draft & {
-			opacity: .62;
+			opacity: 0.62;
 		}
 
 		.editor-styles-wrapper .wp-block & {
@@ -32,7 +33,7 @@ $block: '.sensei-lms-question-block';
 	}
 
 	&__grade {
-		line-height: 100%;
+		line-height: 100%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 	}
 
 	&__type-selector {
@@ -42,6 +43,7 @@ $block: '.sensei-lms-question-block';
 		}
 
 		&__option__container--disabled {
+
 			strong {
 				opacity: 0.4;
 			}
@@ -64,7 +66,7 @@ $block: '.sensei-lms-question-block';
 	}
 
 	&__text-input-placeholder {
-		border: 1px solid currentColor;
+		border: 1px solid currentcolor;
 		border-radius: 2px;
 		padding: 5px;
 		display: flex;
@@ -80,10 +82,10 @@ $block: '.sensei-lms-question-block';
 		border-right: 0;
 	}
 
-	&__input-label {
-	}
+	&__answer--multiple-choice,
+	&__answer--true-false,
+	&__answer--gap-fill {
 
-	&__answer--multiple-choice, &__answer--true-false, &__answer--gap-fill {
 		.editor-styles-wrapper & {
 			margin: 28px 0;
 			padding: 0;
@@ -94,12 +96,15 @@ $block: '.sensei-lms-question-block';
 		}
 	}
 
-	&__answer--multiple-choice, &__answer--true-false {
+	&__answer--multiple-choice,
+	&__answer--true-false {
+
 		.editor-styles-wrapper & li {
 			min-height: 35px;
 		}
 
 		&__toggle {
+
 			&__wrapper {
 				flex-basis: 65px;
 				margin-left: 12px;
@@ -122,7 +127,9 @@ $block: '.sensei-lms-question-block';
 	}
 
 	&__answer--multiple-choice {
+
 		&__option.is-draft {
+
 			.sensei-lms-question-block__answer--multiple-choice__toggle__wrapper {
 				display: none;
 			}
@@ -160,13 +167,14 @@ $block: '.sensei-lms-question-block';
 	&__answer--gap-fill {
 
 		.components-form-token-field {
+
 			&__input-container {
 				margin: 0;
 				font-size: inherit;
 				font-family: inherit;
 				align-items: center;
 
-				& input[type='text'].components-form-token-field__input {
+				input[type="text"].components-form-token-field__input {
 					font-size: inherit;
 					color: inherit;
 				}
@@ -245,7 +253,7 @@ $block: '.sensei-lms-question-block';
 
 		svg {
 			height: 18px;
-			fill: currentColor;
+			fill: currentcolor;
 		}
 	}
 
@@ -257,6 +265,7 @@ $block: '.sensei-lms-question-block';
 	&__answer-feedback-toggle {
 		font-size: $default-font-size;
 		font-family: $default-font;
+
 		&__header {
 			text-transform: uppercase;
 			border: none;
@@ -266,18 +275,23 @@ $block: '.sensei-lms-question-block';
 			padding: 0;
 			margin: 0;
 			color: inherit;
-			&:hover, &:focus-visible {
+
+			&:hover,
+			&:focus-visible {
 				color: var(--wp-admin-theme-color);
 			}
 		}
+
 		&__help {
-			opacity: .6;
+			opacity: 0.6;
 			font-size: 12px;
 		}
+
 		&__icon {
 			vertical-align: middle;
 			margin-left: 6px;
-			fill: currentColor;
+			fill: currentcolor;
+
 			.sensei-lms-question-block__answer-feedback-toggle:not(.is-visible) & {
 				position: relative;
 				top: -2px;
@@ -287,6 +301,7 @@ $block: '.sensei-lms-question-block';
 	}
 
 	&:not(.show-answer-feedback) {
+
 		.wp-block[data-type="sensei-lms/quiz-question-feedback-correct"],
 		.wp-block[data-type="sensei-lms/quiz-question-feedback-incorrect"] {
 			display: none;
@@ -295,7 +310,9 @@ $block: '.sensei-lms-question-block';
 }
 
 .sensei-lms-question {
+
 	&__answer-feedback {
+
 		&__content {
 			padding-top: 0;
 			padding-bottom: 0;

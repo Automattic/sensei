@@ -1,11 +1,11 @@
-@import '../answer-blocks/option-toggle';
-@import '@wordpress/base-styles/breakpoints';
+@import "../answer-blocks/option-toggle";
+@import "@wordpress/base-styles/breakpoints";
 
 /**
  * Sensei question and question block styles shared between frontend and editor.
  */
 
-$question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
+$question-input-border-color: var(--wp--preset--color--foreground, #155e65);
 
 .wp-block-sensei-lms-question-description {
 	margin-bottom: 20px;
@@ -16,6 +16,7 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 }
 
 .wp-block-sensei-lms-quiz {
+
 	.wp-block-sensei-lms-quiz-question {
 		margin-top: clamp(3.75rem, 2.596rem + 3.846vw, 5rem);
 	}
@@ -40,6 +41,7 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 		line-height: 1;
 
 		.sensei-lms-question-block__title {
+
 			textarea {
 				font-size: inherit;
 			}
@@ -72,7 +74,8 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 	}
 
 	.wp-editor-wrap {
-		& * {
+
+		* {
 			background: transparent;
 		}
 	}
@@ -82,12 +85,13 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 	}
 
 	input[type="text"]:not(.components-form-token-field__input) {
-		border: 0px;
+		border: 0;
 		border-bottom: 1px solid $question-input-border-color;
 		background-color: transparent;
 		font-family: inherit;
 		font-size: inherit;
 		padding: 0;
+
 		&:focus-visible {
 			outline: none;
 		}
@@ -118,7 +122,7 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 }
 
 .sensei-lms-question__answer-feedback {
-	--color: #DCDCDE;
+	--color: #dcdcde;
 	border: 2px solid var(--border-color);
 	border-radius: 1px;
 	font-family: var(--wp--preset--font-family--system, var(--wp--preset--font-family--body-font));
@@ -139,7 +143,7 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 	}
 
 	&.empty {
-		--color: #DCDCDE;
+		--color: #dcdcde;
 	}
 
 	&__header {
@@ -148,6 +152,7 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 		background: var(--color);
 		align-items: center;
 	}
+
 	&__title {
 		flex: 1;
 	}
@@ -161,6 +166,7 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 	}
 
 	&__correct-answer {
+
 		.highlight {
 			background: var(--color);
 			padding: 5px;
@@ -175,6 +181,7 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 	}
 
 	&__answer-notes {
+
 		.entry-content & > *:last-child {
 			margin-bottom: 0;
 		}
@@ -183,7 +190,7 @@ $question-input-border-color: var(--wp--preset--color--foreground, #155E65 );
 	&__icon {
 		display: flex;
 
-		&:after {
+		&::after {
 			box-sizing: border-box;
 			color: var(--border-color);
 			content: var(--icon);

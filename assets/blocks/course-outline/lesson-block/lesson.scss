@@ -6,14 +6,16 @@
 	position: relative;
 
 
-	&, .entry-content &, .sensei .entry-content &:not(.button) {
+	&,
+	.entry-content &,
+	.sensei .entry-content &:not(.button) {
 		font-size: 1em;
 
 		font-family: inherit;
 		line-height: inherit;
 		text-decoration: inherit;
 		border: none;
-		font-weight: normal;
+		font-weight: 400;
 		margin: 0;
 
 		&:not(.has-text-color) {
@@ -31,7 +33,7 @@
 	}
 
 	&__chevron {
-		fill: currentColor;
+		fill: currentcolor;
 		width: 24px;
 		height: 24px;
 		margin: 0 16px;
@@ -40,19 +42,21 @@
 
 	.entry-content &,
 	.editor-styles-wrapper & {
+
 		&::before {
-			content: '';
+			content: "";
 		}
 	}
 
 	&__badge {
+
 		.wp-block-sensei-lms-course-outline-lesson & {
 			flex: 0 0 auto;
 			font-size: 0.6em;
 			color: inherit;
 			text-transform: uppercase;
 			padding: 5px 10px;
-			border: solid 1px currentColor;
+			border: solid 1px currentcolor;
 			border-radius: 3px;
 		}
 	}
@@ -63,24 +67,25 @@
 		height: 24px;
 		flex: 0 0 24px;
 		margin-left: $spacing;
-		border: solid 1px currentColor;
+		border: solid 1px currentcolor;
 		border-radius: 50%;
 		flex-shrink: 0;
-		fill: currentColor;
+		fill: currentcolor;
 	}
 
 	&:not(.completed) {
+
 		.wp-block-sensei-lms-course-outline-lesson__status * {
 			display: none;
 		}
 	}
 
 	&:hover::after {
-		content: '';
+		content: "";
 		position: absolute;
 		pointer-events: none;
 		background-blend-mode: overlay;
-		background: rgba(#ccc, .15);
+		background: rgba(#ccc, 0.15);
 		left: 0;
 		right: 0;
 		top: 0;

@@ -1,4 +1,4 @@
-@import './patterns-list.scss';
+@import "./patterns-list";
 
 .sensei-editor-wizard {
 	display: flex;
@@ -7,7 +7,7 @@
 
 	&__footer {
 		align-items: center;
-		background: #ffffff;
+		background: #fff;
 		border-top: 1px solid rgba(30, 30, 30, 0.12);
 		bottom: 0;
 		display: flex;
@@ -24,7 +24,7 @@
 	}
 
 	&__progress {
-		color: #787C82;
+		color: #787c82;
 	}
 
 	&__actions {
@@ -43,7 +43,7 @@
 		height: 670px;
 	}
 
-	& .components-modal__content {
+	.components-modal__content {
 		padding: 0;
 		margin-top: 0;
 
@@ -101,6 +101,7 @@
 }
 
 .sensei-editor-wizard-modal-upsell {
+
 	&__price {
 		display: block;
 		margin-bottom: 8px;
@@ -115,7 +116,7 @@
 	&__price-detail {
 		display: block;
 		font-size: 13px;
-		color: #787C82;
+		color: #787c82;
 		margin-bottom: 30px;
 	}
 
@@ -144,7 +145,7 @@
 }
 
 .sensei-editor-wizard-patterns-upsell {
-	background: #26212E;
+	background: #26212e;
 	display: flex;
 	align-items: center;
 	padding: 18px;
@@ -153,7 +154,7 @@
 	&__logo {
 		width: 36px;
 		height: 36px;
-		color: #43AF99;
+		color: #43af99;
 	}
 
 	&__text {
@@ -167,10 +168,12 @@
 
 	&__link {
 		color: #fff;
+
 		&:hover {
 			color: #fff;
 			text-decoration: none;
 		}
+
 		&:visited {
 			color: #fff;
 		}
@@ -178,6 +181,7 @@
 }
 
 .sensei-editor-wizard-step {
+
 	&__title,
 	&__sticky-title {
 		padding-right: 30px; // Keep out of the close space.
@@ -195,7 +199,7 @@
 		z-index: 2;
 		margin: 0;
 		padding-bottom: 18px;
-		background: #ffffff;
+		background: #fff;
 
 		@media ( min-width: 600px ) {
 			top: 30px;
@@ -203,13 +207,13 @@
 
 		// White box above the title to hide content on scroll.
 		&::before {
-			content: '';
+			content: "";
 			display: block;
 			width: 100%;
 			height: 24px;
 			position: absolute;
 			bottom: 100%;
-			background: #ffffff;
+			background: #fff;
 
 			@media ( min-width: 600px ) {
 				height: 30px;
@@ -222,8 +226,9 @@
 	}
 
 	&__form {
-		& label {
-			font-weight: bold;
+
+		label {
+			font-weight: 700;
 		}
 	}
 

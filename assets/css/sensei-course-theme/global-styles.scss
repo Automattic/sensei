@@ -6,7 +6,7 @@ body {
 	--wp--preset--font-size--normal: 18px;
 	--wp--preset--font-size--huge: 32px;
 	--wp--preset--font-family--body-font: "Source Serif Pro", serif;
-	--wp--preset--font-family--heading-font: Inter, sans-serif;
+	--wp--preset--font-family--heading-font: inter, sans-serif;
 	--wp--custom--heading--typography--font-weight: 600;
 	--wp--custom--separator--margin: var(--wp--custom--gap--vertical) auto;
 	--wp--custom--color--text: var(--wp--preset--color--text);
@@ -149,7 +149,7 @@ h6 {
 }
 
 .wp-block-separator {
-	border-color: currentColor;
+	border-color: currentcolor;
 	border-width: 0 0 1px 0;
 	border-style: solid;
 	color: var(--wp--custom--color--text);

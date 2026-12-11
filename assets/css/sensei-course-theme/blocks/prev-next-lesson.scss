@@ -1,4 +1,5 @@
 .sensei-course-theme-prev-next-lesson {
+
 	&-container {
 		display: flex;
 		flex-direction: row;
@@ -31,19 +32,22 @@
 
 			path {
 				fill: transparent;
-				stroke: currentColor;
+				stroke: currentcolor;
 				stroke-width: 1.5;
 			}
 		}
 
 		&:hover svg {
+
 			path {
 				fill: transparent;
 				stroke: var(--sensei-primary-color);
 			}
 		}
 
-		&__prev, &__next {
+		&__prev,
+		&__next {
+
 			svg {
 				width: 24px;
 				height: 24px;

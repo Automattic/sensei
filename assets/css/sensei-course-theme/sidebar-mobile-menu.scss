@@ -1,5 +1,6 @@
 /**
- * Turn the sidebar into an openable overlay menu on mobile when the menu toggle block is added.
+  * Turn the sidebar into an openable overlay menu on mobile when the menu
+  * toggle block is added.
  *
  */
 
@@ -27,10 +28,11 @@ $breakpoint: 783px;
 	svg {
 		width: 24px;
 		height: 24px;
-		fill: currentColor;
+		fill: currentcolor;
 	}
 
-	&:hover, &:focus {
+	&:hover,
+	&:focus {
 		color: var(--sensei-primary-color);
 		background: none;
 	}
@@ -38,6 +40,7 @@ $breakpoint: 783px;
 
 // Desktop
 @media screen and (min-width: ($breakpoint)) {
+
 	.single-lesson .sensei-course-theme__sidebar-toggle {
 		display: none;
 	}
@@ -45,7 +48,9 @@ $breakpoint: 783px;
 
 // Mobile
 @media screen and (max-width: ($breakpoint - 1)) {
+
 	.sensei-course-theme {
+
 		&--sidebar-open {
 			overflow: hidden;
 
@@ -64,7 +69,7 @@ $breakpoint: 783px;
 			position: fixed;
 			z-index: 100;
 			background: var(--sensei-background-color, #fff);
-			top: calc(var(--sensei-wpadminbar-offset, 0px) + var(--sensei-lm-header-height,0px));
+			top: calc(var(--sensei-wpadminbar-offset, 0px) + var(--sensei-lm-header-height, 0px));
 			bottom: 0;
 			left: 0 !important;
 			right: 0 !important;

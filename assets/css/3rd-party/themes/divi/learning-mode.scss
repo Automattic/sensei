@@ -1,12 +1,16 @@
 $desktop_min_width: 783px;
-:root, .sensei-course-theme {
-	--sensei-lm-header-height:70px;
+
+:root,
+.sensei-course-theme {
+	--sensei-lm-header-height: 70px;
 }
 
 .sensei-course-theme {
+
 	.wp-block-sensei-lms-lesson-actions {
+
 		.wp-block-button__link {
-			line-height: 100%;
+			line-height: 100%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		}
 	}
 }
@@ -21,7 +25,9 @@ $desktop_min_width: 783px;
 }
 
 .wp-block-post-content {
+
 	.sensei-lms-question__answer-feedback {
+
 		&__content {
 			padding-bottom: 18px;
 
@@ -46,26 +52,29 @@ $desktop_min_width: 783px;
 
 /* Comments */
 .sensei-course-theme .wp-block-comments {
+
 	.form-submit {
 		text-align: left;
 	}
 }
 
 .is-layout-flow {
-	& > * + * {
+
+	> * + * {
 		margin-block-start: 1.5rem;
 		margin-block-end: 0;
 	}
 
-	& > * + .sensei-course-theme__main-content {
+	> * + .sensei-course-theme__main-content {
 		margin-top: 0;
 	}
 }
 
 @media screen and (min-width: $desktop_min_width) {
 
-	:root, .sensei-course-theme {
-		--sensei-lm-header-height:80px;
+	:root,
+	.sensei-course-theme {
+		--sensei-lm-header-height: 80px;
 	}
 
 	:where(.is-layout-flex) {
@@ -81,16 +90,17 @@ $desktop_min_width: 783px;
 	}
 
 	.is-layout-flow {
-		& > * + * {
+
+		> * + * {
 			margin-block-start: 2.5rem;
 			margin-block-end: 0;
 		}
 
-		& > * + .sensei-course-theme__main-content {
+		> * + .sensei-course-theme__main-content {
 			margin-top: 0;
 		}
 
-		& > * + .wp-block-post-title {
+		> * + .wp-block-post-title {
 			margin-block-start: 1.5rem;
 		}
 	}
