@@ -1359,7 +1359,13 @@ class Sensei_Settings extends Sensei_Settings_API {
 		$migration_in_progress = $migration_scheduler && $migration_scheduler->is_in_progress();
 		$migration_complete    = $migration_scheduler && $migration_scheduler->is_complete();
 		$migration_failed      = $migration_scheduler && $migration_scheduler->is_failed();
-		$migration_errors      = ! is_null( $migration_scheduler ) ? $migration_scheduler->get_errors() : array();
+		$error_summary         = $migration_scheduler ? $migration_scheduler->get_error_summary() : array(
+			'errors'  => array(),
+			'omitted' => 0,
+		);
+		$migration_errors      = $error_summary['errors'];
+		$displayed_errors      = array_slice( $migration_errors, 0, 10 );
+		$omitted_error_count   = $error_summary['omitted'] + count( $migration_errors ) - count( $displayed_errors );
 
 		// Disables the checkbox if the migration is in progress or HPPS storage is in use.
 		$hpps_repository_in_use = Progress_Storage_Settings::TABLES_STORAGE === ( $settings['experimental_progress_storage_repository'] ?? null );
@@ -1433,10 +1439,31 @@ class Sensei_Settings extends Sensei_Settings_API {
 					?>
 				</p>
 				<ul class="ul-disc">
-					<?php foreach ( $migration_errors as $error ) : ?>
+					<?php foreach ( $displayed_errors as $error ) : ?>
 					<li><?php echo esc_html( $error ); ?></li>
 					<?php endforeach; ?>
 				</ul>
+					<?php if ( $omitted_error_count > 0 ) : ?>
+					<p>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %s: Number of omitted migration error reports. */
+								_n( '%s additional error report is not shown.', '%s additional error reports are not shown.', $omitted_error_count, 'sensei-lms' ),
+								number_format_i18n( $omitted_error_count )
+							)
+						);
+						?>
+						<?php
+						printf(
+							/* translators: %1$s: Progress validation command, %2$s: Quiz submission validation command. */
+							esc_html__( 'Run %1$s and %2$s for the full lists of progress and quiz submission validation errors.', 'sensei-lms' ),
+							'<code>wp sensei progress validate</code>',
+							'<code>wp sensei quiz-submission validate</code>'
+						);
+						?>
+					</p>
+					<?php endif; ?>
 				<?php endif; ?>
 			<?php endif; ?>
 		</div>

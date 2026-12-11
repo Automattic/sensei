@@ -418,6 +418,59 @@ class Sensei_Settings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Existing error summaries remain unchanged when the settings screen reads them.
+	 *
+	 * @covers Sensei_Settings::render_progress_storage_synchronization
+	 */
+	public function testRenderProgressStorageSynchronization_LegacyErrorsExceededLimit_ShowsOmissionsAndValidationCommands(): void {
+		$original_settings  = Sensei()->settings->settings;
+		$original_scheduler = Sensei()->migration_scheduler;
+		$settings           = get_option( 'sensei-settings', array() );
+
+		$settings['experimental_progress_storage']                 = true;
+		$settings['experimental_progress_storage_synchronization'] = true;
+		update_option( 'sensei-settings', $settings );
+		update_option( Migration_Job_Scheduler::STATUS_OPTION_NAME, Migration_Job_Scheduler::STATUS_COMPLETE );
+		$legacy_errors = array_map(
+			static function ( int $index ): string {
+				return 'Migration error ' . $index;
+			},
+			range( 1, 105 )
+		);
+		update_option( Migration_Job_Scheduler::ERRORS_OPTION_NAME, $legacy_errors );
+		update_option( Migration_Job_Scheduler::OMITTED_ERRORS_OPTION_NAME, 2 );
+		Sensei()->migration_scheduler = new Migration_Job_Scheduler( new Action_Scheduler() );
+
+		$outputs = array();
+		ob_start();
+		try {
+			for ( $render = 0; $render < 2; ++$render ) {
+				Sensei()->settings->render_progress_storage_synchronization(
+					array(
+						'key'  => 'experimental_progress_storage_synchronization',
+						'data' => array( 'description' => 'Synchronize the student progress between storages.' ),
+					)
+				);
+				$outputs[] = ob_get_contents();
+				ob_clean();
+			}
+		} finally {
+			ob_end_clean();
+			Sensei()->settings->settings  = $original_settings;
+			Sensei()->migration_scheduler = $original_scheduler;
+		}
+
+		[ $output, $repeated_output ] = $outputs;
+		self::assertSame( $output, $repeated_output, 'Show the same summary on repeated reads.' );
+		self::assertSame( 10, substr_count( $output, '<li>' ), 'Display at most 10 error details.' );
+		self::assertStringContainsString( '97 additional error reports are not shown.', $output, 'Include retained hidden details and omitted error reports.' );
+		self::assertStringContainsString( '<code>wp sensei progress validate</code>', $output, 'Provide the command for the full progress validation list.' );
+		self::assertStringContainsString( '<code>wp sensei quiz-submission validate</code>', $output, 'Provide the command for the full quiz submission validation list.' );
+		self::assertSame( $legacy_errors, get_option( Migration_Job_Scheduler::ERRORS_OPTION_NAME ), 'Rendering must not rewrite the stored sample.' );
+		self::assertSame( 2, (int) get_option( Migration_Job_Scheduler::OMITTED_ERRORS_OPTION_NAME ), 'Rendering must not increment the stored omitted count.' );
+	}
+
+	/**
 	 * Simulate Sensei settings update request.
 	 */
 	private function simulateSettingsRequest() {
