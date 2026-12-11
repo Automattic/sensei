@@ -42,6 +42,8 @@ jobs:
             - name: Install JS dependencies
               if: steps.node-modules-cache.outputs.cache-hit != 'true'
               run: npm ci
+            - name: Check Stylelint configuration
+              run: npm exec -- wp-scripts lint-style assets/shared/styles/variables.scss --print-config > /dev/null
             - name: Lint JS
               run: npm run lint-js
             - name: Lint TS e2e
