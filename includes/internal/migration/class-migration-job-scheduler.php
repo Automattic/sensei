@@ -8,8 +8,6 @@
 namespace Sensei\Internal\Migration;
 
 use Sensei\Internal\Action_Scheduler\Action_Scheduler;
-use Sensei\Internal\Migration\Migrations\Quiz_Migration;
-use Sensei\Internal\Migration\Migrations\Student_Progress_Migration;
 use Sensei\Internal\Services\Progress_Storage_Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -114,12 +112,34 @@ class Migration_Job_Scheduler {
 	private $jobs = array();
 
 	/**
+	 * Suffix of the option and hook names of this scheduler.
+	 *
+	 * @var string
+	 */
+	private $suffix;
+
+	/**
+	 * Name of the event logged when the migration completes.
+	 *
+	 * @var string
+	 */
+	private $complete_event;
+
+	/**
 	 * Migration_Job_Scheduler constructor.
 	 *
+	 * The defaults are the names the HPPS migration shipped with; another scheduler passes its own.
+	 *
+	 * @since $$next-version$$ Added $suffix and $complete_event.
+	 *
 	 * @param Action_Scheduler $action_scheduler Action_Scheduler instance.
+	 * @param string           $suffix           Suffix of the option and hook names, so each scheduler keeps its own state and jobs.
+	 * @param string           $complete_event   Name of the event logged when the migration completes.
 	 */
-	public function __construct( Action_Scheduler $action_scheduler ) {
+	public function __construct( Action_Scheduler $action_scheduler, string $suffix = '', string $complete_event = 'hpps_migration_complete' ) {
 		$this->action_scheduler = $action_scheduler;
+		$this->suffix           = $suffix;
+		$this->complete_event   = $complete_event;
 	}
 
 	/**
@@ -170,7 +190,7 @@ class Migration_Job_Scheduler {
 	 * @return bool
 	 */
 	public function is_complete(): bool {
-		$status = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );
+		$status = get_option( self::STATUS_OPTION_NAME . $this->suffix, self::STATUS_NOT_STARTED );
 
 		return self::STATUS_COMPLETE === $status;
 	}
@@ -185,7 +205,7 @@ class Migration_Job_Scheduler {
 	 * @return bool
 	 */
 	public function is_failed(): bool {
-		$status = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );
+		$status = get_option( self::STATUS_OPTION_NAME . $this->suffix, self::STATUS_NOT_STARTED );
 
 		return self::STATUS_FAILED === $status;
 	}
@@ -200,7 +220,7 @@ class Migration_Job_Scheduler {
 	 * @return bool
 	 */
 	public function is_in_progress(): bool {
-		$status = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );
+		$status = get_option( self::STATUS_OPTION_NAME . $this->suffix, self::STATUS_NOT_STARTED );
 
 		return self::STATUS_IN_PROGRESS === $status;
 	}
@@ -215,7 +235,7 @@ class Migration_Job_Scheduler {
 	 * @return array
 	 */
 	public function get_errors(): array {
-		return array_values( array_unique( (array) get_option( self::ERRORS_OPTION_NAME, array() ) ) );
+		return array_values( array_unique( (array) get_option( self::ERRORS_OPTION_NAME . $this->suffix, array() ) ) );
 	}
 
 	/**
@@ -250,12 +270,12 @@ class Migration_Job_Scheduler {
 		$this->add_error( array( $error['message'] ) );
 
 		// Don't retry if retries were already exhausted and migration was marked failed.
-		$current_status = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );
+		$current_status = get_option( self::STATUS_OPTION_NAME . $this->suffix, self::STATUS_NOT_STARTED );
 		if ( self::STATUS_FAILED === $current_status ) {
 			return;
 		}
 
-		$retry_count = (int) get_option( self::RETRY_COUNT_OPTION_NAME, 0 );
+		$retry_count = (int) get_option( self::RETRY_COUNT_OPTION_NAME . $this->suffix, 0 );
 
 		/**
 		 * Filter the maximum number of retry attempts for failed migrations.
@@ -267,7 +287,7 @@ class Migration_Job_Scheduler {
 		$max_retries = (int) apply_filters( 'sensei_migration_max_retries', 3 );
 
 		if ( $retry_count < $max_retries ) {
-			update_option( self::RETRY_COUNT_OPTION_NAME, $retry_count + 1 );
+			update_option( self::RETRY_COUNT_OPTION_NAME . $this->suffix, $retry_count + 1 );
 
 			// Find the failed job and reschedule it.
 			$job = $this->find_failed_job( $action_id );
@@ -351,7 +371,7 @@ class Migration_Job_Scheduler {
 		}
 
 		if ( $job->is_complete() ) {
-			delete_option( self::RETRY_COUNT_OPTION_NAME );
+			delete_option( self::RETRY_COUNT_OPTION_NAME . $this->suffix );
 			$next_job = $this->get_next_job( $job );
 			if ( $next_job && Progress_Storage_Settings::is_sync_enabled() ) {
 				$this->schedule_job( $next_job );
@@ -372,13 +392,14 @@ class Migration_Job_Scheduler {
 	 * @since 4.20.0
 	 */
 	public function clear_state(): void {
-		delete_option( self::STATUS_OPTION_NAME );
-		delete_option( self::STARTED_OPTION_NAME );
-		delete_option( self::COMPLETED_OPTION_NAME );
-		delete_option( self::ERRORS_OPTION_NAME );
-		delete_option( Quiz_Migration::LAST_COMMENT_ID_OPTION_NAME );
-		delete_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME );
-		delete_option( self::RETRY_COUNT_OPTION_NAME );
+		delete_option( self::STATUS_OPTION_NAME . $this->suffix );
+		delete_option( self::STARTED_OPTION_NAME . $this->suffix );
+		delete_option( self::COMPLETED_OPTION_NAME . $this->suffix );
+		delete_option( self::ERRORS_OPTION_NAME . $this->suffix );
+		foreach ( $this->jobs as $job ) {
+			$job->clear_state();
+		}
+		delete_option( self::RETRY_COUNT_OPTION_NAME . $this->suffix );
 	}
 
 	/**
@@ -408,7 +429,7 @@ class Migration_Job_Scheduler {
 	 * @return string
 	 */
 	private function get_job_hook_name( Migration_Job $job ): string {
-		return self::HOOK_NAMESPACE . $job->get_name();
+		return self::HOOK_NAMESPACE . $job->get_name() . $this->suffix;
 	}
 
 	/**
@@ -417,9 +438,9 @@ class Migration_Job_Scheduler {
 	 * @param array $errors The errors to add.
 	 */
 	private function add_error( array $errors ) {
-		$migration_errors = (array) get_option( self::ERRORS_OPTION_NAME, array() );
+		$migration_errors = (array) get_option( self::ERRORS_OPTION_NAME . $this->suffix, array() );
 		$migration_errors = array_values( array_unique( array_merge( $migration_errors, $errors ) ) );
-		update_option( self::ERRORS_OPTION_NAME, $migration_errors );
+		update_option( self::ERRORS_OPTION_NAME . $this->suffix, $migration_errors );
 	}
 
 	/**
@@ -428,7 +449,7 @@ class Migration_Job_Scheduler {
 	 * @return bool
 	 */
 	private function is_first_run(): bool {
-		$current = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );
+		$current = get_option( self::STATUS_OPTION_NAME . $this->suffix, self::STATUS_NOT_STARTED );
 
 		return self::STATUS_NOT_STARTED === $current;
 	}
@@ -437,9 +458,9 @@ class Migration_Job_Scheduler {
 	 * Set start time.
 	 */
 	private function start(): void {
-		update_option( self::STATUS_OPTION_NAME, self::STATUS_IN_PROGRESS );
-		update_option( self::STARTED_OPTION_NAME, microtime( true ) );
-		delete_option( self::COMPLETED_OPTION_NAME );
+		update_option( self::STATUS_OPTION_NAME . $this->suffix, self::STATUS_IN_PROGRESS );
+		update_option( self::STARTED_OPTION_NAME . $this->suffix, microtime( true ) );
+		delete_option( self::COMPLETED_OPTION_NAME . $this->suffix );
 	}
 
 	/**
@@ -448,20 +469,20 @@ class Migration_Job_Scheduler {
 	 * @param string $status The migration status.
 	 */
 	private function complete( string $status ): void {
-		update_option( self::STATUS_OPTION_NAME, $status );
-		update_option( self::COMPLETED_OPTION_NAME, microtime( true ) );
+		update_option( self::STATUS_OPTION_NAME . $this->suffix, $status );
+		update_option( self::COMPLETED_OPTION_NAME . $this->suffix, microtime( true ) );
 	}
 
 	/**
 	 * Log migration complete event.
 	 */
 	private function log_migration_complete_event() {
-		$started   = get_option( self::STARTED_OPTION_NAME, 0 );
-		$completed = get_option( self::COMPLETED_OPTION_NAME, 0 );
+		$started   = get_option( self::STARTED_OPTION_NAME . $this->suffix, 0 );
+		$completed = get_option( self::COMPLETED_OPTION_NAME . $this->suffix, 0 );
 		$duration  = $completed - $started;
 		$errors    = $this->get_errors();
 		sensei_log_event(
-			'hpps_migration_complete',
+			$this->complete_event,
 			array(
 				'duration' => $duration,
 				'errors'   => count( $errors ),
