@@ -84,9 +84,7 @@ class Repository {
 	 * @return string
 	 */
 	public static function get_list_name( $name, $post_type, $post_id = 0 ) {
-		$singular_name = get_post_type_object( $post_type )->labels->singular_name ?? ucfirst( $post_type );
-		// translators: Placeholder is the post type singular name: Course or Group. The second placeholder is the Course or Group name.
-		$list_name = sprintf( __( 'Sensei LMS %1$s: %2$s', 'sensei-lms' ), $singular_name, $name );
+		$list_name = self::get_full_list_name( $name, $post_type );
 
 		if ( mb_strlen( $list_name, 'UTF-8' ) <= self::LIST_NAME_MAX_LENGTH ) {
 			return $list_name;
@@ -101,6 +99,48 @@ class Repository {
 
 		// MailPoet trims list names, so trim too in case the cut ends on a space.
 		return rtrim( mb_substr( $list_name, 0, self::LIST_NAME_MAX_LENGTH - mb_strlen( $suffix, 'UTF-8' ), 'UTF-8' ) ) . $suffix;
+	}
+
+	/**
+	 * Gets the names a list may have been saved under before list names were shortened.
+	 *
+	 * Before that, the database cut names longer than the limit when MailPoet saved the list.
+	 * The cut can end on a space, so the name is returned both as cut and trimmed.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param string $name The name of the course or group.
+	 * @param string $post_type The post type: course or group.
+	 *
+	 * @return string[] The old names, or an empty array if the name fits within the limit.
+	 */
+	public static function get_legacy_list_names( $name, $post_type ) {
+		$list_name = self::get_full_list_name( $name, $post_type );
+
+		if ( mb_strlen( $list_name, 'UTF-8' ) <= self::LIST_NAME_MAX_LENGTH ) {
+			return array();
+		}
+
+		$cut_name = mb_substr( $list_name, 0, self::LIST_NAME_MAX_LENGTH, 'UTF-8' );
+
+		return array_values( array_unique( array( $cut_name, rtrim( $cut_name ) ) ) );
+	}
+
+	/**
+	 * Generates the full Sensei LMS prefixed name for a MailPoet list, without shortening it.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param string $name The name of the course or group.
+	 * @param string $post_type The post type: course or group.
+	 *
+	 * @return string
+	 */
+	private static function get_full_list_name( $name, $post_type ) {
+		$singular_name = get_post_type_object( $post_type )->labels->singular_name ?? ucfirst( $post_type );
+
+		// translators: Placeholder is the post type singular name: Course or Group. The second placeholder is the Course or Group name.
+		return sprintf( __( 'Sensei LMS %1$s: %2$s', 'sensei-lms' ), $singular_name, $name );
 	}
 
 	/**

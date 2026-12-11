@@ -96,6 +96,46 @@ class Repository_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests getting the names a list may have been saved under before list names were shortened.
+	 *
+	 * @covers \Sensei\Emails\MailPoet\Repository::get_legacy_list_names
+	 * @dataProvider providerGetLegacyListNames_CourseTitleGiven_ReturnsLegacyNames
+	 *
+	 * @param string   $course_title   The course title.
+	 * @param string[] $expected_names The expected legacy names.
+	 */
+	public function testGetLegacyListNames_CourseTitleGiven_ReturnsLegacyNames( $course_title, $expected_names ) {
+		$legacy_names = Sensei\Emails\MailPoet\Repository::get_legacy_list_names( $course_title, 'course' );
+
+		self::assertSame( $expected_names, $legacy_names );
+	}
+
+	/**
+	 * Data provider for testGetLegacyListNames_CourseTitleGiven_ReturnsLegacyNames.
+	 *
+	 * @return array
+	 */
+	public function providerGetLegacyListNames_CourseTitleGiven_ReturnsLegacyNames(): array {
+		return array(
+			'exact limit'    => array(
+				str_repeat( 'a', 71 ),
+				array(),
+			),
+			'over limit'     => array(
+				str_repeat( 'a', 72 ),
+				array( 'Sensei LMS Course: ' . str_repeat( 'a', 71 ) ),
+			),
+			'trailing space' => array(
+				str_repeat( 'a', 70 ) . ' bbbbbbbbbb',
+				array(
+					'Sensei LMS Course: ' . str_repeat( 'a', 70 ) . ' ',
+					'Sensei LMS Course: ' . str_repeat( 'a', 70 ),
+				),
+			),
+		);
+	}
+
+	/**
 	 * Tests fetching all Sensei lists which are courses (and groups).
 	 */
 	public function testFetchSenseiLists_Courses() {
