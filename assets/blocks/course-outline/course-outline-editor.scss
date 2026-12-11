@@ -9,8 +9,8 @@ body.editor-styles-wrapper,
 body .editor-styles-wrapper,
 .editor-styles-wrapper .block-editor {
 	.wp-block-sensei-lms-course-outline {
+		margin-block: 0;
 		padding: 0 1em;
-		margin: 0 -1em;
 	}
 
 	textarea.wp-block-sensei-lms-course-outline-module__title-input {
