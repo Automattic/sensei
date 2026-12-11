@@ -245,6 +245,146 @@ class Main {
 	}
 
 	/**
+	 * Gets the ID of the MailPoet list for a course or group, creating the list if it doesn't exist.
+	 *
+	 * A list saved under a name the database cut, before list names were shortened, is renamed
+	 * and reused, so it keeps its ID and the campaigns and forms that use it.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param array $sensei_list    The course or group, with `id`, `name`, `post_type` and `description` keys.
+	 * @param array $mailpoet_lists MailPoet lists indexed by name, as returned by get_mailpoet_lists().
+	 *                              Updated when a list is renamed or created.
+	 * @param bool  $create         Optional. Whether to create the list if it doesn't exist. Default true.
+	 *
+	 * @return int|string|null The list ID, or null if there is no list.
+	 */
+	public function get_list_id( $sensei_list, &$mailpoet_lists, $create = true ) {
+		$list_name = Repository::get_list_name( $sensei_list['name'], $sensei_list['post_type'], $sensei_list['id'] );
+
+		if ( array_key_exists( $list_name, $mailpoet_lists ) ) {
+			return $mailpoet_lists[ $list_name ]['id'];
+		}
+
+		$legacy_list = $this->find_legacy_list( $sensei_list, $mailpoet_lists );
+
+		if ( $legacy_list && $this->rename_list( $legacy_list, $list_name ) ) {
+			unset( $mailpoet_lists[ $legacy_list['name'] ] );
+			$legacy_list['name']          = $list_name;
+			$mailpoet_lists[ $list_name ] = $legacy_list;
+
+			return $legacy_list['id'];
+		}
+
+		if ( ! $create ) {
+			return $legacy_list ? $legacy_list['id'] : null;
+		}
+
+		$mp_list_id = $this->create_list( $list_name, $sensei_list['description'] );
+
+		if ( null !== $mp_list_id ) {
+			$mailpoet_lists[ $list_name ] = array(
+				'id'   => $mp_list_id,
+				'name' => $list_name,
+			);
+		}
+
+		return $mp_list_id;
+	}
+
+	/**
+	 * Finds a list saved under a name the database cut, before list names were shortened.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param array $sensei_list    The course or group.
+	 * @param array $mailpoet_lists MailPoet lists indexed by name.
+	 *
+	 * @return array|null The MailPoet list, or null if there isn't one.
+	 */
+	private function find_legacy_list( $sensei_list, $mailpoet_lists ) {
+		foreach ( Repository::get_legacy_list_names( $sensei_list['name'], $sensei_list['post_type'] ) as $legacy_name ) {
+			if ( ! array_key_exists( $legacy_name, $mailpoet_lists ) ) {
+				continue;
+			}
+
+			// A course or group whose list name fits can have the same name, so don't take its list.
+			if ( in_array( $legacy_name, $this->get_sensei_list_names(), true ) ) {
+				continue;
+			}
+
+			return $mailpoet_lists[ $legacy_name ];
+		}
+
+		return null;
+	}
+
+	/**
+	 * Gets the current list names of all courses and groups.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @return string[]
+	 */
+	private function get_sensei_list_names() {
+		return array_map(
+			static function ( $sensei_list ) {
+				return Repository::get_list_name( $sensei_list['name'], $sensei_list['post_type'], $sensei_list['id'] );
+			},
+			Repository::fetch_sensei_lists()
+		);
+	}
+
+	/**
+	 * Renames a MailPoet list, keeping its ID and description.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param array  $mailpoet_list The MailPoet list.
+	 * @param string $list_name     The new name.
+	 *
+	 * @return bool Whether the list was renamed.
+	 */
+	private function rename_list( $mailpoet_list, $list_name ) {
+		// MailPoet versions before updateList() was added can't rename lists.
+		if ( ! method_exists( $this->mailpoet_api, 'updateList' ) ) {
+			return false;
+		}
+
+		try {
+			$this->mailpoet_api->updateList(
+				array(
+					'id'          => $mailpoet_list['id'],
+					'name'        => $list_name,
+					'description' => $mailpoet_list['description'] ?? '',
+				)
+			);
+		} catch ( \Exception $exception ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Gets a course or group in the format used for Sensei lists.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param \WP_Post $post The course or group.
+	 *
+	 * @return array
+	 */
+	private function get_sensei_list( $post ) {
+		return array(
+			'id'          => $post->ID,
+			'post_type'   => $post->post_type,
+			'name'        => $post->post_title,
+			'description' => $post->post_excerpt,
+		);
+	}
+
+	/**
 	 * Add a student as a subscriber to a list on MailPoet for a course or group.
 	 * If the list does not exist, it will be created.
 	 *
@@ -262,12 +402,7 @@ class Main {
 		}
 
 		$mailpoet_lists = $this->get_mailpoet_lists();
-		$list_name      = Repository::get_list_name( $post->post_title, $post->post_type );
-		if ( ! array_key_exists( $list_name, $mailpoet_lists ) ) {
-			$mp_list_id = $this->create_list( $list_name, $post->post_excerpt );
-		} else {
-			$mp_list_id = $mailpoet_lists[ $list_name ]['id'];
-		}
+		$mp_list_id     = $this->get_list_id( $this->get_sensei_list( $post ), $mailpoet_lists );
 		if ( null !== $mp_list_id ) {
 			$students = array(
 				array(
@@ -299,13 +434,7 @@ class Main {
 		}
 
 		$mailpoet_lists = $this->get_mailpoet_lists();
-		$list_name      = Repository::get_list_name( $post->post_title, $post->post_type );
-
-		if ( ! array_key_exists( $list_name, $mailpoet_lists ) ) {
-			return;
-		} else {
-			$mp_list_id = $mailpoet_lists[ $list_name ]['id'];
-		}
+		$mp_list_id     = $this->get_list_id( $this->get_sensei_list( $post ), $mailpoet_lists, false );
 		if ( null !== $mp_list_id ) {
 			$students = Repository::user_objects_to_array( $students );
 			$this->remove_subscribers( $students, $mp_list_id );
