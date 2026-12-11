@@ -1,6 +1,6 @@
-@import '@wordpress/base-styles/breakpoints';
-@import '../../shared/styles/variables';
-@import './outline-block/outline-placeholder.scss';
+@import "@wordpress/base-styles/breakpoints";
+@import "../../shared/styles/variables";
+@import "./outline-block/outline-placeholder";
 
 $dark-gray: #1a1d20;
 $item-padding: 20px;
@@ -8,6 +8,7 @@ $item-padding: 20px;
 body.editor-styles-wrapper,
 body .editor-styles-wrapper,
 .editor-styles-wrapper .block-editor {
+
 	.wp-block-sensei-lms-course-outline {
 		margin-block: 0;
 		padding: 0 1em;
@@ -24,6 +25,7 @@ body .editor-styles-wrapper,
 	}
 
 	.wp-block-sensei-lms-course-outline-lesson .wp-block-sensei-lms-course-outline-lesson {
+
 		&__input-container {
 			margin: 12px 16px;
 			display: flex;
@@ -40,6 +42,7 @@ body .editor-styles-wrapper,
 			margin: 0;
 
 			@at-root {
+
 				.block-editor-block-preview__content-iframe & {
 					height: 29px !important; // Force height in the thumbnails - issue with `react-autosize-textarea`.
 				}
@@ -66,6 +69,7 @@ body .editor-styles-wrapper,
 	}
 
 	.wp-block-sensei-lms-course-outline-status-control {
+
 		.components-base-control__help {
 			margin-top: 10px;
 		}
@@ -77,7 +81,9 @@ body .editor-styles-wrapper,
 	}
 }
 
-.components-toolbar-group, .components-toolbar {
+.components-toolbar-group,
+.components-toolbar {
+
 	.wp-block-sensei-lms-course-outline-lesson__edit {
 		align-items: center;
 		display: flex;
@@ -87,6 +93,7 @@ body .editor-styles-wrapper,
 }
 
 .components-disabled {
+
 	label {
 		color: #828282;
 	}

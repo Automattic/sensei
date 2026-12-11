@@ -1,11 +1,13 @@
 // Style applied only when the user is editing the Sensei Email content
-.post-type-sensei_email, .editor-styles-wrapper:has(.email__wrapper) {
-	@import './email-style.scss';
+.post-type-sensei_email,
+.editor-styles-wrapper:has(.email__wrapper) {
+	@import "./email-style";
 
 	.wp-block-post-content *,
 	.block-editor-block-list__layout * {
 		font-family: -apple-system, "SF Pro Text", BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif !important;
 	}
+
 	.wp-element-button,
 	.editor-styles-wrapper .wp-block-button__link {
 		text-transform: capitalize;
@@ -24,6 +26,7 @@
 
 // This style is applied only when the user is editing the page layout via site-editor
 :has(.email__wrapper) {
+
 	.editor-styles-wrapper {
 		background-color: #f3f3f3;
 
@@ -34,6 +37,7 @@
 }
 
 :root .editor-styles-wrapper:has(.email-notification__content) {
+
 	.email__wrapper {
 		padding: 0 !important;
 	}

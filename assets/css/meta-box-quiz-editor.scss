@@ -17,23 +17,26 @@
 			cursor: pointer;
 
 			&.nav-tab-active {
-				background: #FFF;
+				background: #fff;
 				border-bottom: 0;
 			}
 		}
 	}
 
 	#tab-multiple-content {
+
 		.add_multiple_save {
 			margin-left: 10px;
 		}
 	}
 
 	#tab-existing-content {
+
 		#existing-table {
 			margin: 10px 0;
 
 			tbody {
+
 				tr {
 					cursor: pointer;
 				}
@@ -76,6 +79,7 @@
 	}
 
 	#add-quiz-metadata {
+
 		label {
 			float: left;
 			line-height: 2em;
@@ -88,7 +92,8 @@
 			clear: none;
 		}
 
-		.grade-label, .random-label {
+		.grade-label,
+		.random-label {
 			float: none;
 			margin: 0 0 0 2em;
 		}
@@ -104,10 +109,11 @@
 
 	label {
 		display: inline-block;
-		margin: 0 0 .53em;
+		margin: 0 0 0.53em;
 	}
 
 	.multiple-choice-answers {
+
 		label.answer {
 			display: block;
 			margin: 0;
@@ -117,12 +123,12 @@
 				width: 70px;
 				display: inline-block;
 
-				&:before {
+				&::before {
 					font-family: dashicons;
 					content: "\f333";
 					font-size: 110%;
 					vertical-align: bottom;
-					color: #BDBDBD;
+					color: #bdbdbd;
 					margin-right: 5px;
 				}
 			}
@@ -136,7 +142,7 @@
 				cursor: pointer;
 				color: #a00;
 
-				&:before {
+				&::before {
 					font-family: dashicons;
 					content: "\f335";
 					font-size: 150%;
@@ -153,11 +159,12 @@
 			margin-bottom: 20px;
 
 			.add_answer_option {
+
 				&.add_right_answer_option {
 					margin-right: 20px;
 				}
 
-				&:before {
+				&::before {
 					font-family: dashicons;
 					content: "\f132";
 					vertical-align: middle;
@@ -174,25 +181,31 @@
 	}
 
 	#add-question-metadata {
+
 		table {
+
 			tbody {
 				cursor: move;
 
 				tr {
+
 					td {
+
 						&.question-number {
-							&:before {
+
+							&::before {
 								font-family: dashicons;
 								content: "\f333";
 								font-size: 170%;
 								vertical-align: bottom;
-								color: #BDBDBD;
+								color: #bdbdbd;
 								margin-right: 13px;
 							}
 						}
 					}
 
 					&.question-quick-edit {
+
 						td {
 							padding: 20px;
 
@@ -215,9 +228,10 @@
 						}
 					}
 
-					.question_table_delete, .question_multiple_delete {
+					.question_table_delete,
+					.question_multiple_delete {
 						margin-left: 10px;
-						color: #A00;
+						color: #a00;
 
 						&:hover {
 							color: red;
@@ -238,21 +252,23 @@
 					zoom: 1;
 					filter: alpha(opacity=70);
 					opacity: 0.7;
-					background: #F9F9F9;
+					background: #f9f9f9;
 				}
 
 				&.ui-sortable-placeholder {
 					visibility: visible !important;
-					background: #EBEBEB !important;
+					background: #ebebeb !important;
 
 					td {
-						border: 3px dashed #DDDDDD;
+						border: 3px dashed #ddd;
 					}
 				}
 			}
 
 			tr {
+
 				th {
+
 					&.question-count-column {
 						width: 45px;
 						padding-left: 45px;
@@ -260,6 +276,7 @@
 				}
 
 				td {
+
 					&.question-count-column {
 						width: 45px;
 					}
@@ -275,6 +292,7 @@
 	}
 
 	.question_boolean_fields {
+
 		label {
 			display: block;
 		}
@@ -299,6 +317,7 @@
 	}
 
 	#add-new-question {
+
 		.question {
 			margin: 0 0 20px;
 			padding: 0 0 20px;
@@ -307,11 +326,13 @@
 	}
 
 	#add-question-main {
+
 		.upload_media_file_button {
 			margin: 0 10px 10px 0;
 		}
 
 		.delete_media_file_button {
+
 			&.hidden {
 				display: none !important;
 			}
@@ -321,16 +342,17 @@
 			cursor: pointer;
 			margin-top: 10px;
 			padding: 2px;
-			border: 1px solid #BDBDBD;
+			border: 1px solid #bdbdbd;
 		}
 
 		.question_media_link {
+
 			a {
 				display: inline-block;
 				margin-top: 4px;
 				text-decoration: none !important;
 
-				&:before {
+				&::before {
 					font-family: dashicons;
 					content: "\f123";
 					vertical-align: middle;
@@ -339,19 +361,22 @@
 				}
 
 				&.image {
-					&:before {
+
+					&::before {
 						content: "\f128";
 					}
 				}
 
 				&.video {
-					&:before {
+
+					&::before {
 						content: "\f126";
 					}
 				}
 
 				&.audio {
-					&:before {
+
+					&::before {
 						content: "\f127";
 					}
 				}
@@ -360,6 +385,7 @@
 	}
 
 	&.single-question {
+
 		table {
 			border: 0 !important;
 
@@ -378,6 +404,7 @@
 @media only screen and (min-width: 768px) {
 
 	#lesson-quiz {
+
 		#add-new-question {
 			@include clearfix();
 
@@ -397,7 +424,9 @@
 
 		/* EDIT QUESTION */
 		#add-question-metadata .question-quick-edit {
+
 			td {
+
 				.question_required_fields {
 					float: left;
 					padding: 0 5% 0 0;

@@ -6,9 +6,9 @@ $breakpoint: 782px;
 	This style file is only required when the current theme doesn't provide customizations for Learning Mode.
 	Block based themes should declare add_theme_support('sensei-learning-mode'); to enable customization via theme.json.
 */
-@import 'sensei-course-theme/theme-fixes';
-@import 'sensei-course-theme/buttons';
-@import 'sensei-course-theme/quiz-compat';
+@import "sensei-course-theme/theme-fixes";
+@import "sensei-course-theme/buttons";
+@import "sensei-course-theme/quiz-compat";
 
 :root {
 	font-size: 100%;
@@ -16,10 +16,10 @@ $breakpoint: 782px;
 
 .editor-styles-wrapper .sensei-course-theme__main-content,
 .sensei-course-theme {
-	--wp--preset--font-family--body-font: -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	--wp--preset--font-family--body-font: -apple-system, blinkmacsystemfont, inter, "Segoe UI", roboto, oxygen-sans, ubuntu, cantarell, "Helvetica Neue", sans-serif;
 	font-family: var(--wp--preset--font-family--body-font);
 	font-size: 1.125rem;
-	font-weight: normal;
+	font-weight: 400;
 	line-height: 1.6;
 
 	&.wp-block-post-title,
@@ -41,10 +41,14 @@ $breakpoint: 782px;
 
 .editor-styles-wrapper .sensei-course-theme__sidebar,
 .sensei-course-theme__sidebar {
-	a, [class*='sensei-'] a, a[class*='sensei-'] {
+
+	a,
+	[class*="sensei-"] a,
+	a[class*="sensei-"] {
 		text-decoration: none;
 
-		&:hover, &:hover * {
+		&:hover,
+		&:hover * {
 			text-decoration: underline;
 		}
 	}
@@ -127,7 +131,10 @@ $breakpoint: 782px;
 
 /* Buttons */
 .sensei-course-theme {
-	a, button {
+
+	a,
+	button {
+
 		&:focus {
 			outline: none;
 		}
@@ -142,6 +149,7 @@ $breakpoint: 782px;
 .editor-styles-wrapper .sensei-course-theme__main-content .wp-block-button,
 .sensei-course-theme .wp-block-button,
 .sensei-course-theme__button {
+
 	.wp-block-button__link {
 		border: none;
 		font-family: inherit;
@@ -215,7 +223,7 @@ $breakpoint: 782px;
 
 		&:focus {
 			border: 1px solid var(--sensei-button-fill-hover-color);
-			box-shadow: 0px 0px 0px 1.5px var(--sensei-secondary-color);
+			box-shadow: 0 0 0 1.5px var(--sensei-secondary-color);
 		}
 	}
 
@@ -259,7 +267,7 @@ $breakpoint: 782px;
 		}
 	}
 
-	&[aria-disabled='true'],
+	&[aria-disabled="true"],
 	&:disabled {
 		opacity: 0.5;
 		pointer-events: none;
@@ -279,13 +287,7 @@ $breakpoint: 782px;
 	}
 
 	&.is-busy {
-		background-image: linear-gradient(
-				-45deg,
-				rgba(255, 255, 255, 0.5) 28%,
-				rgba(255, 255, 255, 0.1) 28%,
-				rgba(255, 255, 255, 0.1) 72%,
-				rgba(255, 255, 255, 0.5) 72%
-		);
+		background-image: linear-gradient(-45deg, rgba(255, 255, 255, 0.5) 28%, rgba(255, 255, 255, 0.1) 28%, rgba(255, 255, 255, 0.1) 72%, rgba(255, 255, 255, 0.5) 72%);
 		animation: components-button__busy-animation 25000ms infinite linear;
 
 		&:disabled {
@@ -296,8 +298,11 @@ $breakpoint: 782px;
 
 .sensei-course-theme,
 .editor-styles-wrapper {
+
 	.wp-block-sensei-lms-lesson-actions {
+
 		.wp-block-sensei-button.wp-block-button {
+
 			&.is-style-outline,
 			&.is-style-default {
 				border: none;
@@ -320,6 +325,7 @@ $breakpoint: 782px;
 
 /* Comments */
 .sensei-course-theme .wp-block-comments {
+
 	/* Only block themes will have this class. */
 	.wp-block-button {
 		display: inline-block;
@@ -331,7 +337,7 @@ $breakpoint: 782px;
 		border: none;
 		color: var(--sensei-button-text-color);
 		font-size: inherit;
-		font-weight: normal;
+		font-weight: 400;
 		letter-spacing: normal;
 		padding: 0.83em 1.11em;
 		text-align: left;
@@ -346,6 +352,7 @@ $breakpoint: 782px;
 
 /* Quiz Notice */
 .sensei-course-theme-quiz-graded-notice {
+
 	&__title {
 		font-size: 24px;
 		font-weight: 700;
@@ -360,6 +367,7 @@ $breakpoint: 782px;
 
 
 .wp-block-post-content {
+
 	.sensei-contact-teacher-wrapper {
 		display: flex;
 	}
@@ -367,7 +375,9 @@ $breakpoint: 782px;
 
 .wp-block-sensei-lms-course-theme-lesson-actions,
 .wp-block-sensei-lms-quiz-actions {
+
 	.wp-block-button.is-style-outline {
+
 		.wp-block-button__link {
 			border: none;
 		}

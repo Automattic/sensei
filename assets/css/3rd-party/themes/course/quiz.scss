@@ -1,7 +1,9 @@
-@import '../../../../shared/styles/variables';
+@import "../../../../shared/styles/variables";
 
 .wp-block-sensei-lms-quiz {
+
 	.wp-block-sensei-lms-question-answers {
+
 		&__answer {
 			color: $gray-50;
 		}
@@ -14,6 +16,7 @@
 }
 
 .wp-block-sensei-lms-quiz-actions {
+
 	button:disabled {
 		opacity: 0.4;
 	}
@@ -24,8 +27,11 @@
 }
 
 .quiz {
+
 	.sensei-course-theme__quiz {
+
 		&__main-content {
+
 			.wp-block-post-title {
 				margin-bottom: 3.75rem;
 			}
@@ -33,10 +39,13 @@
 	}
 
 	.sensei-quiz-actions {
+
 		.sensei-quiz-actions-secondary {
+
 			.sensei-quiz-action {
+
 				button {
-					font-family: var( --wp--preset--font-family--body );
+					font-family: var(--wp--preset--font-family--body);
 				}
 			}
 		}

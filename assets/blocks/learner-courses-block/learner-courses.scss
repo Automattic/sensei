@@ -1,18 +1,20 @@
-@use 'sass:math';
-@import 'learner-courses-mixins';
-@import '../../shared/blocks/progress-bar/progress-bar';
+@use "sass:math";
+@import "learner-courses-mixins";
+@import "../../shared/blocks/progress-bar/progress-bar";
 
-$block: '.wp-block-sensei-lms-learner-courses';
-$courses-list: '#{$block}__courses-list';
+$block: ".wp-block-sensei-lms-learner-courses";
+$courses-list: "#{$block}__courses-list";
 
 /* Spacing defaults */
 .sensei .entry-content {
+
 	section {
 		padding: 0;
 	}
 }
 
 .sensei-pagination {
+
 	.page-numbers li {
 		display: inline-block;
 		list-style: none;
@@ -25,12 +27,13 @@ $courses-list: '#{$block}__courses-list';
 .editor-styles-wrapper #{$block}__filter,
 #user-course-status-toggle {
 	display: flex;
-	border-bottom: 1px solid currentColor;
+	border-bottom: 1px solid currentcolor;
 	padding: 0;
 	margin: 0;
 	list-style: none;
 
-	&__item, a {
+	&__item,
+	a {
 		margin: 0 math.div(34px, 2);
 		padding: 5px 0;
 		line-height: 1.25;
@@ -55,7 +58,7 @@ $courses-list: '#{$block}__courses-list';
 
 		&.active {
 			color: inherit;
-			border-bottom: solid 3px currentColor;
+			border-bottom: solid 3px currentcolor;
 		}
 	}
 
@@ -68,6 +71,7 @@ $courses-list: '#{$block}__courses-list';
 /* Course list */
 #{$courses-list},
 .editor-styles-wrapper #{$courses-list} {
+
 	&__category {
 		font-size: 70%;
 		text-transform: uppercase;
@@ -77,6 +81,7 @@ $courses-list: '#{$block}__courses-list';
 /* List and grid view
    Use #sensei-user-courses selector to override some theme styles (Divi). */
 #{$block} #sensei-user-courses {
+
 	.course-container,
 	.course {
 		margin: 0;
@@ -90,6 +95,7 @@ $courses-list: '#{$block}__courses-list';
 	}
 
 	.course {
+
 		.course-title,
 		.course-excerpt {
 			margin: 0;
@@ -136,6 +142,7 @@ $courses-list: '#{$block}__courses-list';
 
 .editor-styles-wrapper #{$courses-list}--is-list-view,
 #{$block}--is-list-view #sensei-user-courses {
+
 	.course {
 		border-bottom: 1px solid #e2e2e2;
 		padding-bottom: 2rem;
@@ -200,6 +207,7 @@ $courses-list: '#{$block}__courses-list';
 
 /* Grid view - Front end */
 #{$block}--is-grid-view .course-content {
+
 	img {
 		height: 200px;
 		width: 100%;
@@ -210,13 +218,14 @@ $courses-list: '#{$block}__courses-list';
 
 /* Progress bar */
 .sensei-progress-bar {
+
 	&__bar {
 		height: var(--sensei-progress-bar-height, 14px);
 		border-radius: var(--sensei-progress-bar-border-radius, 10px);
 		overflow: hidden;
 
 		div {
-			background-color: currentColor;
+			background-color: currentcolor;
 			background-color: var(--sensei-accent-color, currentColor);
 		}
 	}
@@ -224,6 +233,7 @@ $courses-list: '#{$block}__courses-list';
 
 /* Colors */
 #{$block}.has-sensei-primary-color {
+
 	a {
 		color: var(--sensei-primary-color, inherit);
 	}

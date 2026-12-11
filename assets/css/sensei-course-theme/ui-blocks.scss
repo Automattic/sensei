@@ -13,6 +13,7 @@ body.sensei-course-theme {
 }
 
 .sensei-course-theme__frame {
+
 	.sensei-block-wrapper {
 		margin: 0;
 	}
@@ -28,6 +29,7 @@ body.sensei-course-theme {
 }
 
 .sensei-course-theme {
+
 	&__header {
 		margin: 0;
 		position: fixed;
@@ -72,6 +74,7 @@ body.sensei-course-theme {
 
 			// A Divi fix since it doesn't load Gutenberg block library styles.
 			@at-root {
+
 				.et_pb_pagebuilder_layout & {
 					flex: 1;
 				}
@@ -79,7 +82,7 @@ body.sensei-course-theme {
 		}
 
 		&__sidebar ~ &__main-content {
-			margin-right: unset ! important;
+			margin-right: unset !important;
 			margin-left: var(--sensei-lm-sidebar-width) !important;
 		}
 	}

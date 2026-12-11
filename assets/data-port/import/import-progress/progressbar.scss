@@ -4,12 +4,11 @@
 	height: 42px;
 	margin: 0 auto 24px;
 	display: block;
-	background: $gray-0;
 	border: 1px solid $gray-5;
 	border-radius: 4px;
 	padding: 0;
 
-	background: linear-gradient(-45deg, $gray-0 38%, #E8E8E8 28%, #E8E8E8 72%, $gray-0 62%);
+	background: linear-gradient(-45deg, $gray-0 38%, #e8e8e8 28%, #e8e8e8 72%, $gray-0 62%);
 	background-size: 100px 100%;
 	animation: sensei-progress-animation 2500ms infinite linear reverse;
 
@@ -41,6 +40,7 @@
 }
 
 @keyframes sensei-progress-animation {
+
 	0% {
 		background-position: 200px 0;
 	}

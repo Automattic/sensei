@@ -1,4 +1,4 @@
-@import 'variables';
+@import "variables";
 
 .button {
 	background-color: transparent;
@@ -44,7 +44,9 @@
 }
 
 .button.button-secondary {
-	&:hover, &:active {
+
+	&:hover,
+	&:active {
 		background-color: transparent;
 	}
 
@@ -53,8 +55,9 @@
 	}
 }
 
-input[type=radio],
-input[type=text] {
+input[type="radio"],
+input[type="text"] {
+
 	&:focus {
 		border-color: $primary;
 		box-shadow: 0 0 0 1px $primary;

@@ -40,8 +40,10 @@ body {
  */
 
 .sensei-course-theme {
+
 	&__main-content__container,
 	&__main-content__container > .wp-block-group__inner-container {
+
 		> * {
 			max-width: var(--content-size) !important;
 			margin-left: auto;
@@ -56,13 +58,17 @@ body {
 	.wp-block-post-content {
 		margin-top: 40px;
 
-		& > *, & ~ div > *, .wp-block-group__inner-container > * {
+		& > *,
+		& ~ div > *,
+		.wp-block-group__inner-container > * {
 			max-width: var(--content-size) !important;
 			margin-left: auto;
 			margin-right: auto;
 		}
 
-		&, & > &, & ~ div {
+		&,
+		& > &,
+		& ~ div {
 			max-width: unset !important;
 			width: unset !important;
 			padding: 0 !important;
@@ -96,6 +102,7 @@ body {
 
 
 	@media screen and (max-width: $break-medium) {
+
 		.sensei-lesson-footer {
 
 			display: block;
@@ -127,13 +134,16 @@ body {
 	}
 
 	.wp-block-post-content {
+
 		.wp-block-sensei-lms-lesson-actions {
 			display: none;
 		}
 	}
 
 	&.sensei-default {
+
 		.sensei-course-theme__main-content {
+
 			> * {
 				max-width: var(--content-size) !important;
 				margin-left: auto;

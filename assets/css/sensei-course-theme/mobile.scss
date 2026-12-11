@@ -2,6 +2,7 @@ $breakpoint: 783px;
 
 // mobile
 @media screen and (max-width: ($breakpoint - 1)) {
+
 	:root {
 		--sensei-lm-header-height: 70px;
 		--sensei-lm-mobile-header-height: 90px;
@@ -14,6 +15,7 @@ $breakpoint: 783px;
 	}
 
 	body.sensei-course-theme {
+
 		.sensei-course-theme-header-content {
 			gap: 0;
 			transition: all 300ms;
@@ -120,7 +122,8 @@ $breakpoint: 783px;
 				margin-left: 24px;
 				margin-right: 24px;
 
-				&, :first-child {
+				&,
+				:first-child {
 					border-radius: 6px;
 					height: 12px;
 				}
@@ -133,6 +136,7 @@ $breakpoint: 783px;
 		}
 
 		&.wp-block-button {
+
 			.wp-block-button__link.sensei-course-theme__button {
 				padding-left: 0.67em;
 				padding-right: 0.67em;
@@ -141,6 +145,7 @@ $breakpoint: 783px;
 	}
 
 	.sensei-lms-course-navigation {
+
 		&-lesson__title {
 			font-size: 0.875rem;
 		}

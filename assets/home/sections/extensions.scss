@@ -1,9 +1,12 @@
 .sensei-extensions {
+
 	&__card-wrapper {
 		margin-top: 13px;
 	}
 }
+
 .sensei-home {
+
 	&__section__extensions .postbox .inside {
 		// Correct marging for Extensions section.
 		margin: 0 0 10px 0;
@@ -96,7 +99,7 @@
 					justify-content: center;
 
 					&.is-primary {
-						background-color: #43AF99;
+						background-color: #43af99;
 					}
 
 					&.is-secondary {

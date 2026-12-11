@@ -1,10 +1,11 @@
-@import '@wordpress/base-styles/breakpoints';
+@import "@wordpress/base-styles/breakpoints";
 
-$primary: #6FCFB2;
+$primary: #6fcfb2;
 $secondary: #0693e3;
 
 /* Course Theme Onboarding */
 .sensei-course-theme-onboarding {
+
 	&.components-guide {
 		width: 325px;
 		height: 504px;
@@ -54,6 +55,7 @@ $secondary: #0693e3;
 		height: 36px;
 
 		&.components-guide {
+
 			&__forward-button,
 			&__finish-button {
 				display: inline-block;
@@ -97,6 +99,7 @@ $secondary: #0693e3;
 }
 
 .sensei-pricing-promo {
+
 	&__upgrade-new-course-text {
 		opacity: 0.4;
 	}
@@ -113,6 +116,7 @@ $secondary: #0693e3;
 }
 
 .sensei-course-access-period-promo {
+
 	&__holder {
 		opacity: 0.4;
 	}

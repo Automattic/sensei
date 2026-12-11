@@ -1,4 +1,5 @@
 .sensei-home-tasks {
+
 	&__title {
 		margin: 0 0 12px;
 		font-family: $recoleta-font-family;
@@ -26,7 +27,7 @@
 		padding: 16px 0;
 		margin: 0;
 		border-top: 1px solid #dcdcde;
-		color: #000000;
+		color: #000;
 
 		&:first-child {
 			border-top: none;
@@ -69,6 +70,6 @@
 	}
 
 	&__icon-with-current-color {
-		fill: currentColor;
+		fill: currentcolor;
 	}
 }

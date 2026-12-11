@@ -1,24 +1,24 @@
-$fontawesome: FontAwesomeSensei, FontAwesome;
+$fontawesome: fontawesomesensei, fontawesome;
 
 .module-archive .status {
-	padding: .382em 1em;
+	padding: 0.382em 1em;
 	-webkit-border-radius: 5px;
 	border-radius: 5px;
 	-moz-background-clip: padding;
 	-webkit-background-clip: padding-box;
 	background-clip: padding-box;
 	color: #fff;
-	font-weight: bold;
+	font-weight: 700;
 	background: #c6c6c6;
 	display: inline-block;
 }
 
-.module-archive .status:before {
+.module-archive .status::before {
 	font-family: $fontawesome;
 	display: inline-block;
 	font-size: 100%;
-	margin-right: .618em;
-	font-weight: normal;
+	margin-right: 0.618em;
+	font-weight: 400;
 	line-height: 1em;
 	width: 1em;
 }
@@ -27,11 +27,11 @@ $fontawesome: FontAwesomeSensei, FontAwesome;
 	background: #63a95f;
 }
 
-.module-archive .status.completed:before {
+.module-archive .status.completed::before {
 	content: "\f00c";
 }
 
-.module-archive .status.in-progress:before {
+.module-archive .status.in-progress::before {
 	content: "\f110";
 }
 
@@ -43,20 +43,23 @@ $fontawesome: FontAwesomeSensei, FontAwesome;
 	color: #63a95f;
 }
 
-.module-lessons .lesson-status.complete:before {
+.module-lessons .lesson-status.complete::before {
 	font-family: $fontawesome;
 	display: inline-block;
 	font-size: 100%;
-	margin-right: .618em;
-	font-weight: normal;
+	margin-right: 0.618em;
+	font-weight: 400;
 	line-height: 1em;
 	width: 1em;
-	content: '\f00c';
+	content: "\f00c";
 }
 
 .single-course {
+
 	.course-lessons {
+
 		> header {
+
 			h2 {
 				margin-bottom: 1em;
 			}
@@ -99,6 +102,7 @@ $fontawesome: FontAwesomeSensei, FontAwesome;
 	}
 
 	.module-lessons {
+
 		header {
 			margin: 0 !important;
 			padding: 0.6em 0.6em 0.6em 20px !important;
@@ -132,7 +136,7 @@ $fontawesome: FontAwesomeSensei, FontAwesome;
 					font-size: 1.1em;
 					text-decoration: none;
 
-					&:before {
+					&::before {
 						font-family: $fontawesome;
 						display: inline-block;
 						font-size: 150%;
@@ -143,7 +147,7 @@ $fontawesome: FontAwesomeSensei, FontAwesome;
 						position: absolute;
 						left: 20px;
 						top: 0.5em;
-						content: '\f10c';
+						content: "\f10c";
 						color: rgba(0, 0, 0, 0.1);
 					}
 
@@ -152,8 +156,8 @@ $fontawesome: FontAwesomeSensei, FontAwesome;
 						border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 						text-decoration: none;
 
-						&:before {
-							content: '\f138';
+						&::before {
+							content: "\f138";
 							color: rgba(0, 0, 0, 0.2);
 						}
 					}
@@ -165,11 +169,12 @@ $fontawesome: FontAwesomeSensei, FontAwesome;
 				}
 
 				&.completed {
+
 					a {
 						color: rgba(0, 0, 0, 0.4);
 
-						&:before {
-							content: '\f058';
+						&::before {
+							content: "\f058";
 							color: #63a95f;
 						}
 					}

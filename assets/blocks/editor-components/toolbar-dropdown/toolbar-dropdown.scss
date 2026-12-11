@@ -1,5 +1,7 @@
 .sensei-toolbar-dropdown {
-	&__popover.components-popover[data-x-axis='right'] {
+
+	&__popover.components-popover[data-x-axis="right"] {
+
 		.components-popover__content {
 			margin-left: 0;
 			min-width: 300px;

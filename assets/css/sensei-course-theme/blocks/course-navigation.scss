@@ -1,11 +1,16 @@
-@import '../../../shared/styles/collapsible-content';
+@import "../../../shared/styles/collapsible-content";
 
 .editor-styles-wrapper .sensei-lms-course-navigation,
 .sensei-lms-course-navigation {
-	&__modules, &__lessons, &-module__lessons {
+
+	&__modules,
+	&__lessons,
+	&-module__lessons {
 
 		margin: 0;
-		ol, li {
+
+		ol,
+		li {
 			list-style: none;
 			padding: 0;
 		}
@@ -14,7 +19,7 @@
 
 	&__modules {
 		display: flex;
-		gap:  24px;
+		gap: 24px;
 		flex-direction: column;
 	}
 
@@ -30,6 +35,7 @@
 
 .editor-styles-wrapper .sensei-lms-course-navigation-module,
 .sensei-lms-course-navigation-module {
+
 	.sensei-collapsible__toggle {
 		align-items: center;
 		background: unset !important;
@@ -73,7 +79,7 @@
 		overflow: hidden;
 		transition-delay: 150ms;
 		visibility: hidden;
-		margin-top: 0px;
+		margin-top: 0;
 	}
 
 	&__lessons.sensei-collapsed ~ &__summary {
@@ -110,7 +116,7 @@
 	&__status {
 		width: 12px;
 		height: 12px;
-		fill: currentColor;
+		fill: currentcolor;
 	}
 
 	&.status-locked,

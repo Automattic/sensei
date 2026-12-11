@@ -1,9 +1,11 @@
 .sensei-page-export {
+
 	.sensei-data-port-step__body {
 		padding-top: 28px;
 	}
 
 	.sensei-export__select-content {
+
 		&__label {
 			margin: 0 0 32px;
 		}
@@ -30,14 +32,14 @@
 				padding: 0;
 				position: absolute;
 				width: 1px;
-				word-wrap: normal !important;
+				overflow-wrap: normal !important;
 			}
 		}
 	}
 
 	.sensei-export__summary {
 		background: #f6f7f7;
-		border-left: 3px solid var( --wp-admin-theme-color, #007cba );
+		border-left: 3px solid var(--wp-admin-theme-color, #007cba);
 		border-radius: 2px;
 		margin-top: 32px;
 		padding: 16px 20px;

@@ -1,6 +1,6 @@
-@import './variables';
-@import '../shared/styles/wp-admin';
-@import '../css/font-recoleta';
+@import "./variables";
+@import "../shared/styles/wp-admin";
+@import "../css/font-recoleta";
 
 @mixin white-box( $r: 2px ) {
 	border-radius: $r;
@@ -16,7 +16,7 @@
 
 @font-face {
 	font-family: Reforma;
-	src: url('../css/fonts/Reforma1918-Blanca.otf') format('opentype');
+	src: url(../css/fonts/Reforma1918-Blanca.otf) format("opentype");
 }
 
 .sensei-home-page {
@@ -35,9 +35,9 @@
 	}
 
 	.postbox .hndle {
-			margin: 0;
-			padding: 8px 12px;
-			cursor: unset;
+		margin: 0;
+		padding: 8px 12px;
+		cursor: unset;
 	}
 
 	.postbox .inside {
@@ -45,6 +45,7 @@
 	}
 
 	.sensei-home {
+
 		&__loader {
 			height: 80vh;
 			display: flex;
@@ -104,6 +105,7 @@
 		}
 
 		&__link {
+
 			& a {
 				text-decoration: unset;
 			}
@@ -111,7 +113,7 @@
 			&__external-icon {
 				margin-left: 4px;
 				vertical-align: text-bottom;
-				fill: currentColor;
+				fill: currentcolor;
 				width: 16px;
 				height: 16px;
 			}
@@ -127,11 +129,11 @@
 		width: 40px;
 		height: 40px;
 		margin-right: 12px;
-		color: #43AF99;
+		color: #43af99;
 	}
 
 	&__logotype {
 		width: 80px;
-		color: #26212E;
+		color: #26212e;
 	}
 }

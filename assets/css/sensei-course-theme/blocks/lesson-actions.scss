@@ -15,7 +15,9 @@ $breakpoint: 782px;
 		justify-content: center;
 		width: 100%;
 
-		& > *, .wp-block-button, &__next-lesson {
+		& > *,
+		.wp-block-button,
+		&__next-lesson {
 			flex: 1 1 0;
 			padding-left: 0;
 			padding-right: 0;
@@ -35,6 +37,7 @@ body .is-layout-flow > * + .sensei-course-theme__actions-wrapper {
 	align-items: flex-start;
 	column-gap: 40px;
 	display: flex;
+
 	.post-page-numbers {
 		opacity: 0.6;
 
