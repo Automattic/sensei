@@ -3,8 +3,10 @@
 $breakpoint: 782px;
 
 /*
-	This style file is only required when the current theme doesn't provide customizations for Learning Mode.
-	Block based themes should declare add_theme_support('sensei-learning-mode'); to enable customization via theme.json.
+	This style file is only required when the current theme doesn't provide
+	customizations for Learning Mode.
+	Block based themes should declare add_theme_support('sensei-learning-mode');
+	to enable customization via theme.json.
 */
 @import "sensei-course-theme/theme-fixes";
 @import "sensei-course-theme/buttons";
@@ -16,7 +18,7 @@ $breakpoint: 782px;
 
 .editor-styles-wrapper .sensei-course-theme__main-content,
 .sensei-course-theme {
-	--wp--preset--font-family--body-font: -apple-system, blinkmacsystemfont, inter, "Segoe UI", roboto, oxygen-sans, ubuntu, cantarell, "Helvetica Neue", sans-serif;
+	--wp--preset--font-family--body-font: -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; // stylelint-disable-line value-keyword-case -- Preserve the system font stack's browser-specific name.
 	font-family: var(--wp--preset--font-family--body-font);
 	font-size: 1.125rem;
 	font-weight: 400;
@@ -250,7 +252,7 @@ $breakpoint: 782px;
 	&.is-link {
 		background: none;
 		color: var(--sensei-primary-color);
-		line-height: 1em;
+		line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		padding: 0.83em 1.11em;
 
 		&:hover {

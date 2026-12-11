@@ -42,7 +42,7 @@ body.sensei-course-theme {
 		display: flex;
 		flex-direction: column;
 
-		& > :first-child {
+		> :first-child {
 			flex: 1;
 		}
 	}

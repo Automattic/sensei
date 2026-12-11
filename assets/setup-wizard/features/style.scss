@@ -1,3 +1,5 @@
+@use "sass:color";
+
 $bar-color: #217d7c;
 
 @keyframes bar-animation {
@@ -17,7 +19,7 @@ $bar-color: #217d7c;
 		margin-bottom: 24px;
 		font-family: $recoleta-font-family;
 		font-size: 28px;
-		line-height: 120%;
+		line-height: 120%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 
 		@media (min-width: $small-screen-break) {
 			font-size: 32px;
@@ -31,7 +33,7 @@ $bar-color: #217d7c;
 
 	&__features-progress-bar-filled {
 		background-color: $bar-color;
-		background-image: linear-gradient(135deg, lighten($bar-color, 5%) 25%, $bar-color 25%, $bar-color 50%, lighten($bar-color, 5%) 50%, lighten($bar-color, 5%) 75%, $bar-color 75%);
+		background-image: linear-gradient(135deg, color.adjust($bar-color, $lightness: 5%) 25%, $bar-color 25%, $bar-color 50%, color.adjust($bar-color, $lightness: 5%) 50%, color.adjust($bar-color, $lightness: 5%) 75%, $bar-color 75%);
 		background-size: 50px 50px;
 		height: 100%;
 		transition: 1.5s width linear;

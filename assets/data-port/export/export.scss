@@ -20,12 +20,12 @@
 				margin-bottom: 0;
 			}
 
-			// Visually hide the per-row FormTokenField label — the row's CheckboxControl
-			// is the visible heading; the label exists only to give screen readers a name
-			// for the input.
+			// Visually hide the per-row FormTokenField label — the row's
+			// CheckboxControl is the visible heading; the label exists only
+			// to give screen readers a name for the input.
 			.components-form-token-field__label {
 				border: 0;
-				clip: rect(1px, 1px, 1px, 1px);
+				clip: rect(1px, 1px, 1px, 1px); // stylelint-disable-line property-no-deprecated -- Keep the label visually hidden for screen readers.
 				height: 1px;
 				margin: -1px;
 				overflow: hidden;

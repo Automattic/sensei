@@ -7,7 +7,7 @@ div[data-type="sensei-lms/course-outline"] {
 	.wp-block-sensei-lms-course-outline__placeholder {
 
 		.components-placeholder__instructions {
-			line-height: 1.3125rem;
+			line-height: 1.3125rem; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the line box aligned to the root font size.
 			margin-bottom: 1rem;
 		}
 
@@ -39,10 +39,6 @@ div[data-type="sensei-lms/course-outline"] {
 				flex-shrink: 1;
 				transition: all 0.2s ease-out;
 
-				&::is(ul) {
-					padding: 0;
-				}
-
 				&__intro {
 					display: flex;
 					flex: 1 1;
@@ -68,7 +64,7 @@ div[data-type="sensei-lms/course-outline"] {
 					margin-bottom: 14.4px;
 
 					li {
-						line-height: 1.5rem;
+						line-height: 1.5rem; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the line box aligned to the root font size.
 					}
 				}
 
@@ -83,7 +79,7 @@ div[data-type="sensei-lms/course-outline"] {
 					li {
 						border: solid 0.0625rem $gray-5;
 						border-radius: 0.125rem;
-						line-height: 1rem;
+						line-height: 1rem; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the line box aligned to the root font size.
 						padding: 1.25rem;
 						margin-bottom: 0.5rem;
 						transition: background-color 0.4s ease-out;
@@ -157,7 +153,7 @@ div[data-type="sensei-lms/course-outline"] {
 					li {
 						align-items: center;
 						display: flex;
-						line-height: 1.5rem;
+						line-height: 1.5rem; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the line box aligned to the root font size.
 						margin: 0;
 
 						&:first-of-type {

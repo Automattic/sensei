@@ -58,8 +58,8 @@ body {
 	.wp-block-post-content {
 		margin-top: 40px;
 
-		& > *,
-		& ~ div > *,
+		> *,
+		~ div > *,
 		.wp-block-group__inner-container > * {
 			max-width: var(--content-size) !important;
 			margin-left: auto;
@@ -68,7 +68,7 @@ body {
 
 		&,
 		& > &,
-		& ~ div {
+		~ div {
 			max-width: unset !important;
 			width: unset !important;
 			padding: 0 !important;
@@ -117,7 +117,7 @@ body {
 				gap: 1.25rem;
 				margin: 0;
 
-				& > * {
+				> * {
 					flex: 1 0 0;
 				}
 

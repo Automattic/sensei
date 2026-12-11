@@ -1,9 +1,11 @@
-/*-----------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 
-/* Sensei frontend  Stylesheet Sensei.css                                            */
+/* Sensei frontend  Stylesheet Sensei.css */
 
-/*-----------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 
+
+@use "sass:color";
 
 /**
  * Variables
@@ -105,7 +107,7 @@ a.sensei-certificate-link {
 
 	.course-author,
 	.sensei-course-meta {
-		color: lighten($color_body, 20%);
+		color: color.adjust($color_body, $lightness: 20%);
 		font-size: 0.9em;
 
 		a {
@@ -158,7 +160,7 @@ a.sensei-certificate-link {
 			p.lesson-meta {
 				font-style: italic;
 				font-size: 0.9em;
-				color: lighten($color_body, 20%);
+				color: color.adjust($color_body, $lightness: 20%);
 
 				a {
 					color: #555;
@@ -241,7 +243,7 @@ a.sensei-certificate-link {
 		@include border_radius(5px);
 		color: #fff;
 		font-weight: 700;
-		background: darken($bg_dark, 5%);
+		background: color.adjust($bg_dark, $lightness: -5%);
 		display: inline-block;
 
 		&::before {
@@ -289,7 +291,7 @@ a.sensei-certificate-link {
 	margin: 2em 0;
 	padding: 0.5em 1em;
 	font-style: italic;
-	color: lighten($color_body, 20%);
+	color: color.adjust($color_body, $lightness: 20%);
 	clear: both;
 
 	&::before {
@@ -301,7 +303,7 @@ a.sensei-certificate-link {
 .lesson-tags {
 	margin: 2em 0;
 	font-style: italic;
-	color: lighten($color_body, 20%);
+	color: color.adjust($color_body, $lightness: 20%);
 	font-size: 0.9em;
 }
 
@@ -354,16 +356,16 @@ a.sensei-certificate-link {
 						list-style: none;
 
 						&.right_answer {
-							color: green;
+							color: #008000;
 						}
 
 						&.user_right {
-							color: green;
+							color: #008000;
 							font-weight: 700;
 						}
 
 						&.user_wrong {
-							color: red;
+							color: #f00;
 						}
 
 						input {
@@ -386,13 +388,13 @@ a.sensei-certificate-link {
 					}
 
 					&.user_right {
-						color: green;
-						border-color: green;
+						color: #008000;
+						border-color: #008000;
 					}
 
 					&.user_wrong {
-						color: red;
-						border-color: red;
+						color: #f00;
+						border-color: #f00;
 					}
 
 					.notes {
@@ -609,7 +611,7 @@ div.sensei-quiz-actions {
 			font-family: $fontawesome;
 			display: inline-block;
 			margin-right: 0.168em;
-			line-height: 1em;
+			line-height: 1;
 			width: 1em;
 			content: "\f13e";
 		}
@@ -661,7 +663,7 @@ section.entry span.course-lesson-progress {
 		}
 
 		label {
-			line-height: 2em;
+			line-height: 2em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		}
 
 		label.hidden {
@@ -678,7 +680,7 @@ section.entry span.course-lesson-progress {
 		}
 
 		.required {
-			color: red;
+			color: #f00;
 			font-weight: 700;
 			border: 0;
 		}
@@ -696,12 +698,12 @@ section.entry span.course-lesson-progress {
 			width: 100%;
 			margin: 0;
 			outline: 0;
-			line-height: 1em;
+			line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		}
 
 		textarea {
 			height: 4em;
-			line-height: 1.5em;
+			line-height: 1.5em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 			display: block;
 			-moz-box-shadow: none;
 			-webkit-box-shadow: none;
@@ -980,7 +982,7 @@ section.entry span.course-lesson-progress {
 	font-size: 16px;
 	position: relative;
 	margin: 20px 0; /* Just for demo spacing */
-	background: darken($bg_light, 5%);
+	background: color.adjust($bg_light, $lightness: -5%);
 	-moz-border-radius: 25px;
 	-webkit-border-radius: 25px;
 	border-radius: 25px;
@@ -1049,11 +1051,11 @@ section.entry span.course-lesson-progress {
 	}
 }
 
-/*-------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 
 /* 1. Info Boxes */
 
-/*-------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 .sensei,
 .course-container,
 .course,
@@ -1073,10 +1075,10 @@ section.entry span.course-lesson-progress {
 			}
 
 			a {
-				color: darken($error, 10%);
+				color: color.adjust($error, $lightness: -10%);
 
 				&:hover {
-					color: darken($error, 15%);
+					color: color.adjust($error, $lightness: -15%);
 				}
 			}
 		}
@@ -1091,10 +1093,10 @@ section.entry span.course-lesson-progress {
 			}
 
 			a {
-				color: darken($success, 10%);
+				color: color.adjust($success, $lightness: -10%);
 
 				&:hover {
-					color: darken($success, 15%);
+					color: color.adjust($success, $lightness: -15%);
 				}
 			}
 		}
@@ -1178,8 +1180,8 @@ section.entry span.course-lesson-progress {
 			text-transform: uppercase;
 			float: right;
 			background: none;
-			color: darken($success, 10%);
-			border: 2px solid darken($success, 10%);
+			color: color.adjust($success, $lightness: -10%);
+			border: 2px solid color.adjust($success, $lightness: -10%);
 
 			&:hover {
 				background: $success;
@@ -1219,7 +1221,7 @@ section.entry span.course-lesson-progress {
 		}
 
 		&:hover {
-			background: darken($bg_light, 3%);
+			background: color.adjust($bg_light, $lightness: -3%);
 		}
 	}
 }
@@ -1305,12 +1307,12 @@ body.tax-module #main .lesson-content .lesson-meta {
 		}
 
 		&::before {
-			font-family: FontAwesomeSensei;
+			font-family: FontAwesomeSensei; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 			display: inline-block;
 			font-size: 100%;
 			margin-right: 0.618em;
 			font-weight: 400;
-			line-height: 1em;
+			line-height: 1;
 			width: 1em;
 
 		}
@@ -1328,6 +1330,9 @@ body.tax-module #main .lesson-content .lesson-meta {
 /**
  * Imports
  */
+// Keep this Sass import in cascade order.
+// stylelint-disable no-invalid-position-at-import-rule
 @import "grid";
 @import "notices";
 @import "../blocks/quiz/question-block/question";
+// stylelint-enable no-invalid-position-at-import-rule

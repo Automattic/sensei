@@ -15,7 +15,8 @@ body.sensei-course-theme {
 .wp-site-blocks {
 	padding: 0 !important;
 	margin: 0 !important;
-	// This var needs to be in another level because we update the `--sensei-lm-header-height` in the body.
+	// This var needs to be in another level because we update the `--sensei-lm-
+	// header-height` in the body.
 	--full-header-height: calc(var(--sensei-lm-header-height) + var(--top-offset));
 }
 

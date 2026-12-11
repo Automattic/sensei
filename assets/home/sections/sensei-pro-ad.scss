@@ -37,7 +37,7 @@
 			ul {
 				margin-top: 24px;
 				margin-bottom: 0;
-				line-height: 140%;
+				line-height: 140%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 			}
 
 			li {

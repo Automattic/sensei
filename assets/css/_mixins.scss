@@ -27,22 +27,22 @@ $fontpath: "includes/fonts/";
  * Functions
  */
 @mixin iconafter() {
-	font-family: FontAwesomeSensei;
+	font-family: FontAwesomeSensei; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 	display: inline-block;
 	font-size: 100%;
 	margin-left: 0.618em;
 	font-weight: 400;
-	line-height: 1em;
+	line-height: 1;
 	width: 1em;
 }
 
 @mixin iconbefore() {
-	font-family: FontAwesomeSensei;
+	font-family: FontAwesomeSensei; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 	display: inline-block;
 	font-size: 100%;
 	margin-right: 0.618em;
 	font-weight: 400;
-	line-height: 1em;
+	line-height: 1;
 	width: 1em;
 }
 

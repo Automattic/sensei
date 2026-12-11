@@ -1,3 +1,4 @@
+@use "sass:color";
 @import "variables";
 @import "@wordpress/base-styles/colors";
 @import "@wordpress/base-styles/variables";
@@ -45,11 +46,11 @@ body.sensei-color {
 
 			&:hover,
 			&:active {
-				color: lighten($link, 20%);
+				color: color.adjust($link, $lightness: 20%);
 			}
 
 			&:not(.components-button):focus {
-				color: darken($link, 20%);
+				color: color.adjust($link, $lightness: -20%);
 				box-shadow: 0 0 0 1px $link-primary, 0 0 2px 1px rgba($link-primary, 0.8);
 			}
 		}
@@ -59,11 +60,11 @@ body.sensei-color {
 
 			&:hover,
 			&:active {
-				color: lighten($link-primary, 20%);
+				color: color.adjust($link-primary, $lightness: 20%);
 			}
 
 			&:focus {
-				color: darken($link-primary, 20%);
+				color: color.adjust($link-primary, $lightness: -20%);
 			}
 		}
 

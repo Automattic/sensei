@@ -17,12 +17,12 @@ $gray-400: #ccc;
 		position: relative;
 	}
 
-	& > .block-editor-inner-blocks > .block-editor-block-list__layout > .block-list-appender {
+	> .block-editor-inner-blocks > .block-editor-block-list__layout > .block-list-appender {
 		margin: auto;
 		position: relative;
 	}
 
-	& > .block-editor-inner-blocks > .block-editor-block-list__layout {
+	> .block-editor-inner-blocks > .block-editor-block-list__layout {
 		margin-left: 0;
 	}
 
@@ -70,7 +70,7 @@ $gray-400: #ccc;
 		margin-bottom: $default-block-margin;
 
 		&::before,
-		& > span::before {
+		> span::before {
 			content: "";
 			flex: 1;
 			background-color: currentcolor;
@@ -79,7 +79,7 @@ $gray-400: #ccc;
 			flex-basis: 100%;
 		}
 
-		& > span {
+		> span {
 			display: flex;
 			align-items: center;
 			flex-basis: 100%;

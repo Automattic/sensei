@@ -103,7 +103,7 @@
 				border: 1px solid currentcolor;
 			}
 
-			& ~ * .sensei-course-theme__secondary-sidebar {
+			~ * .sensei-course-theme__secondary-sidebar {
 				position: relative;
 				top: calc(80vh + 48px);
 				width: var(--sensei-lm-sidebar-width);

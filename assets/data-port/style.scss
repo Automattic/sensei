@@ -79,7 +79,7 @@ $alert-red: #d94f4f;
 		text-align: center;
 		position: relative;
 		border-bottom: 4px solid #ccc;
-		line-height: 1.4em;
+		line-height: 1.4em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 	}
 
 	li::before {
@@ -139,11 +139,11 @@ $alert-red: #d94f4f;
 		color: $text_primary;
 		font-size: 24px;
 		font-weight: 400;
-		line-height: 1em;
+		line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 	}
 
 	p {
-		line-height: 1.75em;
+		line-height: 1.75em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		font-size: 16px;
 		color: $text_secondary;
 		margin: 24px 0;

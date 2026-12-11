@@ -69,7 +69,7 @@ div.question_boolean_fields {
 }
 
 .sortable-course-list .course span::before {
-	font-family: dashicons;
+	font-family: dashicons; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 	content: "\f333";
 	font-size: 170%;
 	vertical-align: bottom;
@@ -118,7 +118,7 @@ div.question_boolean_fields {
 }
 
 .sortable-lesson-list .lesson span::before {
-	font-family: dashicons;
+	font-family: dashicons; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 	content: "\f333";
 	font-size: 170%;
 	vertical-align: bottom;
@@ -231,13 +231,13 @@ div.question_boolean_fields {
 /* Students */
 .sensei-lms_page_sensei_learners {
 
-	#add_learner_search + .select2-container {
+	#add_learner_search + .select2-container { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
 		max-width: 300px;
 	}
 
 	@media only screen and (min-width: 768px) {
 
-		#add_learner_search + .select2-container {
+		#add_learner_search + .select2-container { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
 			max-width: 500px;
 		}
 	}
@@ -265,13 +265,13 @@ div.question_boolean_fields {
 		}
 	}
 
-	#add_learner_submit {
+	#add_learner_submit { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
 		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 
-	#add_learner_submit[disabled] {
+	#add_learner_submit[disabled] { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
 		background-color: #037aba !important;
 		color: #66afd6 !important;
 		border-color: #037aba !important;

@@ -278,7 +278,7 @@ textarea {
 input[type="checkbox"] + label {
 	display: inline;
 	margin-left: 0.5em;
-	line-height: 1em;
+	line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 }
 
 /**
@@ -709,7 +709,7 @@ p.has-drop-cap:not(:focus)::first-letter {
 
 .wp-block-post-comments form .comment-form-cookies-consent input[type="checkbox"] {
 	border: 0;
-	clip: rect(1px, 1px, 1px, 1px);
+	clip: rect(1px, 1px, 1px, 1px); // stylelint-disable-line property-no-deprecated -- Keep the existing screen-reader-only clipping fallback.
 	clip-path: inset(50%);
 	height: 1px;
 	margin: -1px;

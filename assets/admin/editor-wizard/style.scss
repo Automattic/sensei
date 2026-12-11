@@ -43,7 +43,7 @@
 		height: 670px;
 	}
 
-	& .components-modal__content {
+	.components-modal__content {
 		padding: 0;
 		margin-top: 0;
 
@@ -227,7 +227,7 @@
 
 	&__form {
 
-		& label {
+		label {
 			font-weight: 700;
 		}
 	}

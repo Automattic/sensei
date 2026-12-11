@@ -5,7 +5,7 @@ $sensei-notice-icon-width: 30px;
 
 /* Sensei Notice */
 .sensei-notice {
-	@import "../shared/styles/wp-admin";
+	@import "../shared/styles/wp-admin"; // stylelint-disable-line no-invalid-position-at-import-rule -- Sass scopes these styles to the surrounding selector.
 
 	border-left-color: $primary;
 	display: flex;

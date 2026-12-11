@@ -10,7 +10,7 @@ $desktop_min_width: 783px;
 	.wp-block-sensei-lms-lesson-actions {
 
 		.wp-block-button__link {
-			line-height: 100%;
+			line-height: 100%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		}
 	}
 }
@@ -60,12 +60,12 @@ $desktop_min_width: 783px;
 
 .is-layout-flow {
 
-	& > * + * {
+	> * + * {
 		margin-block-start: 1.5rem;
 		margin-block-end: 0;
 	}
 
-	& > * + .sensei-course-theme__main-content {
+	> * + .sensei-course-theme__main-content {
 		margin-top: 0;
 	}
 }
@@ -91,16 +91,16 @@ $desktop_min_width: 783px;
 
 	.is-layout-flow {
 
-		& > * + * {
+		> * + * {
 			margin-block-start: 2.5rem;
 			margin-block-end: 0;
 		}
 
-		& > * + .sensei-course-theme__main-content {
+		> * + .sensei-course-theme__main-content {
 			margin-top: 0;
 		}
 
-		& > * + .wp-block-post-title {
+		> * + .wp-block-post-title {
 			margin-block-start: 1.5rem;
 		}
 	}

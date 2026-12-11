@@ -98,7 +98,7 @@ $toogle-size: 26px;
 	&-input:disabled {
 		cursor: not-allowed;
 
-		& + .sensei-lms-question-block__option-toggle__control {
+		+ .sensei-lms-question-block__option-toggle__control {
 			opacity: 0.3;
 		}
 	}

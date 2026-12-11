@@ -1,7 +1,7 @@
 // Style applied only when the user is editing the Sensei Email content
 .post-type-sensei_email,
 .editor-styles-wrapper:has(.email__wrapper) {
-	@import "./email-style";
+	@import "./email-style"; // stylelint-disable-line no-invalid-position-at-import-rule -- Sass scopes these styles to the surrounding selector.
 
 	.wp-block-post-content *,
 	.block-editor-block-list__layout * {
@@ -24,7 +24,8 @@
 }
 
 
-// This style is applied only when the user is editing the page layout via site-editor
+// This style is applied only when the user is editing the page layout via site-
+// editor
 :has(.email__wrapper) {
 
 	.editor-styles-wrapper {

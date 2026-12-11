@@ -30,8 +30,11 @@
 			}
 		}
 
-		/* Fixes left or right alignment of filter block or post template breaking the design in Divi */
-		& > * {
+		/*
+		 * Fixes left or right alignment of filter block or post template
+		 * breaking the design in Divi
+		 */
+		> * {
 			clear: both;
 		}
 	}

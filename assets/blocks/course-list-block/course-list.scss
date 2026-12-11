@@ -69,7 +69,7 @@ $block: ".wp-block-sensei-lms-course-list";
 		.wp-block-post {
 			display: flex;
 
-			& > .wp-block {
+			> .wp-block {
 				width: 100%;
 			}
 
@@ -82,7 +82,7 @@ $block: ".wp-block-sensei-lms-course-list";
 					width: 100%;
 					gap: 18px;
 
-					& > * {
+					> * {
 						margin-block-start: 0;
 						margin-block-end: 0;
 					}
@@ -179,17 +179,17 @@ $block: ".wp-block-sensei-lms-course-list";
 		font-size: var(--wp--preset--font-size--x-small);
 	}
 
-	& #{$block} .sensei-lms-course-list-featured-label__text {
+	#{$block} .sensei-lms-course-list-featured-label__text {
 		background-color: var(--wp--preset--color--foreground);
 		color: var(--wp--preset--color--background);
 	}
 
-	& #{$block} .wp-block-post {
+	#{$block} .wp-block-post {
 		margin-bottom: 0;
 		padding-bottom: 0;
 	}
 
-	& #{$block} .wp-block-post-featured-image {
+	#{$block} .wp-block-post-featured-image {
 		margin: 0;
 	}
 

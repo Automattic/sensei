@@ -1,8 +1,8 @@
-/*-----------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 
 /* Backend Global Stylesheet */
 
-/*-----------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 
 @import "./admin-notices";
 
@@ -15,7 +15,7 @@
 }
 
 /* Sensei LMS menu */
-body #toplevel_page_sensei {
+body #toplevel_page_sensei { // stylelint-disable-line selector-id-pattern -- Match WordPress's admin markup.
 	@media ( max-width: 782px ) {
 
 		.wp-menu-image {
@@ -35,18 +35,27 @@ body #toplevel_page_sensei {
 }
 
 /* Dashboard At a Glance */
+// Match WordPress's admin markup.
+// stylelint-disable selector-id-pattern
 #dashboard_right_now a.course-count::before,
 #dashboard_right_now span.course-count::before {
+	// stylelint-enable selector-id-pattern
 	content: "\f331";
 }
 
+// Match WordPress's admin markup.
+// stylelint-disable selector-id-pattern
 #dashboard_right_now a.lesson-count::before,
 #dashboard_right_now span.lesson-count::before {
+	// stylelint-enable selector-id-pattern
 	content: "\f163";
 }
 
+// Match WordPress's admin markup.
+// stylelint-disable selector-id-pattern
 #dashboard_right_now a.question-count::before,
 #dashboard_right_now span.question-count::before {
+	// stylelint-enable selector-id-pattern
 	content: "\f223";
 }
 
