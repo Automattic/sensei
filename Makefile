@@ -41,6 +41,15 @@ destroy: ## Remove this worktree environment and its data
 env-status: ## Show selected environment status and URLs
 	$(WP_ENV) status
 
+env-prepare: ## Reserve/reuse exact environment identity and ports without starting Docker services
+	$(WP_ENV) prepare
+
+env-url-status: ## Compare the selected site's stored and effective WordPress URLs
+	$(WP_ENV) url-status
+
+env-check: ## Verify isolated WordPress URLs and login redirects before browser login
+	$(WP_ENV) url-check
+
 env-list: ## List managed environments across worktrees
 	$(WP_ENV) list
 
@@ -103,4 +112,4 @@ build: ## Build plugin zip via wp-env (requires: make up)
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
-.PHONY: env-status env-list env-prune env-retry install install-php up down destroy logs shell wp test-php test-php-filter lint psalm changelog build help
+.PHONY: env-status env-prepare env-url-status env-check env-list env-prune env-retry install install-php up down destroy logs shell wp test-php test-php-filter lint psalm changelog build help

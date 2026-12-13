@@ -2,12 +2,13 @@
 const { siteUrls } = require( './env/site-urls.cjs' );
 const registry = require( './env/registry.cjs' );
 const environment = require( './env/environment.cjs' );
+const cloning = require( './env/clone.cjs' );
 
 async function main( args ) {
 	const command = args.shift();
 	if ( ! command || [ 'help', '--help' ].includes( command ) ) {
 		console.log(
-			'Usage: node scripts/sensei-env.cjs start|stop|status|list|destroy|prune|migrate|retry|exec|run|logs|reset tests\nstart options: --name NAME, --clone-from ID|sensei-lms, --no-clone\ndestroy --id ID: remove an exact non-primary environment without its checkout\nmigrate [--from ORIGINAL_HOME]: preserve existing IDs when upgrading a registry\nSee docs/development/worktree-environments.md.'
+			'Usage: node scripts/sensei-env.cjs prepare|start|stop|status|url-status|url-check|url-migrate|list|destroy|prune|migrate|retry|exec|run|logs|reset tests\nstart options: --name NAME, --clone-from ID|sensei-lms, --no-clone\ndestroy --id ID: remove an exact non-primary environment without its checkout\nmigrate [--from ORIGINAL_HOME]: preserve existing IDs when upgrading a registry\nSee docs/development/worktree-environments.md.'
 		);
 		return;
 	}
@@ -66,6 +67,41 @@ async function main( args ) {
 			'Configuration, runtime, and ports are managed by this tool.'
 		);
 	}
+	if ( command === 'prepare' ) {
+		const options = cloning.parseStartOptions( args );
+		if ( options.args.length ) {
+			throw new Error(
+				'prepare accepts only --name, --clone-from and --no-clone; it never starts wp-env.'
+			);
+		}
+		const state = await environment.create( options );
+		if (
+			options.name &&
+			state.name !== registry.nameSlug( options.name )
+		) {
+			throw new Error(
+				'The saved environment name is fixed; prepare will not replace an existing assignment.'
+			);
+		}
+		process.stdout.write(
+			JSON.stringify(
+				{
+					id: state.id,
+					project: state.project,
+					worktree: state.worktree,
+					environment_home: registry.directory( state.id ),
+					config: registry.configPath( state ),
+					port: state.port,
+					testsPort: state.testsPort,
+					urls: siteUrls( state ),
+					initialized: state.initialized,
+				},
+				null,
+				2
+			) + '\n'
+		);
+		return;
+	}
 	if ( command === 'start' ) {
 		return environment.start( args );
 	}
@@ -83,6 +119,46 @@ async function main( args ) {
 	}
 	if ( command === 'retry' ) {
 		return environment.retryInitialization( state );
+	}
+	if ( [ 'url-status', 'url-check', 'url-migrate' ].includes( command ) ) {
+		const options = {};
+		while ( args.length ) {
+			const arg = args.shift();
+			if ( arg === '--tests' || arg === '--apply' ) {
+				options[ arg.slice( 2 ) ] = true;
+			} else if (
+				[ '--old-url', '--backup' ].includes( arg ) &&
+				args.length
+			) {
+				options[ arg === '--old-url' ? 'oldUrl' : 'backup' ] =
+					args.shift();
+			} else {
+				throw new Error(
+					'Usage: url-status|url-check [--tests]; url-migrate --old-url URL [--tests] [--apply --backup /sensei-private/NAME.sql]'
+				);
+			}
+		}
+		if ( command === 'url-migrate' ) {
+			if ( ! options.oldUrl ) {
+				throw new Error(
+					'url-migrate requires --old-url; defaults to a dry run. Apply requires --apply and --backup.'
+				);
+			}
+			process.stdout.write(
+				( await environment.migrateUrls( state, options ) ) + '\n'
+			);
+		} else {
+			process.stdout.write(
+				JSON.stringify(
+					await environment[
+						command === 'url-check' ? 'checkUrls' : 'urlStatus'
+					]( state, options.tests ),
+					null,
+					2
+				) + '\n'
+			);
+		}
+		return;
 	}
 
 	if ( command === 'exec' && ! state.initialized ) {

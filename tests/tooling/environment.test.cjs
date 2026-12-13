@@ -1580,6 +1580,24 @@ for ( const [ definition, value, expected ] of [
 	} );
 }
 
+test( 'prepare reserves an exact environment before startup and reuses that assignment on retry', () => {
+	const { linked } = primaryAndLinkedEnvironment();
+	fs.rmSync( registry.directory( linked.id ), { recursive: true } );
+	fs.cpSync( path.join( environment.toolRoot, 'scripts/env' ), path.join( linked.worktree, 'scripts/env' ), { recursive: true } );
+	fs.copyFileSync( path.join( environment.toolRoot, 'scripts/sensei-env.cjs' ), path.join( linked.worktree, 'scripts/sensei-env.cjs' ) );
+	const prepare = () => JSON.parse( execFileSync( process.execPath, [ path.join( linked.worktree, 'scripts/sensei-env.cjs' ), 'prepare', '--no-clone' ], { cwd: linked.worktree, encoding: 'utf8', env: process.env } ) );
+
+	const first = prepare();
+	const second = prepare();
+
+	assert.deepEqual( second, first );
+	assert.equal( first.id, registry.identity( linked.worktree ) );
+	assert.equal( first.environment_home, registry.directory( first.id ) );
+	assert.equal( first.initialized, false );
+	assert.match( first.urls.development, /^http:\/\/sensei-[a-f0-9]+\.localhost:\d+$/ );
+	assert.equal( fs.existsSync( path.join( first.environment_home, 'runtime' ) ), false );
+} );
+
 test( 'create gives Docker projects and wp-env builds readable names without changing identity', async () => {
 	const { linked } = primaryAndLinkedEnvironment();
 	fs.rmSync( registry.directory( linked.id ), { recursive: true } );

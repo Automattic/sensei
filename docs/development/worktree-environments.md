@@ -88,6 +88,40 @@ Apache reject login stylesheets and scripts with HTTP 400.
 Use the URLs from `make env-status`. New and cloned sites use these hostnames
 from the start. Startup does not replace stored URLs in existing databases.
 
+Before starting a new stack, `make env-prepare` emits its exact saved ID, project,
+private environment home, ports and URLs as JSON. It reserves or reuses registry
+ownership without starting services or initializing a database. Record this
+identity in Workbench or the review registry before provisioning. Repeat prepare
+to recover the same assignment after an interruption; it does not create another
+environment. Source discovery may inspect existing Docker metadata.
+
+
+Run `make env-url-status` to compare the selected database's stored URLs with
+WordPress's effective URLs. Run `make env-check` before browser login; it also
+checks login redirects without sending browser cookies and refuses another
+origin. Both commands are read-only. Use `node scripts/sensei-env.cjs url-check
+--tests` for the separate test site.
+
+For an older site's URL migration, preview the selected development database:
+
+```sh
+node scripts/sensei-env.cjs url-migrate --old-url OLD_URL
+```
+
+After reviewing the preview, explicitly apply with a new backup path outside the
+web root:
+
+```sh
+node scripts/sensei-env.cjs url-migrate --old-url OLD_URL --apply --backup /sensei-private/before-hostname.sql
+```
+
+The apply command refuses an existing backup, exports the selected database
+before changing it, and uses WP-CLI's serialized-data-aware replacement. Add
+`--tests` to both commands for the independent test database, using a backup
+filename beneath `/sensei-tests-private/`. Startup never runs this migration. Existing browser cookies
+are separate from Docker data; do not clear all localhost cookies or unrelated
+browser sessions as part of environment teardown.
+
 Before reusing an existing site created with a `localhost` URL, back up its database
 and replace the former URL with the new URL from `make env-status`. Use WP-CLI
 inside wp-env so serialized values are updated safely:
