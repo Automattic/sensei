@@ -18,7 +18,7 @@ $breakpoint: 782px;
 
 .editor-styles-wrapper .sensei-course-theme__main-content,
 .sensei-course-theme {
-	--wp--preset--font-family--body-font: -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; // stylelint-disable-line value-keyword-case -- Preserve the system font stack's browser-specific name.
+	--wp--preset--font-family--body-font: -apple-system, "BlinkMacSystemFont", "Inter", "Segoe UI", "Roboto", "Oxygen-Sans", "Ubuntu", "Cantarell", "Helvetica Neue", sans-serif;
 	font-family: var(--wp--preset--font-family--body-font);
 	font-size: 1.125rem;
 	font-weight: 400;
