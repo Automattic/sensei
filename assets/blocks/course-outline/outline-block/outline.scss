@@ -1,5 +1,6 @@
 .wp-block-sensei-lms-course-outline {
-	&__arrow[type='button'] {
+
+	&__arrow[type="button"] {
 		display: flex;
 		padding: 0;
 		background: none;
@@ -7,23 +8,27 @@
 		color: inherit;
 		margin: 0 -5px 0 10px;
 		cursor: pointer;
+
 		svg {
 			transition: transform 250ms linear;
 		}
+
 		svg {
 			width: 32px;
 			height: 32px;
 			margin: -12px 0;
-			fill: currentColor;
+			fill: currentcolor;
 		}
 
-		&:hover, &:focus {
+		&:hover,
+		&:focus {
 			text-decoration: none;
 		}
 
 		&.sensei-collapsed {
+
 			svg {
-				transform: rotate(180deg)
+				transform: rotate(180deg);
 			}
 		}
 	}

@@ -1,9 +1,11 @@
 @media screen and (max-width: ($breakpoint - 1)) {
+
 	body {
 		--sensei-lm-sidebar-width: 0px;
 	}
 
 	.sensei-course-theme {
+
 		&--sidebar-open {
 			--sensei-lm-header-height: 90px;
 			overflow: hidden;
@@ -35,13 +37,15 @@
 		}
 
 		&__header {
+
 			&__container {
 				align-items: flex-start !important;
 				padding-top: 12px;
 				overflow: hidden;
 			}
 
-			.sensei-course-theme-course-progress, .sensei-course-theme-prev-next-lesson-text {
+			.sensei-course-theme-course-progress,
+			.sensei-course-theme-prev-next-lesson-text {
 				display: none;
 			}
 
@@ -83,7 +87,7 @@
 			left: 0;
 			right: 0;
 			background: var(--sensei-background-color);
-			box-shadow: 0px 3px 30px rgba(25, 30, 35, 0.2);
+			box-shadow: 0 3px 30px rgba(25, 30, 35, 0.2);
 			transition: bottom 800ms ease-in;
 
 			padding: 12px !important;

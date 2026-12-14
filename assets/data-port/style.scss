@@ -21,16 +21,17 @@ $gray: #646970;
 $text_primary: $gray-80;
 $text_secondary: $gray-60;
 
-$white: #ffffff;
+$white: #fff;
 
 $alert-red: #d94f4f;
 
-@import 'import/done/import-done';
-@import 'export/export';
-@import 'import/upload/upload-page';
-@import 'import/import-progress/progressbar';
+@import "import/done/import-done";
+@import "export/export";
+@import "import/upload/upload-page";
+@import "import/import-progress/progressbar";
 
 .sensei-import {
+
 	&__main-loader {
 		position: fixed;
 		left: 50%;
@@ -78,11 +79,11 @@ $alert-red: #d94f4f;
 		text-align: center;
 		position: relative;
 		border-bottom: 4px solid #ccc;
-		line-height: 1.4em;
+		line-height: 1.4em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 	}
 
 	li::before {
-		content: '';
+		content: "";
 		border: 4px solid #ccc;
 		border-radius: 100%;
 		width: 4px;
@@ -137,12 +138,12 @@ $alert-red: #d94f4f;
 	h2 {
 		color: $text_primary;
 		font-size: 24px;
-		font-weight: normal;
-		line-height: 1em;
+		font-weight: 400;
+		line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 	}
 
 	p {
-		line-height: 1.75em;
+		line-height: 1.75em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		font-size: 16px;
 		color: $text_secondary;
 		margin: 24px 0;
@@ -161,7 +162,7 @@ $alert-red: #d94f4f;
 		}
 
 		.error {
-			color: $alert-red
+			color: $alert-red;
 		}
 
 		.sensei-data-port-notice {
@@ -216,12 +217,15 @@ $alert-red: #d94f4f;
 	width: 100%;
 	border-spacing: 0;
 
-	td, th {
+	td,
+	th {
 		padding: 5px;
 	}
 
 	tbody tr:nth-child(2n+1) {
-		td, th {
+
+		td,
+		th {
 			background-color: $gray-0;
 		}
 	}

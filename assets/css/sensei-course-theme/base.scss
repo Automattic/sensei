@@ -1,22 +1,23 @@
 $breakpoint: 783px;
 
 
-body, .editor-styles-wrapper {
+body,
+.editor-styles-wrapper {
 	// Try to pick up global styles, customizer or theme colors.
-	--sensei-background-color: var(--sensei-background-color-global, var(--sensei-course-theme-background-color, var(--wp--preset--color--background, #FFFFFF)));
-	--sensei-button-fill-hover-color: #FFFFFF;
-	--sensei-button-outline-hover-color: #F0F0F0;
-	--sensei-button-text-color: #26212E;
-	--sensei-course-progress-bar-color: #DCDCDE;
-	--sensei-course-progress-bar-inner-color: #30968B;
+	--sensei-background-color: var(--sensei-background-color-global, var(--sensei-course-theme-background-color, var(--wp--preset--color--background, #fff)));
+	--sensei-button-fill-hover-color: #fff;
+	--sensei-button-outline-hover-color: #f0f0f0;
+	--sensei-button-text-color: #26212e;
+	--sensei-course-progress-bar-color: #dcdcde;
+	--sensei-course-progress-bar-inner-color: #30968b;
 	--sensei-lesson-meta-color: #646970;
 	--sensei-locked-lesson-color: #646970;
 	--sensei-module-lesson-color: #101517;
-	--sensei-pagination-color: #191E23;
-	--sensei-primary-color: var(--sensei-primary-color-global, var(--sensei-course-theme-primary-color, var(--wp--preset--color--primary, #155E65)));
-	--sensei-primary-contrast-color: var(--sensei-background-color, #FFFFFF);
-	--sensei-secondary-color: #43AF99;
-	--sensei-text-color: var(--sensei-text-color-global, var(--sensei-course-theme-foreground-color, var(--wp--preset--color--text, var(--wp--preset--color--foreground, #1E1E1E))));
+	--sensei-pagination-color: #191e23;
+	--sensei-primary-color: var(--sensei-primary-color-global, var(--sensei-course-theme-primary-color, var(--wp--preset--color--primary, #155e65)));
+	--sensei-primary-contrast-color: var(--sensei-background-color, #fff);
+	--sensei-secondary-color: #43af99;
+	--sensei-text-color: var(--sensei-text-color-global, var(--sensei-course-theme-foreground-color, var(--wp--preset--color--text, var(--wp--preset--color--foreground, #1e1e1e))));
 
 	--border-color: rgba(125, 125, 125, 0.3);
 }

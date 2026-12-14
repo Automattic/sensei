@@ -1,11 +1,13 @@
 /* This file loads for all themes except Course. */
-@import '../../shared/styles/variables';
-@import '@wordpress/base-styles/breakpoints';
+@import "../../shared/styles/variables";
+@import "@wordpress/base-styles/breakpoints";
 
-$textColor: #1E1E1E;
+$textColor: #1e1e1e;
 
 .sensei-course-theme__quiz {
+
 	&__main-content {
+
 		.wp-block-post-title {
 			margin-bottom: 3.75rem;
 
@@ -21,7 +23,8 @@ $textColor: #1E1E1E;
 }
 
 .wp-block-sensei-lms-question-answers {
-	& * {
+
+	* {
 		font-size: 1.125rem;
 	}
 
@@ -32,7 +35,7 @@ $textColor: #1E1E1E;
 		font-weight: 400;
 
 		a {
-			color: #155E65
+			color: #155e65;
 		}
 	}
 
@@ -42,6 +45,7 @@ $textColor: #1E1E1E;
 }
 
 .wp-block-sensei-lms-quiz {
+
 	.sensei-lms-question-block__title {
 		font-family: var(--wp--preset--font-family--system);
 
@@ -54,11 +58,13 @@ $textColor: #1E1E1E;
 }
 
 .wp-block-sensei-lms-quiz-actions {
+
 	button:disabled {
 		opacity: 0.6;
 	}
 
 	.sensei-quiz-actions-secondary {
+
 		.sensei-course-theme__button.is-link {
 			color: var(--sensei-primary-color);
 		}
@@ -70,7 +76,9 @@ $textColor: #1E1E1E;
 }
 
 .quiz {
+
 	form {
+
 		#sensei-quiz-list {
 			color: $textColor;
 
@@ -80,6 +88,7 @@ $textColor: #1E1E1E;
 			}
 
 			li {
+
 				.wp-block-sensei-lms-question-answers,
 				.wp-block-sensei-lms-question-description {
 					font-size: 1.125rem;
@@ -109,6 +118,7 @@ $textColor: #1E1E1E;
 }
 
 .wp-block-sensei-lms-quiz-actions {
+
 	.sensei-course-theme__button.is-primary {
 		width: auto;
 	}

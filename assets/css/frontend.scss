@@ -1,7 +1,11 @@
-/*-----------------------------------------------------------------------------------*/
-/* Sensei frontend  Stylesheet Sensei.css                                            */
-/*-----------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 
+/* Sensei frontend  Stylesheet Sensei.css */
+
+/*----------------------------------------------------------------------------*/
+
+
+@use "sass:color";
 
 /**
  * Variables
@@ -16,24 +20,26 @@ $tablet-breakpoint: 768px;
 /**
  * Mixins
  */
-@import 'mixins';
-@import 'fontawesome';
+@import "mixins";
+@import "fontawesome";
 
 /**
  * Fonts
  */
-$fontawesome: FontAwesomeSensei, FontAwesome;
+$fontawesome: fontawesomesensei, fontawesome;
 
 /**
  * Base
  */
 .clearfix {
-	&:before, &:after {
-		content: '';
+
+	&::before,
+	&::after {
+		content: "";
 		display: table;
 	}
 
-	&:after {
+	&::after {
 		clear: both;
 	}
 }
@@ -42,20 +48,20 @@ a.view-results,
 a.view-results-link,
 a.sensei-certificate-link {
 	display: inline-block;
-	padding: .236em .857em;
 	background: $info;
 	float: right;
-	margin-left: .236em;
-	padding: .382em 1em;
+	margin-left: 0.236em;
+	padding: 0.382em 1em;
 	@include border_radius(5px);
 	color: #fff;
-	font-weight: bold;
+	font-weight: 700;
 	text-decoration: none;
 }
 
 /* Spacing defaults */
 
 .sensei .entry-content {
+
 	section {
 		padding: 0;
 	}
@@ -89,7 +95,7 @@ a.sensei-certificate-link {
 		.single_add_to_cart_button {
 			font-size: 1em;
 			position: relative;
-			top: .2em;
+			top: 0.2em;
 			margin-bottom: 0.618em;
 		}
 	}
@@ -101,8 +107,8 @@ a.sensei-certificate-link {
 
 	.course-author,
 	.sensei-course-meta {
-		color: lighten($color_body, 20%);
-		font-size: .9em;
+		color: color.adjust($color_body, $lightness: 20%);
+		font-size: 0.9em;
 
 		a {
 			color: #555;
@@ -118,12 +124,15 @@ a.sensei-certificate-link {
 	}
 
 	.entry-actions {
+
 		span {
 			margin: 0 1em 0 0;
 		}
 	}
 
-	.course-lessons, .module-lessons {
+	.course-lessons,
+	.module-lessons {
+
 		> header {
 			margin: 2.244em 0 1.618em;
 			padding: 2.244em 0 0;
@@ -142,6 +151,7 @@ a.sensei-certificate-link {
 			@include clearfix();
 
 			header {
+
 				h2 {
 					margin: 0;
 				}
@@ -149,8 +159,8 @@ a.sensei-certificate-link {
 
 			p.lesson-meta {
 				font-style: italic;
-				font-size: .9em;
-				color: lighten($color_body, 20%);
+				font-size: 0.9em;
+				color: color.adjust($color_body, $lightness: 20%);
 
 				a {
 					color: #555;
@@ -170,18 +180,18 @@ a.sensei-certificate-link {
 					&.complete {
 						color: $success;
 
-						&:before {
+						&::before {
 							@include iconbefore();
-							content: '\f00c';
+							content: "\f00c";
 						}
 					}
 
 					&.in-progress {
 						color: $color_body;
 
-						&:before {
+						&::before {
 							@include iconbefore();
-							content: '\f0ca';
+							content: "\f0ca";
 						}
 					}
 				}
@@ -192,13 +202,14 @@ a.sensei-certificate-link {
 
 // Single Course
 .course {
+
 	.course-meta {
 		margin-bottom: 1.618em;
 		@include clearfix;
 
 		.status {
 			float: left;
-			margin-right: .236em;
+			margin-right: 0.236em;
 		}
 	}
 
@@ -213,6 +224,7 @@ a.sensei-certificate-link {
 }
 
 #main .course-container .module-lessons {
+
 	> header {
 		margin: 0 0 1.618em;
 		padding: 0;
@@ -222,30 +234,34 @@ a.sensei-certificate-link {
 
 /* Status Indicators */
 
-.course, .course-lessons, .course-container {
+.course,
+.course-lessons,
+.course-container {
+
 	.status {
-		padding: .382em 1em;
+		padding: 0.382em 1em;
 		@include border_radius(5px);
 		color: #fff;
-		font-weight: bold;
-		background: darken($bg_dark, 5%);
+		font-weight: 700;
+		background: color.adjust($bg_dark, $lightness: -5%);
 		display: inline-block;
 
-		&:before {
+		&::before {
 			@include iconbefore();
 		}
 
 		&.completed {
 			background: $success;
 
-			&:before {
-				content: '\f00c';
+			&::before {
+				content: "\f00c";
 			}
 		}
 
 		&.in-progress {
-			&:before {
-				content: '\f110';
+
+			&::before {
+				content: "\f110";
 			}
 		}
 
@@ -260,6 +276,7 @@ a.sensei-certificate-link {
 }
 
 .lesson {
+
 	.lesson-meta {
 		margin: 0 0 1.618em;
 	}
@@ -274,24 +291,26 @@ a.sensei-certificate-link {
 	margin: 2em 0;
 	padding: 0.5em 1em;
 	font-style: italic;
-	color: lighten($color_body, 20%);
+	color: color.adjust($color_body, $lightness: 20%);
 	clear: both;
 
-	&:before {
+	&::before {
 		@include iconbefore();
-		content: '\f112';
+		content: "\f112";
 	}
 }
 
 .lesson-tags {
 	margin: 2em 0;
 	font-style: italic;
-	color: lighten($color_body, 20%);
-	font-size: .9em;
+	color: color.adjust($color_body, $lightness: 20%);
+	font-size: 0.9em;
 }
 
 .quiz {
+
 	form {
+
 		#sensei-quiz-list {
 			list-style-position: inside;
 			list-style-type: none;
@@ -326,27 +345,27 @@ a.sensei-certificate-link {
 				ul {
 					position: relative;
 					z-index: 1;
-					margin: .53em 0;
+					margin: 0.53em 0;
 
 					li {
 						align-items: center;
 						display: flex;
-						font-weight: normal;
+						font-weight: 400;
 						gap: 10px;
 						line-height: 1.3;
 						list-style: none;
 
 						&.right_answer {
-							color: green;
+							color: #008000;
 						}
 
 						&.user_right {
-							color: green;
+							color: #008000;
 							font-weight: 700;
 						}
 
 						&.user_wrong {
-							color: red;
+							color: #f00;
 						}
 
 						input {
@@ -369,13 +388,13 @@ a.sensei-certificate-link {
 					}
 
 					&.user_right {
-						color: green;
-						border-color: green;
+						color: #008000;
+						border-color: #008000;
 					}
 
 					&.user_wrong {
-						color: red;
-						border-color: red;
+						color: #f00;
+						border-color: #f00;
 					}
 
 					.notes {
@@ -386,7 +405,7 @@ a.sensei-certificate-link {
 						top: 20px;
 						right: 0;
 						width: 100%;
-						background: #FFF;
+						background: #fff;
 						border: 1px solid;
 						@include border_radius();
 						padding: 10px;
@@ -455,17 +474,19 @@ a.sensei-certificate-link {
 	}
 
 	.sensei-quiz-pagination__prev-button {
-		&:before {
+
+		&::before {
 			@include iconbefore();
-			content: '\f104';
+			content: "\f104";
 			margin-right: 0.25em;
 		}
 	}
 
 	.sensei-quiz-pagination__next-button {
-		&:after {
+
+		&::after {
 			@include iconafter();
-			content: '\f105';
+			content: "\f105";
 			margin-left: 0.25em;
 		}
 	}
@@ -509,7 +530,9 @@ div.sensei-quiz-actions {
 		}
 
 		.sensei-quiz-action {
-			.button, button {
+
+			.button,
+			button {
 				@include button-link;
 				text-decoration: none;
 
@@ -522,8 +545,11 @@ div.sensei-quiz-actions {
 }
 
 
-.quiz:not(.quiz-blocks):not(.sensei-course-theme), .lesson {
+.quiz:not(.quiz-blocks):not(.sensei-course-theme),
+.lesson {
+
 	button.quiz-submit {
+
 		&.complete {
 			background: $success;
 		}
@@ -534,6 +560,7 @@ div.sensei-quiz-actions {
 	}
 
 	input.quiz-submit {
+
 		&:disabled {
 			pointer-events: none;
 			opacity: 0.5;
@@ -543,6 +570,7 @@ div.sensei-quiz-actions {
 }
 
 .quiz-blocks:not(.sensei-course-theme) {
+
 	.wp-block-buttons {
 		display: flex;
 		flex-direction: row;
@@ -556,17 +584,20 @@ div.sensei-quiz-actions {
 }
 
 .lesson {
+
 	input.quiz-submit {
 		margin-top: 1em;
 	}
 }
 
 /* Preview indicators */
-.lesson, .module-lessons {
+.lesson,
+.module-lessons {
+
 	.preview-label {
 		color: rgba(255, 255, 255, 1);
 		background: #63a95f;
-		padding: .2em 1em;
+		padding: 0.2em 1em;
 		-webkit-border-radius: 5px;
 		border-radius: 5px;
 		-moz-background-clip: padding;
@@ -576,13 +607,13 @@ div.sensei-quiz-actions {
 		display: inline-block;
 		position: relative;
 
-		&:before {
+		&::before {
 			font-family: $fontawesome;
 			display: inline-block;
 			margin-right: 0.168em;
-			line-height: 1em;
+			line-height: 1;
 			width: 1em;
-			content: '\f13e';
+			content: "\f13e";
 		}
 	}
 
@@ -592,7 +623,8 @@ div.sensei-quiz-actions {
 		flex-wrap: wrap;
 		margin-bottom: 0.5em;
 
-		h1, h2 {
+		h1,
+		h2 {
 			display: inline-block;
 			margin: 0;
 		}
@@ -618,6 +650,7 @@ section.entry span.course-lesson-progress {
 }
 
 .sensei form {
+
 	.form-row {
 		padding: 3px;
 		margin: 0 0 6px;
@@ -630,7 +663,7 @@ section.entry span.course-lesson-progress {
 		}
 
 		label {
-			line-height: 2em;
+			line-height: 2em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		}
 
 		label.hidden {
@@ -647,8 +680,8 @@ section.entry span.course-lesson-progress {
 		}
 
 		.required {
-			color: red;
-			font-weight: bold;
+			color: #f00;
+			font-weight: 700;
 			border: 0;
 		}
 
@@ -659,17 +692,18 @@ section.entry span.course-lesson-progress {
 			vertical-align: middle;
 		}
 
-		input.input-text, textarea {
+		input.input-text,
+		textarea {
 			@include borderbox();
 			width: 100%;
 			margin: 0;
 			outline: 0;
-			line-height: 1em;
+			line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 		}
 
 		textarea {
 			height: 4em;
-			line-height: 1.5em;
+			line-height: 1.5em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 			display: block;
 			-moz-box-shadow: none;
 			-webkit-box-shadow: none;
@@ -677,7 +711,11 @@ section.entry span.course-lesson-progress {
 		}
 
 		&.validate-required {
-			.chosen-single, .chosen-drop, input.input-text, select {
+
+			.chosen-single,
+			.chosen-drop,
+			input.input-text,
+			select {
 				border-color: #fb7f88;
 			}
 		}
@@ -702,6 +740,7 @@ section.entry span.course-lesson-progress {
 
 /* My Courses */
 #my-courses {
+
 	.register-link {
 		clear: both;
 	}
@@ -714,14 +753,14 @@ section.entry span.course-lesson-progress {
 			margin: 0 0 10px !important;
 			float: left;
 			width: 100%;
-			padding: .2em 0 0;
+			padding: 0.2em 0 0;
 
 			li {
 				list-style: none;
 				float: left;
 				position: relative;
 				top: 1px;
-				margin: 0 .2em 1px 0;
+				margin: 0 0.2em 1px 0;
 				border-bottom: 0 !important;
 				padding: 0;
 				white-space: nowrap;
@@ -729,7 +768,7 @@ section.entry span.course-lesson-progress {
 				a {
 					float: left;
 					padding: 5px 20px;
-					font-weight: bold;
+					font-weight: 700;
 					color: #777;
 					text-decoration: none;
 					outline: none !important;
@@ -747,12 +786,14 @@ section.entry span.course-lesson-progress {
 				}
 
 				&.ui-state-hover {
+
 					a {
 						color: #555;
 					}
 				}
 
 				&.ui-state-active {
+
 					a {
 						color: #333;
 						background: #e2e2e2;
@@ -763,12 +804,14 @@ section.entry span.course-lesson-progress {
 				}
 
 				&.ui-state-disabled {
+
 					a {
 						cursor: text;
 					}
 				}
 
 				&.ui-state-processing {
+
 					a {
 						cursor: text;
 					}
@@ -777,9 +820,13 @@ section.entry span.course-lesson-progress {
 		}
 
 		&.ui-tabs-collapsible {
+
 			.ui-tabs-nav {
+
 				li {
+
 					&.ui-tabs-selected {
+
 						a {
 							cursor: pointer;
 						}
@@ -804,6 +851,7 @@ section.entry span.course-lesson-progress {
 
 /* Learner Profiles */
 #learner-info {
+
 	.learner-avatar {
 		float: right;
 		width: 120px;
@@ -811,7 +859,7 @@ section.entry span.course-lesson-progress {
 
 	.learner-content {
 		float: left;
-		@include calc_width(#{'100% - 140px'});
+		@include calc_width(#{"100% - 140px"});
 
 		h2 {
 			margin-top: 0;
@@ -880,7 +928,7 @@ section.entry span.course-lesson-progress {
 
 		h1 {
 			margin: 0;
-			padding: 0 0 .53em;
+			padding: 0 0 0.53em;
 			border: none;
 			font-size: 1.387em;
 			color: #333;
@@ -895,7 +943,7 @@ section.entry span.course-lesson-progress {
 		text-align: right;
 
 		a {
-			font-weight: bold;
+			font-weight: 700;
 			text-transform: uppercase;
 			font-size: 11px;
 		}
@@ -904,11 +952,13 @@ section.entry span.course-lesson-progress {
 
 /* Course Results */
 .course-results-lessons {
+
 	h2 {
 		margin: 20px 0;
 	}
 
-	h3, h4 {
+	h3,
+	h4 {
 		margin: 20px 0;
 
 		.lesson-grade {
@@ -932,7 +982,7 @@ section.entry span.course-lesson-progress {
 	font-size: 16px;
 	position: relative;
 	margin: 20px 0; /* Just for demo spacing */
-	background: darken($bg_light, 5%);
+	background: color.adjust($bg_light, $lightness: -5%);
 	-moz-border-radius: 25px;
 	-webkit-border-radius: 25px;
 	border-radius: 25px;
@@ -948,7 +998,7 @@ section.entry span.course-lesson-progress {
 		text-align: right;
 		color: #fff;
 		min-width: 45px;
-		font-weight: bold;
+		font-weight: 700;
 		-moz-border-radius: 20px;
 		-webkit-border-radius: 20px;
 		border-radius: 20px;
@@ -980,68 +1030,81 @@ section.entry span.course-lesson-progress {
 	margin: 0 auto 1.618em;
 }
 
-.nav-next, .nav-prev {
+.nav-next,
+.nav-prev {
 	width: auto !important;
 }
 
 .nav-next {
 	float: right;
 
-	.meta-nav:before {
-		content: '\2192';
+	.meta-nav::before {
+		content: "\2192";
 	}
 }
 
 .nav-prev {
 	float: left;
 
-	.meta-nav:before {
-		content: '\2190';
+	.meta-nav::before {
+		content: "\2190";
 	}
 }
 
-/*-------------------------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+
 /* 1. Info Boxes */
-/*-------------------------------------------------------------------------------------------*/
-.sensei, .course-container, .course, .lesson, .quiz, .learner-info {
-	p.sensei-message, div.sensei-message {
+
+/*----------------------------------------------------------------------------*/
+.sensei,
+.course-container,
+.course,
+.lesson,
+.quiz,
+.learner-info {
+
+	p.sensei-message,
+	div.sensei-message {
+
 		&.alert {
 			background: #ffd9c8;
 
-			&:before {
-				content: '\f071';
+			&::before {
+				content: "\f071";
 				color: $error;
 			}
 
 			a {
-				color: darken($error, 10%);
+				color: color.adjust($error, $lightness: -10%);
 
 				&:hover {
-					color: darken($error, 15%);
+					color: color.adjust($error, $lightness: -15%);
 				}
 			}
 		}
 
-		&.download, &.tick {
+		&.download,
+		&.tick {
 			background: #edfcd5;
 
-			&:before {
-				content: '\f019';
+			&::before {
+				content: "\f019";
 				color: $success;
 			}
 
 			a {
-				color: darken($success, 10%);;
+				color: color.adjust($success, $lightness: -10%);
 
 				&:hover {
-					color: darken($success, 15%);
+					color: color.adjust($success, $lightness: -15%);
 				}
 			}
 		}
 
 		&.tick {
-			&:before {
-				content: '\f00c';
+
+			&::before {
+				content: "\f00c";
 			}
 		}
 
@@ -1052,16 +1115,20 @@ section.entry span.course-lesson-progress {
 		}
 
 		&.info {
+
 			&.info-special {
 				background: #dbf1ff;
 
 				&.answer-feedback {
-					ol, ol > li {
+
+					ol,
+					ol > li {
 						list-style: decimal !important;
 						margin-left: 10px !important;
 					}
 
-					ul, ul > li {
+					ul,
+					ul > li {
 						list-style: initial !important;
 						margin-left: 10px !important;
 					}
@@ -1080,16 +1147,16 @@ section.entry span.course-lesson-progress {
 		&.note {
 			background: #fef6d2;
 
-			&:before {
-				content: '\f0f6';
+			&::before {
+				content: "\f0f6";
 			}
 		}
 
 		&.clock {
 			background: #eee;
 
-			&:before {
-				content: '\f017';
+			&::before {
+				content: "\f017";
 			}
 		}
 
@@ -1109,12 +1176,12 @@ section.entry span.course-lesson-progress {
 			@include border_radius(5px);
 			text-decoration: none;
 			font-size: 11px;
-			font-weight: bold;
+			font-weight: 700;
 			text-transform: uppercase;
 			float: right;
 			background: none;
-			color: darken($success, 10%);
-			border: 2px solid darken($success, 10%);
+			color: color.adjust($success, $lightness: -10%);
+			border: 2px solid color.adjust($success, $lightness: -10%);
 
 			&:hover {
 				background: $success;
@@ -1136,7 +1203,7 @@ section.entry span.course-lesson-progress {
 		position: relative;
 		white-space: nowrap;
 		padding: 0.5em;
-		font-weight: bold;
+		font-weight: 700;
 		color: $color_links;
 		text-decoration: none;
 		outline: none;
@@ -1154,20 +1221,24 @@ section.entry span.course-lesson-progress {
 		}
 
 		&:hover {
-			background: darken($bg_light, 3%);
+			background: color.adjust($bg_light, $lightness: -3%);
 		}
 	}
 }
 
 /* RESPOND */
 @media only screen and (min-width: $tablet-breakpoint) {
+
 	#main .course {
+
 		.course-meta {
+
 			.course-start {
-				margin-top: .53em;
+				margin-top: 0.53em;
 			}
 		}
 	}
+
 	.single.logged-in #main .type-course {
 		border: none;
 
@@ -1206,6 +1277,7 @@ section.entry span.course-lesson-progress {
 }
 
 .sensei-pagination {
+
 	.page-numbers li {
 		display: inline-block;
 	}
@@ -1215,7 +1287,7 @@ section.entry span.course-lesson-progress {
 Module archive
 */
 body.tax-module #main .lesson-content .lesson-meta {
-	margin: 0px 0px 1.618em;
+	margin: 0 0 1.618em;
 
 	span {
 		font-style: italic;
@@ -1225,6 +1297,7 @@ body.tax-module #main .lesson-content .lesson-meta {
 	}
 
 	.lesson-status {
+
 		&.complete {
 			color: rgb(99, 169, 95);
 		}
@@ -1234,22 +1307,22 @@ body.tax-module #main .lesson-content .lesson-meta {
 		}
 
 		&::before {
-			font-family: FontAwesomeSensei;
+			font-family: FontAwesomeSensei; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 			display: inline-block;
 			font-size: 100%;
 			margin-right: 0.618em;
-			font-weight: normal;
-			line-height: 1em;
+			font-weight: 400;
+			line-height: 1;
 			width: 1em;
 
 		}
 
 		&.complete::before {
-			content: '\f00c';
+			content: "\f00c";
 		}
 
 		&.in-progress::before {
-			content: '\f0ca';
+			content: "\f0ca";
 		}
 	}
 }
@@ -1257,6 +1330,9 @@ body.tax-module #main .lesson-content .lesson-meta {
 /**
  * Imports
  */
-@import 'grid';
-@import 'notices';
-@import '../blocks/quiz/question-block/question';
+// Keep this Sass import in cascade order.
+// stylelint-disable no-invalid-position-at-import-rule
+@import "grid";
+@import "notices";
+@import "../blocks/quiz/question-block/question";
+// stylelint-enable no-invalid-position-at-import-rule

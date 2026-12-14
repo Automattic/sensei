@@ -1,10 +1,11 @@
-@import '@wordpress/base-styles/breakpoints';
-@import '../../shared/blocks/progress-bar/progress-bar';
+@import "@wordpress/base-styles/breakpoints";
+@import "../../shared/blocks/progress-bar/progress-bar";
 
 $vertical-spacing: 60px;
 $vertical-spacing-desktop: 80px;
 
 .sensei-course-theme__quiz {
+
 	&__main-content {
 		--sensei-quiz-main-content-top-padding: clamp(2.5rem, 1.346rem + 3.846vw, 3.75rem);
 		--sensei-quiz-main-content-sticky-timer-padding: 0px;
@@ -14,7 +15,7 @@ $vertical-spacing-desktop: 80px;
 		}
 
 		margin-bottom: $vertical-spacing;
-		padding-top: calc( var(--sensei-quiz-main-content-top-padding) + var(--sensei-quiz-main-content-sticky-timer-padding) );
+		padding-top: calc(var(--sensei-quiz-main-content-top-padding) + var(--sensei-quiz-main-content-sticky-timer-padding));
 
 		@media (min-width: $break-medium) {
 			margin-bottom: $vertical-spacing-desktop;
@@ -37,6 +38,7 @@ $vertical-spacing-desktop: 80px;
 			gap: 8px;
 
 			@media (min-width: $break-medium) {
+
 				/* The gap between the arrow and the text for Desktop */
 				gap: 4px;
 			}
@@ -62,7 +64,11 @@ $vertical-spacing-desktop: 80px;
 		&__wrapper {
 			display: block;
 			margin: 0 !important;
-			/* Using padding instead of margin as some themes have a non-white body background color. */
+
+			/*
+			 * Using padding instead of margin as some themes have a non-white
+			 * body background color.
+			 */
 			padding-bottom: $vertical-spacing;
 
 			@media (min-width: $break-medium) {
@@ -79,8 +85,11 @@ $vertical-spacing-desktop: 80px;
 			width: 100%;
 
 			.sensei-quiz-actions-secondary {
+
 				.sensei-quiz-action {
-					.button, button {
+
+					.button,
+					button {
 						text-decoration: none;
 
 						&:hover {
@@ -107,29 +116,32 @@ $vertical-spacing-desktop: 80px;
 }
 
 .sensei-course-theme.quiz {
+
 	form {
+
 		#sensei-quiz-list {
+
 			.sensei-multiple-choice-answer-option {
-				&-checkbox + label:before,
+
+				&-checkbox + label::before,
 				&-radio {
 					border: 1px solid #949494;
 					width: 20px;
 					height: 20px;
-					background-color: #FFF;
+					background-color: #fff;
 					flex-shrink: 0;
 				}
 			}
 
 			.sensei-multiple-choice-answer-option-radio,
-			.sensei-lms-question-block__option-toggle__control
-			{
+			.sensei-lms-question-block__option-toggle__control {
 				appearance: none;
 				border-radius: 50%;
 				background-clip: content-box;
 			}
 
 			.sensei-multiple-choice-answer-option-radio:checked {
-				border: 6px solid var(--wp--preset--color--foreground, var(--sensei-secondary-color, #949494) );
+				border: 6px solid var(--wp--preset--color--foreground, var(--sensei-secondary-color, #949494));
 			}
 
 			input[type="radio"]:disabled:not(:checked),
@@ -142,12 +154,12 @@ $vertical-spacing-desktop: 80px;
 			.sensei-multiple-choice-answer-option-checkbox {
 				display: none;
 
-				& + label {
+				+ label {
 					display: flex;
 					align-items: center;
 				}
 
-				& + label:before {
+				+ label::before {
 					align-items: center;
 					border-radius: 2px;
 					content: "\00a0";
@@ -158,12 +170,12 @@ $vertical-spacing-desktop: 80px;
 					padding: 0;
 				}
 
-				&:checked + label:before {
-					color: white;
-					font-family: dashicons;
+				&:checked + label::before {
+					color: #fff;
+					font-family: dashicons; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 					content: "\f15e";
 					text-align: center;
-					background-color: var(--wp--preset--color--foreground, var(--sensei-secondary-color, #949494) );
+					background-color: var(--wp--preset--color--foreground, var(--sensei-secondary-color, #949494));
 				}
 			}
 		}
@@ -171,14 +183,18 @@ $vertical-spacing-desktop: 80px;
 }
 
 [class*="__inner-container"] {
+
 	.sensei-course-theme__quiz__footer {
 		max-width: var(--content-size);
 	}
 }
 
 @media only screen and (min-width: $break-medium) {
+
 	.sensei-course-theme__quiz {
+
 		&__footer {
+
 			&__wrapper {
 				background-color: var(--sensei-background-color);
 			}
@@ -196,6 +212,7 @@ $vertical-spacing-desktop: 80px;
 			}
 
 			.sensei-quiz-pagination {
+
 				.sensei-quiz-actions {
 					flex-direction: row;
 				}
@@ -210,7 +227,8 @@ $vertical-spacing-desktop: 80px;
 }
 
 .wp-block-sensei-lms-quiz-actions {
-	& > div:first-child.sensei-quiz-actions-secondary {
+
+	> div:first-child.sensei-quiz-actions-secondary {
 		flex-grow: 1;
 		justify-content: end;
 	}
@@ -222,6 +240,7 @@ $vertical-spacing-desktop: 80px;
 }
 
 .sensei-progress-bar {
+
 	&__bar {
 		height: 12px;
 		background-color: var(--border-color);

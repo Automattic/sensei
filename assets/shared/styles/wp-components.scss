@@ -1,12 +1,12 @@
-@import 'variables';
-
-@import '@wordpress/base-styles/colors';
-@import '@wordpress/base-styles/variables';
-@import '@wordpress/base-styles/mixins';
-@import '@wordpress/base-styles/breakpoints';
-@import '@wordpress/base-styles/animations';
-@import '@wordpress/base-styles/z-index';
-@import '@wordpress/components/build-style/style.css';
+@use "sass:color";
+@import "variables";
+@import "@wordpress/base-styles/colors";
+@import "@wordpress/base-styles/variables";
+@import "@wordpress/base-styles/mixins";
+@import "@wordpress/base-styles/breakpoints";
+@import "@wordpress/base-styles/animations";
+@import "@wordpress/base-styles/z-index";
+@import "@wordpress/components/build-style/style.css";
 
 
 body.sensei-color {
@@ -15,6 +15,7 @@ body.sensei-color {
 	--wp-admin-theme-color-darker-20: rgb(49, 166, 142);
 
 	.components-button.is-primary {
+
 		&,
 		&:hover,
 		&:active,
@@ -22,9 +23,11 @@ body.sensei-color {
 		&:disabled {
 			color: #000;
 		}
+
 		&:disabled {
 			background-color: rgba($primary, 0.7);
 		}
+
 		&.is-busy {
 			background-size: 100px 100%;
 		}
@@ -34,17 +37,20 @@ body.sensei-color {
 		justify-content: center;
 	}
 
-	a, .button-link, .components-button.is-link {
+	a,
+	.button-link,
+	.components-button.is-link {
+
 		&.link__color-secondary {
 			color: $link;
 
 			&:hover,
 			&:active {
-				color: lighten($link, 20%);
+				color: color.adjust($link, $lightness: 20%);
 			}
 
 			&:not(.components-button):focus {
-				color: darken($link, 20%);
+				color: color.adjust($link, $lightness: -20%);
 				box-shadow: 0 0 0 1px $link-primary, 0 0 2px 1px rgba($link-primary, 0.8);
 			}
 		}
@@ -54,17 +60,17 @@ body.sensei-color {
 
 			&:hover,
 			&:active {
-				color: lighten($link-primary, 20%);
+				color: color.adjust($link-primary, $lightness: 20%);
 			}
 
 			&:focus {
-				color: darken($link-primary, 20%);
+				color: color.adjust($link-primary, $lightness: -20%);
 			}
 		}
 
 	}
 
-	.components-checkbox-control__input[type='checkbox'] {
+	.components-checkbox-control__input[type="checkbox"] {
 
 		border: 2px solid $gray-50;
 
@@ -74,7 +80,7 @@ body.sensei-color {
 		}
 
 		&:focus {
-			box-shadow: 0 0 2px rgba($primary, .5);
+			box-shadow: 0 0 2px rgba($primary, 0.5);
 			border-color: $primary;
 		}
 
@@ -88,7 +94,9 @@ body.sensei-color {
 		padding: 6px 8px;
 	}
 
-	input[type='text'], input[type='email'] {
+	input[type="text"],
+	input[type="email"] {
+
 		&:focus {
 			border-color: $primary;
 			box-shadow: 0 0 0 1px $primary;

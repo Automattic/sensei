@@ -37,7 +37,9 @@ button {
 	max-width: var(--wp--custom--layout--wide-size);
 }
 
-.wp-site-blocks .alignfull.wp-block-template-part, .wp-site-blocks .alignfull.wp-block-columns, .wp-site-blocks .alignfull.wp-block-group {
+.wp-site-blocks .alignfull.wp-block-template-part,
+.wp-site-blocks .alignfull.wp-block-columns,
+.wp-site-blocks .alignfull.wp-block-group {
 	padding-left: var(--wp--custom--gap--horizontal);
 	padding-right: var(--wp--custom--gap--horizontal);
 }
@@ -59,6 +61,7 @@ button {
 }
 
 @media (min-width: 480px) {
+
 	.wp-block[data-align="left"],
 	.wp-block[data-align="right"],
 	.wp-site-blocks .alignleft,
@@ -115,9 +118,11 @@ button {
 }
 
 @media (max-width: 599px) {
+
 	.wp-site-blocks .site-header .site-brand {
 		display: contents;
 	}
+
 	.wp-site-blocks .site-header .wp-block-site-logo {
 		flex-basis: 100%;
 		margin-bottom: calc(2 * var(--wp--custom--gap--vertical));
@@ -131,6 +136,7 @@ button {
 }
 
 @media (max-width: 599px) {
+
 	.wp-site-blocks .site-header-linear .site-words-stack-small {
 		display: block;
 	}
@@ -174,7 +180,8 @@ a {
 	text-decoration: none;
 }
 
-a:hover, a:focus {
+a:hover,
+a:focus {
 	text-decoration-line: underline;
 }
 
@@ -183,13 +190,15 @@ a:hover, a:focus {
 	text-decoration-line: underline;
 }
 
-.block-editor-block-list__layout a:hover, .block-editor-block-list__layout a:focus,
+.block-editor-block-list__layout a:hover,
+.block-editor-block-list__layout a:focus,
 .wp-block-post-content a:hover,
 .wp-block-post-content a:focus {
 	text-decoration: none;
 }
 
-a:not(.ab-item):not(.screen-reader-shortcut):active, a:not(.ab-item):not(.screen-reader-shortcut):focus {
+a:not(.ab-item):not(.screen-reader-shortcut):active,
+a:not(.ab-item):not(.screen-reader-shortcut):focus {
 	outline: 1px dashed var(--sensei-primary-color);
 	text-decoration: none;
 }
@@ -266,20 +275,22 @@ textarea {
 	width: 100%;
 }
 
-input[type=checkbox] + label {
+input[type="checkbox"] + label {
 	display: inline;
 	margin-left: 0.5em;
-	line-height: 1em;
+	line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
 }
 
 /**
  * Button
  */
+
 /**
  * Block Options
  */
 .wp-block-button.wp-block-button__link,
-.wp-block-button .wp-block-button__link, .wp-block-button__link.wp-block-button__link,
+.wp-block-button .wp-block-button__link,
+.wp-block-button__link.wp-block-button__link,
 .wp-block-button__link .wp-block-button__link {
 	border-width: 0;
 	padding-top: calc(var(--wp--custom--button--spacing--padding--top) + var(--wp--custom--button--border--width));
@@ -290,10 +301,15 @@ input[type=checkbox] + label {
 	font-weight: var(--wp--custom--button--typography--font-weight);
 }
 
-.wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color):hover, .wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color):focus, .wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
+.wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color):hover,
+.wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color):focus,
+.wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
 .wp-block-button .wp-block-button__link:not(.has-background):not(.has-text-color):hover,
 .wp-block-button .wp-block-button__link:not(.has-background):not(.has-text-color):focus,
-.wp-block-button .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus, .wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color):hover, .wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color):focus, .wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
+.wp-block-button .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
+.wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color):hover,
+.wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color):focus,
+.wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
 .wp-block-button__link .wp-block-button__link:not(.has-background):not(.has-text-color):hover,
 .wp-block-button__link .wp-block-button__link:not(.has-background):not(.has-text-color):focus,
 .wp-block-button__link .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus {
@@ -303,14 +319,19 @@ input[type=checkbox] + label {
 	opacity: 1;
 	color: var(--wp--custom--button--color--text);
 	background-color: var(--wp--custom--button--color--background);
-	border-color: currentColor;
+	border-color: currentcolor;
 	border-color: var(--wp--custom--button--border--color);
 }
 
-.wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color):hover svg, .wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color):focus svg, .wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
+.wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color):hover svg,
+.wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color):focus svg,
+.wp-block-button.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
 .wp-block-button .wp-block-button__link:not(.has-background):not(.has-text-color):hover svg,
 .wp-block-button .wp-block-button__link:not(.has-background):not(.has-text-color):focus svg,
-.wp-block-button .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg, .wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color):hover svg, .wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color):focus svg, .wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
+.wp-block-button .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
+.wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color):hover svg,
+.wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color):focus svg,
+.wp-block-button__link.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
 .wp-block-button__link .wp-block-button__link:not(.has-background):not(.has-text-color):hover svg,
 .wp-block-button__link .wp-block-button__link:not(.has-background):not(.has-text-color):focus svg,
 .wp-block-button__link .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg {
@@ -318,7 +339,8 @@ input[type=checkbox] + label {
 }
 
 .wp-block-button.is-style-outline.wp-block-button__link,
-.wp-block-button.is-style-outline .wp-block-button__link, .wp-block-button__link.is-style-outline.wp-block-button__link,
+.wp-block-button.is-style-outline .wp-block-button__link,
+.wp-block-button__link.is-style-outline.wp-block-button__link,
 .wp-block-button__link.is-style-outline .wp-block-button__link {
 	--wp--custom--button--color--text: var(--wp--custom--button--border--color);
 	--wp--custom--button--color--background: transparent;
@@ -331,13 +353,18 @@ input[type=checkbox] + label {
 	opacity: 1;
 	color: var(--wp--custom--button--color--text);
 	background-color: var(--wp--custom--button--color--background);
-	border-color: currentColor;
+	border-color: currentcolor;
 }
 
-.wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):hover, .wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):focus, .wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
+.wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):hover,
+.wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):focus,
+.wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
 .wp-block-button.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color):hover,
 .wp-block-button.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color):focus,
-.wp-block-button.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus, .wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):hover, .wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):focus, .wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
+.wp-block-button.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
+.wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):hover,
+.wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):focus,
+.wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus,
 .wp-block-button__link.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color):hover,
 .wp-block-button__link.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color):focus,
 .wp-block-button__link.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus {
@@ -347,14 +374,19 @@ input[type=checkbox] + label {
 	opacity: 1;
 	color: var(--wp--custom--button--color--text);
 	background-color: var(--wp--custom--button--color--background);
-	border-color: currentColor;
+	border-color: currentcolor;
 	border-color: var(--wp--custom--button--border--color);
 }
 
-.wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):hover svg, .wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):focus svg, .wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
+.wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):hover svg,
+.wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):focus svg,
+.wp-block-button.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
 .wp-block-button.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color):hover svg,
 .wp-block-button.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color):focus svg,
-.wp-block-button.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg, .wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):hover svg, .wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):focus svg, .wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
+.wp-block-button.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
+.wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):hover svg,
+.wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color):focus svg,
+.wp-block-button__link.is-style-outline.wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg,
 .wp-block-button__link.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color):hover svg,
 .wp-block-button__link.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color):focus svg,
 .wp-block-button__link.is-style-outline .wp-block-button__link:not(.has-background):not(.has-text-color).has-focus svg {
@@ -362,7 +394,8 @@ input[type=checkbox] + label {
 }
 
 .wp-block-button.is-style-outline.wp-block-button__link svg,
-.wp-block-button.is-style-outline .wp-block-button__link svg, .wp-block-button__link.is-style-outline.wp-block-button__link svg,
+.wp-block-button.is-style-outline .wp-block-button__link svg,
+.wp-block-button__link.is-style-outline.wp-block-button__link svg,
 .wp-block-button__link.is-style-outline .wp-block-button__link svg {
 	fill: var(--wp--custom--button--color--text);
 }
@@ -391,6 +424,7 @@ input[type=checkbox] + label {
 }
 
 .wp-block-image {
+
 	/*
 	From what I can tell the below are styles regularly used by themes
 	to fix the image block.  I believe these should go into the block's
@@ -584,7 +618,7 @@ ol {
 	flex-direction: column;
 }
 
-p.has-drop-cap:not(:focus):first-letter {
+p.has-drop-cap:not(:focus)::first-letter {
 	font-size: var(--wp--custom--paragraph--dropcap--typography--font-size);
 	font-weight: var(--wp--custom--paragraph--dropcap--typography--font-weight);
 	margin: var(--wp--custom--paragraph--dropcap--margin);
@@ -594,7 +628,8 @@ p.has-drop-cap:not(:focus):first-letter {
 	font-weight: var(--wp--custom--post-author--font-weight);
 }
 
-.wp-block-post-comments label, .wp-block-post-comments .comment-meta {
+.wp-block-post-comments label,
+.wp-block-post-comments .comment-meta {
 	font-size: var(--wp--custom--form--label--typography--font-size);
 }
 
@@ -619,7 +654,7 @@ p.has-drop-cap:not(:focus):first-letter {
 	grid-template-areas: "notes notes" "author author" "email url" "comment comment" "cookies-consent cookies-consent" "form-submit form-submit";
 }
 
-.wp-block-post-comments form input:not([type=submit]):not([type=checkbox]),
+.wp-block-post-comments form input:not([type="submit"]):not([type="checkbox"]),
 .wp-block-post-comments form textarea {
 	font-size: var(--wp--preset--font-size--normal);
 	background: var(--wp--custom--color--background);
@@ -631,7 +666,7 @@ p.has-drop-cap:not(:focus):first-letter {
 	vertical-align: top;
 }
 
-.wp-block-post-comments form label:not([for=wp-comment-cookies-consent]) {
+.wp-block-post-comments form label:not([for="wp-comment-cookies-consent"]) {
 	font-size: var(--wp--custom--form--label--typography--font-size);
 	font-weight: var(--wp--custom--form--label--typography--font-weight);
 	letter-spacing: var(--wp--custom--form--label--typography--letter-spacing);
@@ -674,7 +709,7 @@ p.has-drop-cap:not(:focus):first-letter {
 
 .wp-block-post-comments form .comment-form-cookies-consent input[type="checkbox"] {
 	border: 0;
-	clip: rect(1px, 1px, 1px, 1px);
+	clip: rect(1px, 1px, 1px, 1px); // stylelint-disable-line property-no-deprecated -- Keep the existing screen-reader-only clipping fallback.
 	clip-path: inset(50%);
 	height: 1px;
 	margin: -1px;
@@ -682,7 +717,7 @@ p.has-drop-cap:not(:focus):first-letter {
 	padding: 0;
 	position: absolute;
 	width: 1px;
-	word-wrap: normal !important;
+	overflow-wrap: normal !important;
 	margin-left: 0;
 }
 
@@ -812,6 +847,7 @@ div.wp-block-query-pagination {
 }
 
 @media (max-width: 599px) {
+
 	div.wp-block-query-pagination {
 		grid-template-areas: "prev next";
 		grid-template-columns: 1fr 1fr;
@@ -838,6 +874,7 @@ div.wp-block-query-pagination .wp-block-query-pagination-numbers .current {
 }
 
 @media (max-width: 599px) {
+
 	div.wp-block-query-pagination .wp-block-query-pagination-numbers {
 		display: none;
 	}
@@ -887,7 +924,7 @@ div.wp-block-query-pagination .wp-block-query-pagination-numbers .current {
 	opacity: 1;
 	color: var(--wp--custom--button--color--text);
 	background-color: var(--wp--custom--button--color--background);
-	border-color: currentColor;
+	border-color: currentcolor;
 	border-radius: var(--wp--custom--button--border--radius);
 }
 
@@ -896,7 +933,9 @@ div.wp-block-query-pagination .wp-block-query-pagination-numbers .current {
 	fill: var(--wp--custom--button--color--text);
 }
 
-.wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color):hover, .wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color):focus, .wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color).has-focus,
+.wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color):hover,
+.wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color):focus,
+.wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color).has-focus,
 .wp-block-search .wp-block-search__button:not(.has-background):not(.has-text-color):hover,
 .wp-block-search .wp-block-search__button:not(.has-background):not(.has-text-color):focus,
 .wp-block-search .wp-block-search__button:not(.has-background):not(.has-text-color).has-focus {
@@ -906,11 +945,13 @@ div.wp-block-query-pagination .wp-block-query-pagination-numbers .current {
 	opacity: 1;
 	color: var(--wp--custom--button--color--text);
 	background-color: var(--wp--custom--button--color--background);
-	border-color: currentColor;
+	border-color: currentcolor;
 	border-color: var(--wp--custom--button--border--color);
 }
 
-.wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color):hover svg, .wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color):focus svg, .wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color).has-focus svg,
+.wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color):hover svg,
+.wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color):focus svg,
+.wp-block-search.wp-block-search__button-inside .wp-block-search__inside-wrapper .wp-block-search__button:not(.has-background):not(.has-text-color).has-focus svg,
 .wp-block-search .wp-block-search__button:not(.has-background):not(.has-text-color):hover svg,
 .wp-block-search .wp-block-search__button:not(.has-background):not(.has-text-color):focus svg,
 .wp-block-search .wp-block-search__button:not(.has-background):not(.has-text-color).has-focus svg {
@@ -953,7 +994,7 @@ p.wp-block-site-tagline {
 	opacity: 1;
 	color: var(--wp--custom--button--color--text);
 	background-color: var(--wp--custom--button--color--background);
-	border-color: currentColor;
+	border-color: currentcolor;
 	border-radius: var(--wp--custom--button--border--radius);
 	display: inline-block;
 }
@@ -962,18 +1003,22 @@ p.wp-block-site-tagline {
 	fill: var(--wp--custom--button--color--text);
 }
 
-.wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color):hover, .wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color):focus, .wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color).has-focus {
+.wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color):hover,
+.wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color):focus,
+.wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color).has-focus {
 	--wp--custom--button--color--text: var(--wp--custom--button--hover--color--text);
 	--wp--custom--button--color--background: var(--wp--custom--button--hover--color--background);
 	--wp--custom--button--border--color: var(--wp--custom--button--hover--border--color);
 	opacity: 1;
 	color: var(--wp--custom--button--color--text);
 	background-color: var(--wp--custom--button--color--background);
-	border-color: currentColor;
+	border-color: currentcolor;
 	border-color: var(--wp--custom--button--border--color);
 }
 
-.wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color):hover svg, .wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color):focus svg, .wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color).has-focus svg {
+.wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color):hover svg,
+.wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color):focus svg,
+.wp-block-file .wp-block-file__button:not(.has-background):not(.has-text-color).has-focus svg {
 	fill: var(--wp--custom--button--color--text);
 }
 
@@ -989,7 +1034,8 @@ p.wp-block-site-tagline {
 	text-align: center;
 }
 
-.wp-block-table.is-style-stripes td, .wp-block-table.is-style-stripes th,
+.wp-block-table.is-style-stripes td,
+.wp-block-table.is-style-stripes th,
 .wp-block-table td,
 .wp-block-table th {
 	border: 1px solid;
@@ -1017,12 +1063,12 @@ p.wp-block-site-tagline {
 	flex-wrap: wrap;
 }
 
-.is-style-post-author-icon:before,
-.is-style-post-date-icon:before,
-.is-style-post-category-icon:before,
-.is-style-post-tag-icon:before {
+.is-style-post-author-icon::before,
+.is-style-post-date-icon::before,
+.is-style-post-category-icon::before,
+.is-style-post-tag-icon::before {
 	align-self: center;
-	content: '';
+	content: "";
 	display: inline-block;
 	margin-right: calc(0.5 * var(--wp--custom--gap--baseline));
 	height: 16px;
@@ -1031,7 +1077,7 @@ p.wp-block-site-tagline {
 	-webkit-mask-size: contain;
 	mask-repeat: no-repeat;
 	-webkit-mask-repeat: no-repeat;
-	background-color: currentColor;
+	background-color: currentcolor;
 }
 
 /*# sourceMappingURL=ponyfill.css.map */

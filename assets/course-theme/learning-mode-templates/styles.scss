@@ -1,10 +1,11 @@
-@import '@wordpress/base-styles/colors';
-@import '@wordpress/base-styles/variables';
-@import '@wordpress/base-styles/mixins';
-
+@import "@wordpress/base-styles/colors";
+@import "@wordpress/base-styles/variables";
+@import "@wordpress/base-styles/mixins";
 @include wordpress-admin-schemes();
-
-@import './template-selector';
-@import './template-option/template-option';
-@import './template-preview';
+// Keep this Sass import in cascade order.
+// stylelint-disable no-invalid-position-at-import-rule
+@import "./template-selector";
+@import "./template-option/template-option";
+@import "./template-preview";
+// stylelint-enable no-invalid-position-at-import-rule
 

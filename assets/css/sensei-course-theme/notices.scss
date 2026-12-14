@@ -1,8 +1,9 @@
-@import '@wordpress/base-styles/breakpoints';
-@import '../notices';
+@import "@wordpress/base-styles/breakpoints";
+@import "../notices";
 
 body.sensei-course-theme {
-	& > .sensei-message {
+
+	> .sensei-message {
 		display: none;
 	}
 }
@@ -86,6 +87,7 @@ body.sensei-course-theme {
 }
 
 @mixin sensei-lm-notice-styles {
+
 	/* --content-padding comes from mobile.scss */
 	margin-left: calc(var(--content-padding) * -1);
 	margin-right: calc(var(--content-padding) * -1);
@@ -206,7 +208,7 @@ body.sensei-course-theme {
 			display: block;
 			font-family: var(--wp--preset--font-family--body);
 			text-transform: none;
-			font-weight: normal;
+			font-weight: 400;
 			font-size: 18px;
 		}
 	}

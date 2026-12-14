@@ -1,9 +1,9 @@
 $breakpoint: 1350px;
 
 @font-face {
-	font-family: 'Inter';
-	src: url('../css/fonts/Inter.otf');
-	font-weight: normal;
+	font-family: Inter;
+	src: url(../css/fonts/Inter.otf);
+	font-weight: 400;
 	font-style: normal;
 }
 
@@ -28,7 +28,7 @@ $breakpoint: 1350px;
 	}
 
 	&__title {
-		font-family: 'Inter';
+		font-family: Inter; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- Preserve the branded font stack.
 		font-size: 24px;
 		font-weight: 400;
 		line-height: 1.3;
@@ -54,13 +54,13 @@ $breakpoint: 1350px;
 		&::before {
 			content: "\f15e";
 			margin-right: 12px;
-			font-family: dashicons;
+			font-family: dashicons; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 		}
 	}
 
 	&__price-wrapper {
 		margin-bottom: 24px;
-		font-family: 'Inter';
+		font-family: Inter; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- Preserve the branded font stack.
 		font-size: 14px;
 	}
 
@@ -100,7 +100,7 @@ $breakpoint: 1350px;
 
 		&--secondary {
 			background-color: transparent;
-			box-shadow:inset 0px 0px 0px 1px #c3c4c7;
+			box-shadow: inset 0 0 0 1px #c3c4c7;
 
 			&,
 			&:hover {
