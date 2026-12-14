@@ -745,10 +745,6 @@ table.wp_list_table_sensei_learner_admins {
 		border-left: 0;
 		border-right: 0;
 		@include border_radius(0);
-
-		#total_grade_total { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
-			font-weight: 700;
-		}
 	}
 }
 
