@@ -252,7 +252,7 @@ $breakpoint: 782px;
 	&.is-link {
 		background: none;
 		color: var(--sensei-primary-color);
-		line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+		line-height: 1;
 		padding: 0.83em 1.11em;
 
 		&:hover {

@@ -33,7 +33,7 @@ $block: ".sensei-lms-question-block";
 	}
 
 	&__grade {
-		line-height: 100%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+		line-height: 1;
 	}
 
 	&__type-selector {
