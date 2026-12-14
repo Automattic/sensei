@@ -278,7 +278,7 @@ textarea {
 input[type="checkbox"] + label {
 	display: inline;
 	margin-left: 0.5em;
-	line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+	line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep smaller formatted answers on the checkbox label-sized line box.
 }
 
 /**

@@ -4,12 +4,9 @@ $fontawesome: fontawesomesensei, fontawesome;
 	padding: 0.382em 1em;
 	-webkit-border-radius: 5px;
 	border-radius: 5px;
-	-moz-background-clip: padding;
-	-webkit-background-clip: padding-box;
-	background-clip: padding-box;
 	color: #fff;
 	font-weight: 700;
-	background: #c6c6c6; // stylelint-disable-line declaration-block-no-shorthand-property-overrides -- Keep the legacy status badge background cascade.
+	background: #c6c6c6;
 	display: inline-block;
 }
 

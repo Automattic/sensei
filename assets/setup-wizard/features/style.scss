@@ -19,7 +19,7 @@ $bar-color: #217d7c;
 		margin-bottom: 24px;
 		font-family: $recoleta-font-family;
 		font-size: 28px;
-		line-height: 120%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+		line-height: 1.2;
 
 		@media (min-width: $small-screen-break) {
 			font-size: 32px;

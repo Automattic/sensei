@@ -663,7 +663,7 @@ section.entry span.course-lesson-progress {
 		}
 
 		label {
-			line-height: 2em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+			line-height: 2;
 		}
 
 		label.hidden {
@@ -698,12 +698,12 @@ section.entry span.course-lesson-progress {
 			width: 100%;
 			margin: 0;
 			outline: 0;
-			line-height: 1em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+			line-height: 1;
 		}
 
 		textarea {
 			height: 4em;
-			line-height: 1.5em; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+			line-height: 1.5;
 			display: block;
 			-moz-box-shadow: none;
 			-webkit-box-shadow: none;

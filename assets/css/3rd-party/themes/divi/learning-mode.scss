@@ -10,7 +10,7 @@ $desktop_min_width: 783px;
 	.wp-block-sensei-lms-lesson-actions {
 
 		.wp-block-button__link {
-			line-height: 100%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+			line-height: 1;
 		}
 	}
 }

@@ -934,7 +934,7 @@ table.wp_list_table_sensei_learner_admins {
 
 	&__header {
 		color: #6fcfb2;
-		font-family: "Reforma 1918-Blanca"; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- Preserve the branded font stack.
+		font-family: "Reforma 1918-Blanca", serif;
 		font-size: 32px;
 		font-style: normal;
 		font-weight: 400;
@@ -1057,26 +1057,26 @@ $promo_highlight: #43af99;
 	}
 
 	&__header {
-		font-family: Inter; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- Preserve the branded font stack.
+		font-family: Inter, sans-serif;
 		font-size: 40px;
 		color: #fff;
-		line-height: 130%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+		line-height: 1.3;
 		padding-top: 0;
 	}
 
 	&__body {
-		font-family: Inter; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- Preserve the branded font stack.
+		font-family: Inter, sans-serif;
 		font-size: 18px;
-		line-height: 155%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+		line-height: 1.55;
 		color: #fff;
 		max-width: 420px;
 		margin: 0;
 	}
 
 	&__list {
-		font-family: Inter; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- Preserve the branded font stack.
+		font-family: Inter, sans-serif;
 		font-size: 18px;
-		line-height: 155%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+		line-height: 1.55;
 		color: #fff;
 		margin: 0;
 	}
@@ -1103,9 +1103,9 @@ $promo_highlight: #43af99;
 	}
 
 	&__important-info {
-		font-family: Inter; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- Preserve the branded font stack.
+		font-family: Inter, sans-serif;
 		font-size: 24px;
-		line-height: 130%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the computed line height for descendants.
+		line-height: 130%; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the smaller price period on its parent-sized line box.
 		color: $promo_highlight;
 		margin: 0;
 	}
@@ -1127,7 +1127,7 @@ $promo_highlight: #43af99;
 		height: 48px;
 		background: $promo_highlight;
 		border-color: $promo_highlight;
-		font-family: Inter; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- Preserve the branded font stack.
+		font-family: Inter, sans-serif;
 		border-radius: 0;
 		color: #26212e;
 	}
