@@ -98,7 +98,13 @@ class Sensei_Import_Job_CLI extends WP_CLI_Command {
 		$file_keys = [ 'questions', 'courses', 'lessons' ];
 		foreach ( $file_keys as $file_key ) {
 			if ( ! empty( $assoc_args[ $file_key ] ) ) {
-				$file_path = getcwd() . DIRECTORY_SEPARATOR . $assoc_args[ $file_key ];
+				$file_path   = $assoc_args[ $file_key ];
+				$is_absolute = '/' === $file_path[0]
+					|| ( '\\' === DIRECTORY_SEPARATOR && path_is_absolute( str_replace( '/', '\\', $file_path ) ) );
+
+				if ( ! $is_absolute ) {
+					$file_path = getcwd() . DIRECTORY_SEPARATOR . $file_path;
+				}
 
 				if ( file_exists( $file_path ) && is_readable( $file_path ) ) {
 					$files[ $file_key ] = $file_path;
