@@ -49,6 +49,13 @@ abstract class Migration_Abstract {
 	abstract public function run( bool $dry_run = true );
 
 	/**
+	 * Clear the state the migration keeps between runs, such as its cursor, so the next run starts over.
+	 *
+	 * @since $$next-version$$
+	 */
+	abstract public function clear_state(): void;
+
+	/**
 	 * Set the time budget for this migration run.
 	 *
 	 * @since 4.26.0

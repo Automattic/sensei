@@ -62,6 +62,15 @@ class Quiz_Migration extends Migration_Abstract {
 	}
 
 	/**
+	 * Clear the cursor, so the next run starts from the first comment.
+	 *
+	 * @since $$next-version$$
+	 */
+	public function clear_state(): void {
+		delete_option( self::LAST_COMMENT_ID_OPTION_NAME );
+	}
+
+	/**
 	 * Run the migration.
 	 *
 	 * @since 4.17.0

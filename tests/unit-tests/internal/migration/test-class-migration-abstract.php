@@ -43,6 +43,8 @@ class Migration_Abstract_Test extends \WP_UnitTestCase {
 			public function run( bool $dry_run = true ) {
 				return 0;
 			}
+
+			public function clear_state(): void {}
 		};
 	}
 }
