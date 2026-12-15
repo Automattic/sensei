@@ -80,7 +80,7 @@ class Sensei_Progress_Preview_Command {
 		}
 
 		if ( 'json' === $format ) {
-			WP_CLI::line( wp_json_encode( $preview, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+			WP_CLI::line( (string) wp_json_encode( $preview, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 			return;
 		}
 

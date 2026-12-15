@@ -66,7 +66,7 @@ class Sensei_Import_Job_CLI extends WP_CLI_Command {
 		foreach ( $logs as $log_message ) {
 			$message = $log_message['message'];
 			if ( ! empty( $log_message['data'] ) ) {
-				$message .= ' ' . wp_json_encode( $log_message['data'] );
+				$message .= ' ' . (string) wp_json_encode( $log_message['data'] );
 			}
 
 			switch ( $log_message['level'] ) {
@@ -88,7 +88,7 @@ class Sensei_Import_Job_CLI extends WP_CLI_Command {
 	/**
 	 * Collect the files from passed arguments.
 	 *
-	 * @param array $assoc_args Arguments passed to the command.
+	 * @param array<string, string> $assoc_args Arguments passed to the command.
 	 *
 	 * @return array
 	 */
