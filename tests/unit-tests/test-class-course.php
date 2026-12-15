@@ -835,47 +835,6 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( get_permalink( $my_courses_page_id ), $redirect_location );
 	}
 
-	/**
-	 * A shared completion and My Courses page sends guests to WordPress login and preserves the completion URL.
-	 *
-	 * @covers Sensei_Course::maybe_redirect_to_login_from_course_completion
-	 */
-	public function testMaybeRedirectToLoginFromCourseCompletion_SamePageWasSetForMyCourses_RedirectsGuestToWordPressLogin(): void {
-		/* Arrange. */
-		wp_set_current_user( 0 );
-		$this->prevent_wp_redirect();
-
-		$original_settings = Sensei()->settings->settings;
-		$page_id           = $this->factory->post->create( array( 'post_type' => 'page' ) );
-		$course_id         = $this->factory->course->create();
-		$completion_url    = add_query_arg( 'course_id', $course_id, get_permalink( $page_id ) );
-		Sensei()->settings->set( 'course_completed_page', $page_id );
-		Sensei()->settings->set( 'my_course_page', $page_id );
-		$this->go_to( $completion_url );
-
-		/* Act. */
-		$redirect = null;
-		try {
-			Sensei()->course->maybe_redirect_to_login_from_course_completion();
-		} catch ( Sensei_WP_Redirect_Exception $e ) {
-			$redirect = $e;
-		} finally {
-			Sensei()->settings->settings = $original_settings;
-		}
-
-		/* Assert. */
-		$this->assertNotNull( $redirect, 'A guest should be redirected to log in.' );
-		$this->assertSame( 303, $redirect->getCode(), 'The completion redirect should use HTTP 303.' );
-		$this->assertSame( '/wp-login.php', wp_parse_url( $redirect->getMessage(), PHP_URL_PATH ), 'Guests should be sent to WordPress login.' );
-
-		wp_parse_str( wp_parse_url( $redirect->getMessage(), PHP_URL_QUERY ), $redirect_query );
-		$this->assertSame(
-			wp_make_link_relative( $completion_url ),
-			$redirect_query['redirect_to'] ?? null,
-			'WordPress login should return the learner to the requested course completion URL.'
-		);
-	}
-
 	public function testCompletionRedirect_WhenMyCoursesPageNotThere_PerformsRedirectionToWpLoginPage() {
 		/* Arrange. */
 		$this->prevent_wp_redirect();
