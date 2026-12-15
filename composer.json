@@ -17,6 +17,7 @@
 		"sirbrillig/phpcs-variable-analysis": "3.0.0",
 		"symfony/polyfill-php80": "1.43.0",
 		"vimeo/psalm": "5.26.1",
+		"wp-cli/wp-cli": "3.0.1",
 		"wp-coding-standards/wpcs": "3.4.1",
 		"yoast/phpunit-polyfills": "4.0.0"
 	},

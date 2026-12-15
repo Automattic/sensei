@@ -61,6 +61,7 @@
 		<UndefinedFunction>
 			<errorLevel type="suppress">
 				<referencedFunction name="WP_CLI\Utils\format_items" />
+				<referencedFunction name="WP_CLI\Utils\make_progress_bar" />
 				<referencedFunction name="wp_register_ability" />
 				<referencedFunction name="wp_register_ability_category" />
 			</errorLevel>
