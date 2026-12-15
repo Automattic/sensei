@@ -4726,20 +4726,20 @@ class Sensei_Course {
 			return;
 		}
 
-		$my_courses_url     = null;
-		$my_courses_page_id = Sensei()->settings->get_my_courses_page_id();
-		if ( 0 &lt; $my_courses_page_id ) {
-			$my_courses_url = get_permalink( $my_courses_page_id );
-		}
-
-		$redirect_to_url = $my_courses_url ?? home_url( '/wp-login.php' );
-
 		$redirect_after_login_url = remove_query_arg(
 			array( '_wp_http_referer', '_wpnonce' ),
 			isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''
 		);
 
-		wp_safe_redirect( add_query_arg( 'redirect_to', $redirect_after_login_url, $redirect_to_url ), 303 );
+		$my_courses_page_id = Sensei()->settings->get_my_courses_page_id();
+		if ( 0 &lt; $my_courses_page_id &amp;&amp; $my_courses_page_id !== $completed_page_id ) {
+			$my_courses_url  = get_permalink( $my_courses_page_id );
+			$redirect_to_url = add_query_arg( 'redirect_to', rawurlencode( $redirect_after_login_url ), $my_courses_url );
+		} else {
+			$redirect_to_url = wp_login_url( $redirect_after_login_url );
+		}
+
+		wp_safe_redirect( $redirect_to_url, 303 );
 	}
 }
 
