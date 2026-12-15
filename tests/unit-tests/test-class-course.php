@@ -848,13 +848,7 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 		$original_settings = Sensei()->settings->settings;
 		$page_id           = $this->factory->post->create( array( 'post_type' => 'page' ) );
 		$course_id         = $this->factory->course->create();
-		$completion_url    = add_query_arg(
-			array(
-				'course_id'  => $course_id,
-				'utm_source' => 'course-email',
-			),
-			get_permalink( $page_id )
-		);
+		$completion_url    = add_query_arg( 'course_id', $course_id, get_permalink( $page_id ) );
 		Sensei()->settings->set( 'course_completed_page', $page_id );
 		Sensei()->settings->set( 'my_course_page', $page_id );
 		$this->go_to( $completion_url );
