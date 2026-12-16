@@ -1,6 +1,5 @@
 <?php
 
-use Sensei\Internal\Installer\Eraser;
 use Sensei\Internal\Installer\Schema;
 use Sensei\Internal\Services\Progress_Storage_Settings;
 
@@ -255,7 +254,6 @@ class Sensei_Settings extends Sensei_Settings_API {
 		$sections['appearance-settings'] = array(
 			'name'        => __( 'Appearance', 'sensei-lms' ),
 			'description' => __( 'Settings that apply to the entire plugin.', 'sensei-lms' ),
-			'badge'       => __( 'new', 'sensei-lms' ),
 		);
 
 		$sections['course-settings'] = array(
@@ -416,7 +414,7 @@ class Sensei_Settings extends Sensei_Settings_API {
 			'name'        => __( 'My Courses Page', 'sensei-lms' ),
 			'description' => sprintf(
 				// translators: Placeholder is the docs link.
-				__( 'The <a href="%s" target="_blank">page</a> to use to display the courses that a user is currently taking as well as the courses a user has complete.', 'sensei-lms' ),
+				__( 'The <a href="%s" target="_blank">page</a> to use to display the courses that a user is currently taking as well as the courses a user has completed.', 'sensei-lms' ),
 				'https://senseilms.com/documentation/sensei-pages/#my-courses'
 			),
 			'type'        => 'select',
@@ -1047,7 +1045,7 @@ class Sensei_Settings extends Sensei_Settings_API {
 	 */
 	public function flush_rewrite_rules_on_update() {
 		$nonce_action = $this->token . '-options';
-		$nonce_value  = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) );
+		$nonce_value  = sensei_request_text( $_POST['_wpnonce'] ?? '' );
 		if ( ! wp_verify_nonce( $nonce_value, $nonce_action ) ) {
 			return;
 		}
@@ -1074,7 +1072,7 @@ class Sensei_Settings extends Sensei_Settings_API {
 	 */
 	public function log_settings_update( $old_value, $value ) {
 		// Only process user-initiated settings updates.
-		if ( ! ( 'POST' === $_SERVER['REQUEST_METHOD'] && ! defined( 'REST_REQUEST' ) && 'options' === get_current_screen()->id ) ) {
+		if ( ! ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] && ! defined( 'REST_REQUEST' ) && 'options' === get_current_screen()->id ) ) {
 			return;
 		}
 
@@ -1214,11 +1212,10 @@ class Sensei_Settings extends Sensei_Settings_API {
 		$old_sync = (bool) ( $old_value['experimental_progress_storage_synchronization'] ?? false );
 		$new_sync = (bool) ( $value['experimental_progress_storage_synchronization'] ?? false );
 		if ( $new_sync !== $old_sync && $new_sync ) {
-			// Drop existing tables and clear the migration state.
-			( new Eraser() )->drop_tables();
+			// Restart the insert-only migration without removing existing progress or quiz data.
 			$migration_scheduler->clear_state();
 
-			// Recreate tables and  schedule the migration.
+			// Create missing tables and schedule the migration.
 			( new Schema( Sensei()->feature_flags ) )->create_tables();
 			$migration_scheduler->schedule();
 		}
@@ -1247,21 +1244,6 @@ class Sensei_Settings extends Sensei_Settings_API {
 		$key      = $args['key'];
 		$value    = $settings[ $key ];
 
-		// Disable the checkbox if we can't set time limit. That's our current limitation for running migrations.
-		$disabled_feature            = true;
-		$original_max_execution_time = (int) ini_get( 'max_execution_time' );
-		$disabled_php_functions      = array_map( 'trim', explode( ',', ini_get( 'disable_functions' ) ) );
-		$set_time_limit_disabled     = in_array( 'set_time_limit', $disabled_php_functions, true );
-		if ( 0 !== $original_max_execution_time && ! $set_time_limit_disabled ) {
-			// Set max execution time to 0 to check if we can set it in migrtions.
-			$disabled_feature           = ! set_time_limit( 0 );
-			$current_max_execution_time = (int) ini_get( 'max_execution_time' );
-			if ( $disabled_feature && 0 === $current_max_execution_time ) {
-				$disabled_feature = false;
-			}
-			// Restore original max execution time.
-			set_time_limit( $original_max_execution_time );
-		}
 		?>
 		<div>
 			<label>
@@ -1271,20 +1253,11 @@ class Sensei_Settings extends Sensei_Settings_API {
 					type="checkbox"
 					name="<?php echo esc_attr( "{$this->token}[{$key}]" ); ?>"
 					value="1"
-					<?php disabled( true, $disabled_feature, true ); ?>
 					<?php checked( $value, true, true ); ?>
 				/>
 				<?php echo esc_html( $args['data']['description'] ); ?>
 			</label>
 
-			<?php if ( $disabled_feature ) : ?>
-				<input type="hidden" name="<?php echo esc_attr( "{$this->token}[{$key}]" ); ?>" value="<?php echo esc_attr( $value ); ?>" />
-				<p>
-					<?php
-					echo esc_html( __( 'As this feature is currently experimental, it may not be available yet on some sites.', 'sensei-lms' ) );
-					?>
-				</p>
-			<?php endif; ?>
 		<?php if ( ! $value ) : ?>
 			<div class="notice notice-info inline sensei-settings__progress-storage-settings hidden">
 				<p>
@@ -1608,7 +1581,11 @@ class Sensei_Settings extends Sensei_Settings_API {
 	 * Marks the given section as visited.
 	 */
 	public function mark_section_as_visited() {
-		if ( isset( $_POST['nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'sensei-mark-settings-section-visited' ) ) {
+		if ( ! current_user_can( 'manage_sensei' ) ) {
+			return;
+		}
+
+		if ( isset( $_POST['nonce'] ) && wp_verify_nonce( sensei_request_text( $_POST['nonce'] ), 'sensei-mark-settings-section-visited' ) ) {
 			if ( isset( $_POST['section_id'] ) ) {
 				$section_id = sanitize_key( $_POST['section_id'] );
 				$visited    = get_option( self::VISITED_SECTIONS_OPTION_KEY, [] );

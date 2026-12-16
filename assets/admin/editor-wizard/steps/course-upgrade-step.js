@@ -11,6 +11,7 @@ import { useSelect } from '@wordpress/data';
 import { EXTENSIONS_STORE } from '../../../extensions/store';
 import senseiProUpsellImage from '../../../images/sensei-pro-upsell.png';
 import CheckIcon from '../../../icons/checked.svg';
+import { getSenseiProCheckoutUrl } from '../../helpers';
 
 /**
  * Upgrade step during course creation wizard.
@@ -18,9 +19,8 @@ import CheckIcon from '../../../icons/checked.svg';
 const CourseUpgradeStep = () => {
 	const { senseiProExtension } = useSelect(
 		( select ) => ( {
-			senseiProExtension: select(
-				EXTENSIONS_STORE
-			).getSenseiProExtension(),
+			senseiProExtension:
+				select( EXTENSIONS_STORE ).getSenseiProExtension(),
 		} ),
 		[]
 	);
@@ -101,12 +101,13 @@ const FeatureItem = ( { children } ) => (
 CourseUpgradeStep.Actions = ( { goToNextStep } ) => {
 	const upgrade = () => {
 		window.open(
-			'https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=course_editor_wizard',
-			'sensei-pricing',
+			getSenseiProCheckoutUrl( 'course_editor_wizard' ),
+			'sensei-checkout',
 			'noreferrer'
 		);
 		goToNextStep();
 	};
+
 	return (
 		<>
 			<Button
@@ -122,7 +123,7 @@ CourseUpgradeStep.Actions = ( { goToNextStep } ) => {
 				target="_blank"
 				className="sensei-editor-wizard-modal-upsell__button"
 			>
-				{ __( 'Get Sensei Pro', 'sensei-lms' ) }
+				{ __( 'Buy Sensei Pro', 'sensei-lms' ) }
 			</Button>
 		</>
 	);

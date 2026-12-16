@@ -2,14 +2,13 @@
  * External dependencies
  */
 import { test, expect } from '@playwright/test';
+
 /**
  * Internal dependencies
  */
-import { createCourse, createCourseCategory } from '@e2e/helpers/api';
+import { asAdmin, createCourse, createCourseCategory } from '@e2e/helpers/api';
 import PostType from '@e2e/pages/admin/post-type';
 import { editorRole } from '@e2e/helpers/context';
-import { asAdmin } from '@e2e/helpers/api';
-import { faker } from '@faker-js/faker';
 
 const { describe, use, beforeAll } = test;
 
@@ -18,19 +17,19 @@ describe( 'Courses List Block', () => {
 
 	const courses = [
 		{
-			title: faker.lorem.sentence( 2 ),
-			excerpt: faker.lorem.sentence( 3 ),
-			category: faker.lorem.slug( 2 ),
+			title: 'Intro to Astronomy',
+			excerpt: 'Learn the basics of stargazing.',
+			category: 'Science',
 		},
 		{
-			title: faker.lorem.sentence( 2 ),
-			excerpt: faker.lorem.sentence( 3 ),
-			category: faker.lorem.slug( 2 ),
+			title: 'Creative Writing Workshop',
+			excerpt: 'Craft compelling short stories.',
+			category: 'Arts',
 		},
 		{
-			title: faker.lorem.sentence( 2 ),
-			excerpt: faker.lorem.sentence( 3 ),
-			category: faker.lorem.slug( 2 ),
+			title: 'Home Gardening Essentials',
+			excerpt: 'Grow vegetables year round.',
+			category: 'Lifestyle',
 		},
 	];
 
@@ -53,7 +52,12 @@ describe( 'Courses List Block', () => {
 		} );
 	} );
 
-	test( 'it should render a list of courses', async ( { page } ) => {
+	/**
+	 * This test is failing because the course list block patterns are now not working on WordPress 6.9. A fix was merged but not released yet.
+	 *
+	 * @see https://github.com/Automattic/sensei/issues/7873
+	 */
+	test.fixme( 'it should render a list of courses', async ( { page } ) => {
 		const postTypePage = new PostType( page, 'page' );
 
 		await postTypePage.goToPostTypeCreationPage();

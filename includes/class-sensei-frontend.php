@@ -8,6 +8,8 @@
  * @since 1.3.0
  */
 
+use Sensei\Internal\Persistence_Exception;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -148,7 +150,6 @@ class Sensei_Frontend {
 				wp_enqueue_script( 'sensei-course-archive-js' );
 
 			}
-			Sensei()->assets->register( 'sensei-quiz-progress', 'blocks/progress-bar.js' );
 			Sensei()->assets->register( 'sensei-stop-double-submission', 'js/stop-double-submission.js', [], true );
 			Sensei()->assets->register( Sensei()->token . '-user-dashboard', 'js/user-dashboard.js', [ 'jquery-ui-tabs' ], true );
 
@@ -179,7 +180,7 @@ class Sensei_Frontend {
 
 		// Don't load frontend.css in Learning Mode as it's not needed and negatively impacts button styles.
 		if ( 'lesson' === $post_type ) {
-			$course_id                = intval( get_post_meta( $post->ID, '_lesson_course', true ) );
+			$course_id                = Sensei()->course_lessons_repository->get_course_id( (int) $post->ID ) ?? 0;
 			$is_learning_mode_enabled = Sensei_Course_Theme_Option::has_learning_mode_enabled( $course_id );
 		}
 
@@ -276,6 +277,11 @@ class Sensei_Frontend {
 			Sensei_Templates::get_template( 'globals/pagination-posts.php' );
 
 		} elseif ( is_tax( 'module' ) || is_singular( 'lesson' ) ) {
+			// An empty module archive (e.g. `?course_id=` for a course without this module) has no lesson to paginate from.
+			if ( ! get_post() ) {
+				return;
+			}
+
 			// Backwards compatibility check for old location under the wrappers directory of the active theme.
 			$template = locate_template( array( Sensei()->template_url . 'wrappers/pagination-lesson.php' ) );
 			if ( ! empty( $template ) ) {
@@ -411,8 +417,10 @@ class Sensei_Frontend {
 					break;
 			}
 
-			$_root_relative_current = untrailingslashit( $_SERVER['REQUEST_URI'] );
-			$current_url            = set_url_scheme( 'http://' . $_SERVER['HTTP_HOST'] . $_root_relative_current );
+			$request_uri            = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+			$http_host              = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
+			$_root_relative_current = untrailingslashit( $request_uri );
+			$current_url            = set_url_scheme( 'http://' . $http_host . $_root_relative_current );
 			$item_url               = untrailingslashit( $item->url );
 			$_indexless_current     = untrailingslashit( preg_replace( '/' . preg_quote( $wp_rewrite->index, '/' ) . '$/', '', $current_url ) );
 			// Highlight current menu item.
@@ -566,7 +574,7 @@ class Sensei_Frontend {
 		$html = '<section class="sensei-breadcrumb">' . esc_html( $sensei_breadcrumb_prefix );
 		// Lesson.
 		if ( is_singular( 'lesson' ) && 0 < intval( $id ) ) {
-			$course_id = intval( get_post_meta( $id, '_lesson_course', true ) );
+			$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $id );
 			if ( ! $course_id ) {
 				return;
 			}
@@ -697,7 +705,7 @@ class Sensei_Frontend {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( $_POST['woothemes_sensei_complete_lesson_noonce'], 'woothemes_sensei_complete_lesson_noonce' ) ) {
+		if ( ! isset( $_POST['woothemes_sensei_complete_lesson_noonce'] ) || ! wp_verify_nonce( sensei_request_text( $_POST['woothemes_sensei_complete_lesson_noonce'] ), 'woothemes_sensei_complete_lesson_noonce' ) ) {
 			return;
 		}
 
@@ -707,18 +715,39 @@ class Sensei_Frontend {
 			return;
 		}
 
+		$course_id = (int) Sensei()->lesson->get_course_id( $lesson_id );
+
+		if (
+			! Sensei_Course::is_user_enrolled( $course_id, $current_user->ID )
+			|| ! sensei_can_user_view_lesson( $lesson_id, $current_user->ID )
+			|| ! Sensei_Lesson::should_show_lesson_actions( $lesson_id, $current_user->ID )
+		) {
+			return;
+		}
+
 		// Handle Quiz Completion.
-		$sanitized_submit = esc_html( $_POST['quiz_action'] );
+		$sanitized_submit = sensei_request_text( $_POST['quiz_action'] );
 
 		switch ( $sanitized_submit ) {
 			case 'lesson-complete':
-				Sensei_Utils::sensei_start_lesson( $lesson_id, $current_user->ID, true );
+				// Lessons whose quiz requires a passing grade cannot be self-completed.
+				if ( Sensei()->lesson->lesson_has_quiz_with_questions_and_pass_required( $lesson_id ) ) {
+					break;
+				}
+
+				if ( false === Sensei_Utils::sensei_start_lesson( $lesson_id, $current_user->ID, true ) ) {
+					Sensei()->notices->add_notice( __( 'Unable to complete the lesson. Reload this page to check its status, or contact your instructor for help.', 'sensei-lms' ), 'alert' );
+					return;
+				}
 				$this->maybe_redirect_to_next_lesson( $lesson_id );
 
 				break;
 
 			case 'lesson-reset':
-				Sensei_Utils::sensei_remove_user_from_lesson( $lesson_id, $current_user->ID );
+				if ( false === Sensei_Utils::sensei_remove_user_from_lesson( $lesson_id, $current_user->ID ) ) {
+					Sensei()->notices->add_notice( __( 'Unable to reset the lesson. Reload this page to check its status, or contact your instructor for help.', 'sensei-lms' ), 'alert' );
+					return;
+				}
 
 				$this->messages = '<div class="sensei-message note">' . __( 'Lesson Reset Successfully.', 'sensei-lms' ) . '</div>';
 				break;
@@ -810,32 +839,59 @@ class Sensei_Frontend {
 	public function sensei_complete_course() {
 		global $current_user;
 
-		if ( isset( $_POST['course_complete'] ) && wp_verify_nonce( $_POST['woothemes_sensei_complete_course_noonce'], 'woothemes_sensei_complete_course_noonce' ) ) {
+		if ( isset( $_POST['course_complete'], $_POST['woothemes_sensei_complete_course_noonce'] ) && wp_verify_nonce( sensei_request_text( $_POST['woothemes_sensei_complete_course_noonce'] ), 'woothemes_sensei_complete_course_noonce' ) ) {
 
-			$sanitized_submit    = esc_html( $_POST['course_complete'] );
-			$sanitized_course_id = absint( esc_html( $_POST['course_complete_id'] ) );
+			$sanitized_submit    = sensei_request_text( $_POST['course_complete'] );
+			$sanitized_course_id = isset( $_POST['course_complete_id'] ) ? absint( wp_unslash( $_POST['course_complete_id'] ) ) : 0;
 			// Handle submit data.
 			switch ( $sanitized_submit ) {
 				case __( 'Mark as Complete', 'sensei-lms' ):
+					// Self-completion is only available when courses are set to complete on demand.
+					if ( 'complete' !== Sensei()->settings->get( 'course_completion' ) ) {
+						break;
+					}
+
+					// Only students enrolled in the course may mark it as complete.
+					if ( ! Sensei_Course::is_user_enrolled( $sanitized_course_id, $current_user->ID ) ) {
+						break;
+					}
+
 					$course_progress = Sensei()->course_progress_repository->get( $sanitized_course_id, $current_user->ID );
 					if ( null === $course_progress ) {
-						$course_progress = Sensei()->course_progress_repository->create( $sanitized_course_id, $current_user->ID );
+						try {
+							$course_progress = Sensei()->course_progress_repository->create( $sanitized_course_id, $current_user->ID );
+						} catch ( Persistence_Exception $exception ) {
+							$exception->log( 'completing a course' );
+							Sensei()->notices->add_notice( __( 'We couldn\'t finish marking this course as complete. Reload this page and check its status. Try Mark as Complete again if it is available, or contact your instructor if it isn\'t.', 'sensei-lms' ), 'alert' );
+							return;
+						}
 					}
 
 					$course_lesson_ids = Sensei()->course->course_lessons( $sanitized_course_id, 'any', 'ids' );
 					foreach ( $course_lesson_ids as $lesson_id ) {
-						Sensei_Utils::sensei_start_lesson( $lesson_id, $current_user->ID, true );
+						if ( false === Sensei_Utils::sensei_start_lesson( $lesson_id, $current_user->ID, true ) ) {
+							Sensei()->notices->add_notice( __( 'We couldn\'t finish marking this course as complete. Reload this page and check its status. Try Mark as Complete again if it is available, or contact your instructor if it isn\'t.', 'sensei-lms' ), 'alert' );
+							return;
+						}
 					}
 
 					$course_progress->complete();
-					Sensei()->course_progress_repository->save( $course_progress );
 
 					$course_metadata = [
 						'percent'  => 100,
 						'complete' => count( $course_lesson_ids ),
 					];
 					foreach ( $course_metadata as $key => $value ) {
-						update_comment_meta( $course_progress->get_id(), $key, $value );
+						Sensei_Utils::update_user_data( $key, $sanitized_course_id, $value, $current_user->ID );
+					}
+
+					// Status observers may redirect and end the request during the save.
+					try {
+						Sensei()->course_progress_repository->save( $course_progress );
+					} catch ( Persistence_Exception $exception ) {
+						$exception->log( 'completing a course' );
+						Sensei()->notices->add_notice( __( 'We couldn\'t finish marking this course as complete. Reload this page and check its status. Try Mark as Complete again if it is available, or contact your instructor if it isn\'t.', 'sensei-lms' ), 'alert' );
+						return;
 					}
 
 					/**
@@ -1150,17 +1206,17 @@ class Sensei_Frontend {
 
 						<p class="form-row form-row-wide">
 							<label for="sensei_reg_username"><?php esc_html_e( 'Username', 'sensei-lms' ); ?> <span class="required">*</span></label>
-							<input type="text" class="input-text" name="sensei_reg_username" id="sensei_reg_username" value="<?php echo ( ! empty( $_POST['sensei_reg_username'] ) ) ? esc_attr( $_POST['sensei_reg_username'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification ?>" />
+							<input type="text" class="input-text" name="sensei_reg_username" id="sensei_reg_username" value="<?php echo ( ! empty( $_POST['sensei_reg_username'] ) ) ? esc_attr( sensei_request_text( $_POST['sensei_reg_username'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification ?>" />
 						</p>
 
 						<p class="form-row form-row-wide">
 							<label for="sensei_reg_email"><?php esc_html_e( 'Email address', 'sensei-lms' ); ?> <span class="required">*</span></label>
-							<input type="email" class="input-text" name="sensei_reg_email" id="sensei_reg_email" value="<?php echo ( ! empty( $_POST['sensei_reg_email'] ) ) ? esc_attr( $_POST['sensei_reg_email'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification ?>" />
+							<input type="email" class="input-text" name="sensei_reg_email" id="sensei_reg_email" value="<?php echo ( ! empty( $_POST['sensei_reg_email'] ) ) ? esc_attr( sensei_request_text( $_POST['sensei_reg_email'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification ?>" />
 						</p>
 
 						<p class="form-row form-row-wide">
 							<label for="sensei_reg_password"><?php esc_html_e( 'Password', 'sensei-lms' ); ?> <span class="required">*</span></label>
-							<input type="password" class="input-text" name="sensei_reg_password" id="sensei_reg_password" value="<?php echo ( ! empty( $_POST['sensei_reg_password'] ) ) ? esc_attr( $_POST['sensei_reg_password'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification ?>" />
+							<input type="password" class="input-text" name="sensei_reg_password" id="sensei_reg_password" />
 						</p>
 
 						<!-- Spam Trap -->
@@ -1205,7 +1261,7 @@ class Sensei_Frontend {
 
 	public function sensei_lesson_meta( $post_id = 0 ) {
 		if ( 0 < intval( $post_id ) ) {
-			$lesson_course_id = absint( get_post_meta( $post_id, '_lesson_course', true ) );
+			$lesson_course_id = Sensei()->course_lessons_repository->get_course_id( (int) $post_id ) ?? 0;
 			?>
 		<section class="entry">
 			<p class="sensei-course-meta">
@@ -1266,7 +1322,7 @@ class Sensei_Frontend {
 			if ( is_main_query() ) {
 
 				// Get the course ID.
-				$course_id = get_post_meta( $post->ID, '_lesson_course', true );
+				$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $post->ID ) ?? 0;
 
 				// Check if the user is taking the course.
 				if ( is_singular( 'lesson' ) && Sensei_Utils::is_preview_lesson( $post->ID ) && ! Sensei_Course::is_user_enrolled( $course_id ) && $post->ID == $id ) {
@@ -1336,6 +1392,7 @@ class Sensei_Frontend {
 		$this->data                        = new stdClass();
 		$this->data->is_user_taking_course = false;
 		if ( ! $student_enrolled ) {
+			Sensei()->notices->add_notice( __( 'We couldn\'t finish enrolling you in this course. Contact the course instructor if you still can\'t access it.', 'sensei-lms' ), 'alert' );
 			return;
 		}
 
@@ -1449,7 +1506,8 @@ class Sensei_Frontend {
 		}
 
 		// Get the reffering page, where did the post submission come from?
-		$referrer = add_query_arg( 'login', false, $_SERVER['HTTP_REFERER'] );
+		$referrer = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
+		$referrer = add_query_arg( 'login', false, $referrer );
 
 		 // if there's a valid referrer, and it's not the default log-in screen.
 		if ( ! empty( $referrer ) && ! strstr( $referrer, 'wp-login' ) && ! strstr( $referrer, 'wp-admin' ) ) {
@@ -1470,12 +1528,12 @@ class Sensei_Frontend {
 		if ( isset( $_REQUEST['form'] ) && 'sensei-login' == $_REQUEST['form'] ) {
 
 			// Validate the login request nonce.
-			if ( ! wp_verify_nonce( $_REQUEST['_wpnonce'], 'sensei-login' ) ) {
+			if ( ! isset( $_REQUEST['_wpnonce'] ) || ! wp_verify_nonce( sensei_request_text( $_REQUEST['_wpnonce'] ), 'sensei-login' ) ) {
 				return;
 			}
 
 			// get the page where the sensei log form is located.
-			$referrer = $_REQUEST['_wp_http_referer'];
+			$referrer = isset( $_REQUEST['_wp_http_referer'] ) ? esc_url_raw( wp_unslash( is_array( $_REQUEST['_wp_http_referer'] ) ? '' : $_REQUEST['_wp_http_referer'] ) ) : '';
 
 			if ( ( isset( $_REQUEST['log'] ) && ! empty( $_REQUEST['log'] ) )
 				 && ( isset( $_REQUEST['pwd'] ) && ! empty( $_REQUEST['pwd'] ) ) ) {
@@ -1484,8 +1542,8 @@ class Sensei_Frontend {
 				$creds = array();
 
 				// check if the requests login is an email address.
-				if ( is_email( trim( $_REQUEST['log'] ) ) ) {
-					$login = sanitize_email( $_REQUEST['log'] );
+				if ( is_email( trim( sensei_request_text( $_REQUEST['log'] ) ) ) ) {
+					$login = sanitize_email( wp_unslash( is_array( $_REQUEST['log'] ) ? '' : $_REQUEST['log'] ) );
 
 					// Occasionally a user's username IS an email,
 					// but they have changed their actual email, so check for this case.
@@ -1511,11 +1569,13 @@ class Sensei_Frontend {
 				} else {
 
 					// process this as a default username login.
-					$creds['user_login'] = sanitize_text_field( $_REQUEST['log'] );
+					$creds['user_login'] = sensei_request_text( $_REQUEST['log'] );
 
 				}
 
 				// get setup the rest of the creds array.
+				// Pass the password to WordPress slashed and unsanitized to match wp-login.php; altering it breaks the hash check.
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				$creds['user_password'] = $_REQUEST['pwd'];
 				$creds['remember']      = isset( $_REQUEST['rememberme'] ) ? true : false;
 
@@ -1590,8 +1650,13 @@ class Sensei_Frontend {
 			return;
 		}
 
+		// The form is only shown when registration is open, but a nonce issued earlier stays valid after it closes.
+		if ( ! get_option( 'users_can_register' ) ) {
+			return;
+		}
+
 		// Validate the registration request nonce.
-		if ( ! wp_verify_nonce( $_POST['_wpnonce'], 'sensei-register' ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sensei_request_text( $_POST['_wpnonce'] ), 'sensei-register' ) ) {
 			return;
 		}
 
@@ -1603,8 +1668,10 @@ class Sensei_Frontend {
 		}
 
 		// retreive form variables.
-		$new_user_name     = sanitize_user( $_POST['sensei_reg_username'] );
-		$new_user_email    = $_POST['sensei_reg_email'];
+		$new_user_name  = sanitize_user( wp_unslash( is_array( $_POST['sensei_reg_username'] ) ? '' : $_POST['sensei_reg_username'] ) );
+		$new_user_email = sanitize_email( wp_unslash( is_array( $_POST['sensei_reg_email'] ) ? '' : $_POST['sensei_reg_email'] ) );
+		// Pass the password to WordPress slashed and unsanitized to match wp-login.php; altering it breaks the hash check.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 		$new_user_password = $_POST['sensei_reg_password'];
 
 		// Check the username.
@@ -1643,6 +1710,22 @@ class Sensei_Frontend {
 		// exit on email address error.
 		if ( empty( $new_user_password ) ) {
 			Sensei()->notices->add_notice( __( '<strong>ERROR</strong>: The password field is empty.', 'sensei-lms' ), 'alert' );
+			return;
+		}
+
+		// Run the same checks as core registration so CAPTCHA and allowlist plugins apply here too.
+		$registration_errors = new WP_Error();
+
+		/** This action is documented in wp-includes/user.php */
+		do_action( 'register_post', $new_user_name, $new_user_email, $registration_errors ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
+
+		/** This filter is documented in wp-includes/user.php */
+		$registration_errors = apply_filters( 'registration_errors', $registration_errors, $new_user_name, $new_user_email ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
+
+		if ( $registration_errors->has_errors() ) {
+			foreach ( $registration_errors->get_error_messages() as $registration_error_message ) {
+				Sensei()->notices->add_notice( $registration_error_message, 'alert' );
+			}
 			return;
 		}
 
@@ -1694,11 +1777,13 @@ class Sensei_Frontend {
 		$message = '';
 
 		// only output message if the url contains login=failed and login=emptyfields.
-		if ( $_GET['login'] == 'failed' ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display of the wp-login redirect status.
+		if ( isset( $_GET['login'] ) && 'failed' == $_GET['login'] ) {
 
 			$message = __( 'Incorrect login details', 'sensei-lms' );
 
-		} elseif ( $_GET['login'] == 'emptyfields' ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display of the wp-login redirect status.
+		} elseif ( isset( $_GET['login'] ) && 'emptyfields' == $_GET['login'] ) {
 
 			$message = __( 'Please enter your username and password', 'sensei-lms' );
 		}

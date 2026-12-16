@@ -4,11 +4,11 @@
 import {
 	PanelBody,
 	PanelRow,
-	ToggleControl,
 	SelectControl,
 	ToolbarItem,
 	ToolbarGroup,
 } from '@wordpress/components';
+import { forwardRef } from '@wordpress/element';
 import { __, _n } from '@wordpress/i18n';
 
 /**
@@ -44,32 +44,35 @@ const onDropdownChange = ( updatePagination ) => ( value ) => {
  * @param {Object}   props.settings         Pagination settings object.
  * @param {Function} props.updatePagination Update pagination options function.
  */
-const QuestionsControl = ( { settings, updatePagination, ...props } ) => {
-	const { paginationNumber } = settings;
+const QuestionsControl = forwardRef(
+	( { settings, updatePagination, ...props }, ref ) => {
+		const { paginationNumber } = settings;
 
-	return (
-		<>
-			<NumberControl
-				label={ __( 'Number of Questions', 'sensei-lms' ) }
-				min={ 1 }
-				step={ 1 }
-				hideLabelFromVision
-				suffix={ _n(
-					'question',
-					'questions',
-					paginationNumber,
-					'sensei-lms'
-				) }
-				value={ paginationNumber }
-				onChange={ ( value ) =>
-					updatePagination( { paginationNumber: value } )
-				}
-				{ ...props }
-			/>
-			<span>{ __( 'per page', 'sensei-lms' ) }</span>
-		</>
-	);
-};
+		return (
+			<>
+				<NumberControl
+					ref={ ref }
+					label={ __( 'Number of Questions', 'sensei-lms' ) }
+					min={ 1 }
+					step={ 1 }
+					hideLabelFromVision
+					suffix={ _n(
+						'question',
+						'questions',
+						paginationNumber,
+						'sensei-lms'
+					) }
+					value={ paginationNumber }
+					onChange={ ( value ) =>
+						updatePagination( { paginationNumber: value } )
+					}
+					{ ...props }
+				/>
+				<span>{ __( 'per page', 'sensei-lms' ) }</span>
+			</>
+		);
+	}
+);
 
 /**
  * Quiz sidebar settings.
@@ -79,12 +82,7 @@ const QuestionsControl = ( { settings, updatePagination, ...props } ) => {
  * @param {Function} props.updatePagination Update pagination options function.
  */
 export const PaginationSidebarSettings = ( { settings, updatePagination } ) => {
-	const {
-		paginationNumber,
-		showProgressBar,
-		progressBarRadius,
-		progressBarHeight,
-	} = settings;
+	const { paginationNumber } = settings;
 
 	return (
 		<>
@@ -108,51 +106,6 @@ export const PaginationSidebarSettings = ( { settings, updatePagination } ) => {
 							updatePagination={ updatePagination }
 						/>
 					</PanelRow>
-				) }
-				{ paginationNumber !== null && (
-					<>
-						<PanelRow>
-							<ToggleControl
-								checked={ showProgressBar }
-								label={ __(
-									'Show Progress Bar',
-									'sensei-lms'
-								) }
-								value={ progressBarRadius }
-								onChange={ ( value ) =>
-									updatePagination( {
-										showProgressBar: value,
-									} )
-								}
-							/>
-						</PanelRow>
-						<PanelRow className="sensei-lms-quiz-block-settings__progress-bar">
-							<NumberControl
-								label={ __( 'Radius', 'sensei-lms' ) }
-								min={ 1 }
-								step={ 1 }
-								suffix={ __( 'PX', 'sensei-lms' ) }
-								value={ progressBarRadius }
-								onChange={ ( value ) =>
-									updatePagination( {
-										progressBarRadius: value,
-									} )
-								}
-							/>
-							<NumberControl
-								label={ __( 'Height', 'sensei-lms' ) }
-								min={ 1 }
-								step={ 1 }
-								suffix={ __( 'PX', 'sensei-lms' ) }
-								value={ progressBarHeight }
-								onChange={ ( value ) =>
-									updatePagination( {
-										progressBarHeight: value,
-									} )
-								}
-							/>
-						</PanelRow>
-					</>
 				) }
 			</PanelBody>
 		</>

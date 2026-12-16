@@ -198,7 +198,7 @@ class Email_List_Table_Test extends \WP_UnitTestCase {
 		$expected = sprintf(
 			'<tr class="sensei-wp-list-table-row--disabled">' .
 			'<th class=\'cb column-cb check-column\'  ><label class="screen-reader-text">Select %2$s</label><input id="cb-select-%1$s" type="checkbox" name="email[]" value="%1$s" /></th>' .
-			'<td class=\'description column-description column-primary\' data-colname="Email" ><strong><a href="http://example.org/wp-admin/post.php?post=%1$s&#038;action=edit" class="row-title">%5$s</a> &ndash; Disabled</strong><div class="row-actions"><span class=\'edit\'><a href="http://example.org/wp-admin/post.php?post=%1$s&amp;action=edit" aria-label="Edit &#8220;%2$s&#8221;">Edit</a> | </span><span class=\'enable-email\'><a href="%3$s" aria-label="Enable &#8220;%2$s&#8221;">Enable</a> | </span><span class=\'preview-email\'><a href="%4$s" aria-label="Preview &#8220;%2$s&#8221;">Preview</a></span></div><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td>' .
+			'<td class=\'description column-description column-primary\' data-colname="Email" ><strong><a href="' . admin_url( 'post.php?post=%1$s&#038;action=edit' ) . '" class="row-title">%5$s</a> &ndash; Disabled</strong><div class="row-actions"><span class=\'edit\'><a href="' . admin_url( 'post.php?post=%1$s&amp;action=edit' ) . '" aria-label="Edit &#8220;%2$s&#8221;">Edit</a> | </span><span class=\'enable-email\'><a href="%3$s" aria-label="Enable &#8220;%2$s&#8221;">Enable</a> | </span><span class=\'preview-email\'><a href="%4$s" aria-label="Preview &#8220;%2$s&#8221;">Preview</a></span></div><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td>' .
 			'<td class=\'subject column-subject\' data-colname="Subject" >%2$s</td>' .
 			'<td class=\'last_modified column-last_modified\' data-colname="Last Modified" >1 second ago</td>' .
 			'</tr>',
@@ -275,7 +275,7 @@ class Email_List_Table_Test extends \WP_UnitTestCase {
 		$post       = $this->factory->email->create_and_get();
 		$list_table = new Email_List_Table( new Email_Repository() );
 		$method     = new ReflectionMethod( $list_table, 'get_row_class' );
-		$method->setAccessible( true );
+		\Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
 
 		/* Act. */
 		$result = $method->invokeArgs( $list_table, [ $post ] );
@@ -289,7 +289,7 @@ class Email_List_Table_Test extends \WP_UnitTestCase {
 		$post       = $this->factory->email->create_and_get( [ 'post_status' => 'draft' ] );
 		$list_table = new Email_List_Table( new Email_Repository() );
 		$method     = new ReflectionMethod( $list_table, 'get_row_class' );
-		$method->setAccessible( true );
+		\Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
 
 		/* Act. */
 		$result = $method->invokeArgs( $list_table, [ $post ] );
@@ -317,7 +317,7 @@ class Email_List_Table_Test extends \WP_UnitTestCase {
 		$expected = sprintf(
 			'<tr class="sensei-wp-list-table-row--disabled">' .
 			'<th class=\'cb column-cb check-column\'  ><label class="screen-reader-text">Select %2$s</label><input id="cb-select-%1$s" type="checkbox" name="email[]" value="%1$s" /></th>' .
-			'<td class=\'description column-description column-primary\' data-colname="Email" ><strong class="sensei-email-unavailable">description</strong><span class="awaiting-mod sensei-upsell-pro-badge">Pro</span><div class="row-actions"><span class=\'upgrade-to-pro\'><a href="https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&#038;utm_medium=upsell&#038;utm_campaign=email_customization_pro" aria-label="Upgrade to Sensei Pro">Upgrade to Sensei Pro</a></span></div><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td>' .
+			'<td class=\'description column-description column-primary\' data-colname="Email" ><strong class="sensei-email-unavailable">description</strong><span class="awaiting-mod sensei-upsell-pro-badge">Pro</span><div class="row-actions"><span class=\'upgrade-to-pro\'><a href="https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&#038;utm_medium=upsell&#038;utm_campaign=email_customization_pro#features" aria-label="Upgrade to Sensei Pro">Upgrade to Sensei Pro</a></span></div><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td>' .
 			'<td class=\'subject column-subject\' data-colname="Subject" >%2$s</td>' .
 			'<td class=\'last_modified column-last_modified\' data-colname="Last Modified" >1 second ago</td>' .
 			'</tr>',

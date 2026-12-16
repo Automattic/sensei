@@ -5,15 +5,18 @@ const path = require( 'path' );
 const process = require( 'process' );
 const { fromPairs } = require( 'lodash' );
 const CopyPlugin = require( 'copy-webpack-plugin' );
-const SVGSpritemapPlugin = require( 'svg-spritemap-webpack-plugin' );
-const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
+const {
+	default: SVGSpritemapPlugin,
+} = require( 'svg-spritemap-webpack-plugin' );
 const TerserPlugin = require( 'terser-webpack-plugin' );
+// eslint-disable-next-line import/no-extraneous-dependencies -- Leave this dependency to be managed by @wordpress/scripts
 const { DefinePlugin } = require( 'webpack' );
 
 /**
  * WordPress dependencies
  */
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
+const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
 
 /**
  * I18n methods that should not be mangled by the compiler process
@@ -31,7 +34,6 @@ const files = [
 	'js/admin/course-edit.js',
 	'js/admin/course-index.js',
 	'js/admin/event-logging.js',
-	'js/admin/lesson-bulk-edit.js',
 	'js/admin/lesson-quick-edit.js',
 	'js/admin/message-menu-fix.js',
 	'js/admin/meta-box-quiz-editor.js',
@@ -84,6 +86,7 @@ const files = [
 	'blocks/quiz/quiz.editor.scss',
 	'blocks/quiz/style.scss',
 	'blocks/shared.js',
+	'blocks/button/button.scss',
 	'blocks/shared-style.scss',
 	'blocks/shared-style-editor.scss',
 	'blocks/frontend.js',
@@ -93,9 +96,6 @@ const files = [
 	'admin/course-pre-publish-panel/index.js',
 	'admin/editor-wizard/index.js',
 	'admin/editor-wizard/style.scss',
-	'admin/tour/course-tour/index.js',
-	'admin/tour/lesson-tour/index.js',
-	'admin/tour/style.scss',
 	'admin/exit-survey/index.js',
 	'admin/exit-survey/exit-survey.scss',
 	'admin/students/student-action-menu/index.js',
@@ -160,8 +160,8 @@ function mapFilesToEntries( filenames ) {
 
 const baseDist = 'assets/dist/';
 
-function getWebpackConfig( env, argv ) {
-	const webpackConfig = getBaseWebpackConfig( { ...env, WP: true }, argv );
+function getWebpackConfig() {
+	const webpackConfig = { ...defaultConfig };
 	const styleSheetFiles = /\.(sc|sa|c)ss$/i;
 	const scriptFiles = /\.[jt]sx?$/i;
 
@@ -205,11 +205,11 @@ function getWebpackConfig( env, argv ) {
 			// Handle SVG images only in CSS files.
 			return {
 				...rule,
-				test: /\.(?:gif|jpg|jpeg|png|woff|woff2|eot|ttf|otf|svg)$/i,
 				issuer: styleSheetFiles,
+				type: 'asset/resource',
+				use: undefined,
 				generator: {
-					...rule.generator,
-					publicPath: '../',
+					filename: 'images/[name].[hash:8][ext]',
 				},
 			};
 		}

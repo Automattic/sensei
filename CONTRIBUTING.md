@@ -4,17 +4,27 @@ Thank you for considering contributing to Sensei LMS! Your contributions help ma
 
 Please read the following guidelines before contributing.
 
+Automattician? Read more at: PCYsg-15ed-p2
+
 ## Getting Started
 
 To contribute to Sensei LMS, please follow these steps:
 
 1. Make sure you [set up your development environment](https://github.com/Automattic/sensei/wiki/Setting-Up-Your-Development-Environment) to get the necessary tools in place before proceeding.
 2. Fork the Sensei LMS repository to your own account.
-2. Clone the forked repository to your local machine.
-3. Create a new branch for your contribution.
-4. Make your changes and test them thoroughly. 
-5. Commit your changes and push them to your forked repository.
-6. Create a pull request to merge your changes into the main Sensei LMS repository.
+3. Clone the forked repository to your local machine.
+4. Create a new branch for your contribution.
+5. Make your changes and test them thoroughly.
+6. Commit your changes and push them to your forked repository.
+7. Create a pull request to merge your changes into the main Sensei LMS repository.
+
+For isolated worktree testing, run `npm ci` and `npm run build:assets` in each new
+worktree, then run `make up`. It automatically
+copies data from `sensei-lms`, or from your running primary checkout environment
+when `sensei-lms` is absent. The primary checkout uses `sensei-lms` directly,
+preserving its existing database and uploads. Start it with `make up` first to
+provide a baseline for new worktrees. See
+[worktree environments](docs/development/worktree-environments.md) for details.
 
 ## Issues
 
@@ -42,6 +52,7 @@ The automated tests for Sensei LMS can be run locally. Please see our [test inst
 Before submitting a pull request, make sure that your changes follow the following guidelines: 
 
 - Please ensure that your code adheres to coding standards for ([PHP](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/), [JavaScript](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/javascript/), [CSS](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/css/), [HTML](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/html/)).
+- Follow the [WordPress security guidelines](https://developer.wordpress.org/apis/security/) and [plugin best practices](https://developer.wordpress.org/plugins/plugin-basics/best-practices/).
 - Please provide clear documentation for any new functions, hooks or features you add.
 - Make sure that all strings are translatable (without concatenation, handles plurals)
 - Ensure that your new code is well-tested and does not break any existing functionality.

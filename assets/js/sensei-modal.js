@@ -9,7 +9,7 @@ import { querySelectorAncestor } from '../shared/helpers/DOM';
  * @module sensei-modal
  * @description Adds a basic suport for modals via "data-sensei-modal-*" attribures on HTML elements.
  *
- * @usage
+ * @example
  * The Sensei Modal consists of four basic elements: open, close, content and overlay.
  * Each of those elements should be denoted with HTML attributes:
  * - data-sensei-modal-open
@@ -117,7 +117,6 @@ function attachModalEvents() {
 		} );
 
 	// Attach close event on Escape key.
-	// eslint-disable-next-line @wordpress/no-global-event-listener
 	document.addEventListener( 'keydown', ( ev ) => {
 		if ( 'Escape' === ev.key ) {
 			closeModal( ev );
@@ -126,13 +125,11 @@ function attachModalEvents() {
 }
 
 // Init modal when the DOM is fully ready.
-// eslint-disable-next-line @wordpress/no-global-event-listener
 window.addEventListener( 'load', attachModalEvents );
 
 /**
  * Support for closing the Modal on Esc key.
  */
-// eslint-disable-next-line @wordpress/no-global-event-listener
 document.addEventListener( 'keydown', ( ev ) => {
 	if ( [ 'Esc', 'Escape' ].includes( ev.key ) ) {
 		closeModal();

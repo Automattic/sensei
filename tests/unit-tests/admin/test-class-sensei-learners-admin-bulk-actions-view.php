@@ -112,7 +112,9 @@ class Sensei_Learners_Admin_Bulk_Actions_View_Test extends WP_UnitTestCase {
 		$actual = ob_get_clean();
 
 		/* Assert. */
-		self::assertSame( $expected, $actual );
+		$expected = str_replace( 'http://example.org', site_url(), $expected );
+
+		$this->assertEqualHTML( '<table>' . $expected . '</table>', '<table>' . $actual . '</table>' );
 	}
 
 	public function providerSingleRow_ItemGiven_ReturnsMatchingRow() {

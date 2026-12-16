@@ -129,7 +129,7 @@ class Sensei_Enrolment_Provider_State_Store_Test extends WP_UnitTestCase {
 	private function getStateStoreFromJSON( $json_str, $user_id = 0, $course_id = 0 ) {
 		$store  = Sensei_Enrolment_Provider_State_Store::get( $user_id, $course_id );
 		$method = new ReflectionMethod( Sensei_Enrolment_Provider_State_Store::class, 'restore_from_json' );
-		$method->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
 		$method->invoke( $store, $json_str );
 
 		return $store;
@@ -193,4 +193,16 @@ class Sensei_Enrolment_Provider_State_Store_Test extends WP_UnitTestCase {
 		$this->assertEquals( $expected_persisted_set, $persisted_set, 'The state stores should NOT have been persisted without a change' );
 	}
 
+	public function testReset_WhenHasInstances_ResetsInstances() {
+		/* Arrange */
+		$state_store_instances = new ReflectionProperty( Sensei_Enrolment_Provider_State_Store::class, 'instances' );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $state_store_instances );
+		$state_store_instances->setValue( null, [ 'something' ] );
+
+		/* Act */
+		Sensei_Enrolment_Provider_State_Store::reset();
+
+		/* Assert */
+		$this->assertEmpty( $state_store_instances->getValue() );
+	}
 }

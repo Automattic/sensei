@@ -5,6 +5,8 @@
  * @package sensei
  */
 
+use Sensei\Internal\Services\Sensei_Pro_Upsell;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -83,6 +85,9 @@ class Sensei_Lesson {
 			add_action( 'save_post', array( $this, 'quiz_update' ) );
 			add_action( 'save_post', array( $this, 'add_lesson_to_course_order' ) );
 
+			// Admin scripts, including the lessons list quick edit script.
+			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
+
 			// Lesson Featured Video Thumbnail Creation.
 			add_action( 'save_post', array( $this, 'save_lesson_featured_video_thumbnail' ) );
 
@@ -92,43 +97,33 @@ class Sensei_Lesson {
 
 			// Add/Update question.
 			add_action( 'wp_ajax_lesson_update_question', array( $this, 'lesson_update_question' ) );
-			add_action( 'wp_ajax_nopriv_lesson_update_question', array( $this, 'lesson_update_question' ) );
 
 			// Update grade type.
 			add_action( 'wp_ajax_lesson_update_grade_type', array( $this, 'lesson_update_grade_type' ) );
-			add_action( 'wp_ajax_nopriv_lesson_update_grade_type', array( $this, 'lesson_update_grade_type' ) );
 
 			// Update question order.
 			add_action( 'wp_ajax_lesson_update_question_order', array( $this, 'lesson_update_question_order' ) );
-			add_action( 'wp_ajax_nopriv_lesson_update_question_order', array( $this, 'lesson_update_question_order' ) );
 
 			// Update question order.
 			add_action( 'wp_ajax_lesson_update_question_order_random', array( $this, 'lesson_update_question_order_random' ) );
-			add_action( 'wp_ajax_nopriv_lesson_update_question_order_random', array( $this, 'lesson_update_question_order_random' ) );
 
 			// Get answer ID.
 			add_action( 'wp_ajax_question_get_answer_id', array( $this, 'question_get_answer_id' ) );
-			add_action( 'wp_ajax_nopriv_question_get_answer_id', array( $this, 'question_get_answer_id' ) );
 
 			// Add multiple questions.
 			add_action( 'wp_ajax_lesson_add_multiple_questions', array( $this, 'lesson_add_multiple_questions' ) );
-			add_action( 'wp_ajax_nopriv_lesson_add_multiple_questions', array( $this, 'lesson_add_multiple_questions' ) );
 
 			// Remove multiple questions.
 			add_action( 'wp_ajax_lesson_remove_multiple_questions', array( $this, 'lesson_remove_multiple_questions' ) );
-			add_action( 'wp_ajax_nopriv_lesson_remove_multiple_questions', array( $this, 'lesson_remove_multiple_questions' ) );
 
 			// Get question category limit.
 			add_action( 'wp_ajax_get_question_category_limit', array( $this, 'get_question_category_limit' ) );
-			add_action( 'wp_ajax_nopriv_get_question_category_limit', array( $this, 'get_question_category_limit' ) );
 
 			// Add existing questions.
 			add_action( 'wp_ajax_lesson_add_existing_questions', array( $this, 'lesson_add_existing_questions' ) );
-			add_action( 'wp_ajax_nopriv_lesson_add_existing_questions', array( $this, 'lesson_add_existing_questions' ) );
 
 			// Filter existing questions.
 			add_action( 'wp_ajax_filter_existing_questions', array( $this, 'quiz_panel_filter_existing_questions' ) );
-			add_action( 'wp_ajax_nopriv_filter_existing_questions', array( $this, 'quiz_panel_filter_existing_questions' ) );
 
 			// Get the prerequisite meta box content.
 			add_action( 'wp_ajax_get_prerequisite_meta_box_content', array( $this, 'handle_get_prerequisite_meta_box_content' ) );
@@ -253,7 +248,7 @@ class Sensei_Lesson {
 			return;
 		}
 
-		$course_id = intval( get_post_meta( $post->ID, '_lesson_course', true ) );
+		$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $post->ID );
 
 		if ( ! $course_id ) {
 			return;
@@ -327,9 +322,6 @@ class Sensei_Lesson {
 		// Remove "Custom Settings" meta box.
 		remove_meta_box( 'woothemes-settings', $this->token, 'normal' );
 
-		// Add JS scripts.
-		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
-
 		// Add CSS.
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_styles' ) );
 	}
@@ -342,7 +334,7 @@ class Sensei_Lesson {
 	 * @param WP_Post $post Lesson object.
 	 */
 	public function add_video_meta_box( $post ) {
-		$lesson_course = get_post_meta( $post->ID, '_lesson_course', true );
+		$lesson_course = Sensei()->course_lessons_repository->get_course_id( (int) $post->ID );
 		if ( ! $lesson_course ) {
 			return;
 		}
@@ -358,9 +350,17 @@ class Sensei_Lesson {
 	public function content_drip_promo_meta_box_content() {
 		?>
 		<div class="sensei-content-drip-promo">
+			<?php
+			$upsell_args = array_merge(
+				Sensei_Pro_Upsell::get_default_utm_params(),
+				[ 'utm_campaign' => 'lesson_content_drip' ]
+			);
+
+			$upsell_url = add_query_arg( $upsell_args, Sensei_Pro_Upsell::get_base_url() );
+			?>
 			<div class="sensei-content-drip-promo__descriptions">
 				<p><?php esc_html_e( 'Keep students engaged and improve knowledge retention by setting a delivery schedule for course content.', 'sensei-lms' ); ?></p>
-				<p><a href="https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=lesson_content_drip" target="_blank"><?php esc_html_e( 'Upgrade to Sensei Pro', 'sensei-lms' ); ?></a></p>
+				<p><a href="<?php echo esc_url( $upsell_url ); ?>" target="_blank"><?php esc_html_e( 'Upgrade to Sensei Pro', 'sensei-lms' ); ?></a></p>
 			</div>
 
 			<div class="sensei-content-drip-promo__preview">
@@ -471,12 +471,12 @@ class Sensei_Lesson {
 	 * @param int      $lesson_id The lesson id.
 	 * @param int|null $course_id The course id.
 	 */
-	private function output_prerequisite_meta_box_content( int $lesson_id, int $course_id = null ) {
+	private function output_prerequisite_meta_box_content( int $lesson_id, ?int $course_id = null ) {
 		// Get all the possible prerequisite lessons.
 		$posts_array = $course_id ? $this->get_prerequisites( $lesson_id, $course_id ) : array();
 
 		// Get the currently selected prerequisite.
-		$selected_prerequisite = get_post_meta( $lesson_id, '_lesson_prerequisite', true );
+		$selected_prerequisite = Sensei()->course_lessons_repository->get_lesson_prerequisite_id( $lesson_id );
 
 		// Build the HTML to Output.
 		$input_name = 'lesson_prerequisite';
@@ -577,10 +577,18 @@ class Sensei_Lesson {
 		check_ajax_referer( 'get_prerequisite_meta_box_content_nonce', 'security' );
 
 		if ( isset( $_GET['lesson_id'] ) && isset( $_GET['course_id'] ) ) {
-			$this->output_prerequisite_meta_box_content(
-				(int) $_GET['lesson_id'],
-				(int) $_GET['course_id']
-			);
+			$lesson_id = (int) $_GET['lesson_id'];
+			$course_id = (int) $_GET['course_id'];
+
+			if (
+				'lesson' !== get_post_type( $lesson_id )
+				|| ! current_user_can( 'edit_lesson', $lesson_id )
+				|| ( $course_id > 0 && ( 'course' !== get_post_type( $course_id ) || ! Sensei_Course::can_current_user_edit_course( $course_id ) ) )
+			) {
+				wp_die( '', '', 403 );
+			}
+
+			$this->output_prerequisite_meta_box_content( $lesson_id, $course_id );
 		}
 
 		wp_die(); // This is required to terminate immediately and return a proper response.
@@ -594,8 +602,8 @@ class Sensei_Lesson {
 	public function lesson_video_meta_box_content() {
 		$html = '<p>' . esc_html__( 'Control how students progress through the course based on their interactions with lesson video.', 'sensei-lms' ) . '<p>';
 
-		$lesson_course   = get_post_meta( get_the_ID(), '_lesson_course', true );
-		$edit_course_url = get_edit_post_link( $lesson_course );
+		$lesson_course   = Sensei()->course_lessons_repository->get_course_id( (int) get_the_ID() );
+		$edit_course_url = get_edit_post_link( $lesson_course ?? 0 );
 		$html           .= '<p><a href="' . esc_attr( $edit_course_url ) . '">' . esc_html__( 'Customize', 'sensei-lms' ) . '</a>';
 		echo wp_kses( $html, wp_kses_allowed_html( 'post' ) );
 	}
@@ -682,12 +690,12 @@ class Sensei_Lesson {
 			}
 		}
 
-		$new_pass_required     = isset( $_POST['pass_required'] ) ? sanitize_text_field( wp_unslash( $_POST['pass_required'] ) ) : null;
-		$new_pass_percentage   = isset( $_POST['quiz_passmark'] ) ? sanitize_text_field( wp_unslash( $_POST['quiz_passmark'] ) ) : null;
-		$new_enable_quiz_reset = isset( $_POST['enable_quiz_reset'] ) ? sanitize_text_field( wp_unslash( $_POST['enable_quiz_reset'] ) ) : null;
-		$show_questions        = isset( $_POST['show_questions'] ) ? sanitize_text_field( wp_unslash( $_POST['show_questions'] ) ) : null;
-		$random_question_order = isset( $_POST['random_question_order'] ) ? sanitize_text_field( wp_unslash( $_POST['random_question_order'] ) ) : null;
-		$quiz_grade_type       = isset( $_POST['quiz_grade_type'] ) ? sanitize_text_field( wp_unslash( $_POST['quiz_grade_type'] ) ) : null;
+		$new_pass_required     = isset( $_POST['pass_required'] ) ? sensei_request_text( $_POST['pass_required'] ) : null;
+		$new_pass_percentage   = isset( $_POST['quiz_passmark'] ) ? sensei_request_text( $_POST['quiz_passmark'] ) : null;
+		$new_enable_quiz_reset = isset( $_POST['enable_quiz_reset'] ) ? sensei_request_text( $_POST['enable_quiz_reset'] ) : null;
+		$show_questions        = isset( $_POST['show_questions'] ) ? sensei_request_text( $_POST['show_questions'] ) : null;
+		$random_question_order = isset( $_POST['random_question_order'] ) ? sensei_request_text( $_POST['random_question_order'] ) : null;
+		$quiz_grade_type       = isset( $_POST['quiz_grade_type'] ) ? sensei_request_text( $_POST['quiz_grade_type'] ) : null;
 
 		$new_settings = array(
 			'pass_required'         => $new_pass_required,
@@ -725,7 +733,7 @@ class Sensei_Lesson {
 			return;
 		}
 
-		$course_id = intval( get_post_meta( $lesson_id, '_lesson_course', true ) );
+		$course_id = Sensei()->course_lessons_repository->get_course_id( $lesson_id );
 
 		if ( empty( $course_id ) ) {
 			return;
@@ -915,12 +923,19 @@ class Sensei_Lesson {
 		}
 
 		// Verify the nonce before proceeding.
-		if ( ( 'lesson' != get_post_type( $post_id ) ) || ! isset( $_POST[ 'woo_' . $this->token . '_nonce' ] ) || ! wp_verify_nonce( $_POST[ 'woo_' . $this->token . '_nonce' ], 'sensei-save-post-meta' ) ) {
+		if ( ( 'lesson' != get_post_type( $post_id ) ) || ! isset( $_POST[ 'woo_' . $this->token . '_nonce' ] ) || ! wp_verify_nonce( sensei_request_text( $_POST[ 'woo_' . $this->token . '_nonce' ] ), 'sensei-save-post-meta' ) ) {
 			if ( isset( $post->ID ) ) {
 				return $post->ID;
 			} else {
 				return false;
 			}
+		}
+
+		// Check if the current user has permission to edit the lesson being saved.
+		$post_type_name = get_post_type( $post_id );
+		$post_type      = $post_type_name ? get_post_type_object( $post_type_name ) : null;
+		if ( ! $post_type || ! current_user_can( $post_type->cap->edit_post, $post_id ) ) {
+			return false;
 		}
 
 		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
@@ -938,9 +953,6 @@ class Sensei_Lesson {
 		// Retrieve the update lesson.
 		$lesson = get_post( $post_id );
 
-		if ( isset( $_POST['quiz_id'] ) && ( 0 < absint( $_POST['quiz_id'] ) ) ) {
-			$quiz_id = absint( $_POST['quiz_id'] );
-		}
 		$post_title   = esc_html( $lesson->post_title );
 		$post_status  = esc_html( $lesson->post_status );
 		$post_content = '';
@@ -1021,10 +1033,10 @@ class Sensei_Lesson {
 		}
 
 		// Add default lesson order meta value.
-		$course_id = get_post_meta( $post_id, '_lesson_course', true );
+		$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $post_id );
 		if ( $course_id ) {
-			if ( ! get_post_meta( $post_id, '_order_' . $course_id, true ) ) {
-				update_post_meta( $post_id, '_order_' . $course_id, 0 );
+			if ( ! Sensei()->course_lessons_repository->get_lesson_order( (int) $post_id, $course_id ) ) {
+				Sensei()->course_lessons_repository->set_lesson_order( (int) $post_id, $course_id, 0 );
 			}
 		}
 		// Add reference back to the Quiz.
@@ -1073,7 +1085,7 @@ class Sensei_Lesson {
 		// phpcs:ignore WordPress.Security.NonceVerification -- Nonce verified in caller
 		if ( isset( $_POST[ $field['id'] ] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification -- Nonce verified in caller
-			$value = sanitize_text_field( wp_unslash( $_POST[ $field['id'] ] ) );
+			$value = sensei_request_text( $_POST[ $field['id'] ] );
 		}
 
 		return $value;
@@ -1141,7 +1153,45 @@ class Sensei_Lesson {
 
 		// update field with the new value
 		if ( -1 != $new_meta_value ) {
+			if ( 'lesson_course' === $post_key ) {
+				$this->save_lesson_course( $post_id, (string) $new_meta_value );
+				return;
+			}
+
+			if ( 'lesson_prerequisite' === $post_key ) {
+				$this->save_lesson_prerequisite( $post_id, (string) $new_meta_value );
+				return;
+			}
+
 			return update_post_meta( $post_id, $meta_key, $new_meta_value );
+		}
+	}
+
+	/**
+	 * Saves the course chosen in a lesson form: an empty value detaches the lesson.
+	 *
+	 * @param int    $lesson_id The lesson ID.
+	 * @param string $course_id The course ID, or an empty string for no course.
+	 */
+	private function save_lesson_course( int $lesson_id, string $course_id ): void {
+		if ( '' === $course_id ) {
+			Sensei()->course_lessons_repository->detach_lesson( $lesson_id );
+		} else {
+			Sensei()->course_lessons_repository->attach_lesson( $lesson_id, (int) $course_id );
+		}
+	}
+
+	/**
+	 * Saves the prerequisite chosen in the lesson meta box: an empty value removes it.
+	 *
+	 * @param int    $lesson_id       The lesson ID.
+	 * @param string $prerequisite_id The prerequisite lesson ID, or an empty string for none.
+	 */
+	private function save_lesson_prerequisite( int $lesson_id, string $prerequisite_id ): void {
+		if ( '' === $prerequisite_id ) {
+			Sensei()->course_lessons_repository->delete_lesson_prerequisite( $lesson_id );
+		} else {
+			Sensei()->course_lessons_repository->set_lesson_prerequisite( $lesson_id, (int) $prerequisite_id );
 		}
 	}
 
@@ -1155,7 +1205,7 @@ class Sensei_Lesson {
 		// Setup Lesson Meta Data
 		$selected_lesson_course = 0;
 		if ( 0 < $post->ID ) {
-			$selected_lesson_course = get_post_meta( $post->ID, '_lesson_course', true );
+			$selected_lesson_course = Sensei()->course_lessons_repository->get_course_id( (int) $post->ID ) ?? 0;
 		}
 		// Handle preselected course
 		if ( isset( $_GET['course_id'] ) && ( 0 < absint( $_GET['course_id'] ) ) ) {
@@ -2048,15 +2098,16 @@ class Sensei_Lesson {
 		$nonce = '';
 		if ( isset( $_POST['filter_existing_questions_nonce'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$nonce = esc_html( $_POST['filter_existing_questions_nonce'] );
+			$nonce = sensei_request_text( $_POST['filter_existing_questions_nonce'] );
 		}
 
-		if ( ! wp_verify_nonce( $nonce, 'filter_existing_questions_nonce' ) ) {
-			die( '' );
+		if ( ! wp_verify_nonce( $nonce, 'filter_existing_questions_nonce' ) || ! current_user_can( 'edit_lessons' ) ) {
+			wp_die( '', '', 403 );
 		}
 
 		// Parse POST data
-		$data          = $_POST['data'];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data          = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		$question_data = array();
 		parse_str( $data, $question_data );
 
@@ -2401,7 +2452,8 @@ class Sensei_Lesson {
 			}
 			wp_die();
 		}
-		$answer    = $_GET['answer_value'];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Value is only md5-hashed for lookup, never stored or output; it must match the raw answer text hashed by every other get_answer_id() caller.
+		$answer    = wp_unslash( $_GET['answer_value'] );
 		$answer_id = $this->get_answer_id( $answer );
 		echo esc_html( $answer_id );
 		wp_die();
@@ -2411,11 +2463,11 @@ class Sensei_Lesson {
 	 * Deprecated version of question_get_answer_id() to use as a fallback.
 	 */
 	private function deprecated_question_get_answer_id() {
-		// phpcs:ignore WordPress.Security.NonceVerification -- No modifications are made here.
-		$data        = $_POST['data'];
+		// phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- No modifications are made here. URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data        = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		$answer_data = array();
 		parse_str( $data, $answer_data );
-		$answer    = $answer_data['answer_value'];
+		$answer    = $answer_data['answer_value'] ?? '';
 		$answer_id = $this->get_answer_id( $answer );
 		echo esc_html( $answer_id );
 		die();
@@ -2749,7 +2801,6 @@ class Sensei_Lesson {
 	private function enqueue_lesson_edit_scripts() {
 		// Load the quick edit screen script.
 		Sensei()->assets->enqueue( 'sensei-lesson-quick-edit', 'js/admin/lesson-quick-edit.js', array( 'jquery' ), true );
-		Sensei()->assets->enqueue( 'sensei-lesson-bulk-edit', 'js/admin/lesson-bulk-edit.js', array( 'jquery' ), true );
 	}
 
 	/**
@@ -2861,14 +2912,14 @@ class Sensei_Lesson {
 				echo esc_html( $id );
 				break;
 			case 'lesson-course':
-				$lesson_course_id = get_post_meta( $id, '_lesson_course', true );
-				if ( 0 < absint( $lesson_course_id ) ) {
+				$lesson_course_id = Sensei()->course_lessons_repository->get_course_id( (int) $id );
+				if ( $lesson_course_id ) {
 					// translators: Placeholder is the item title/name.
-					echo '<a href="' . esc_url( get_edit_post_link( absint( $lesson_course_id ) ) ) . '" title="' . esc_attr( sprintf( __( 'Edit %s', 'sensei-lms' ), get_the_title( absint( $lesson_course_id ) ) ) ) . '">' . esc_html( get_the_title( absint( $lesson_course_id ) ) ) . '</a>';
+					echo '<a href="' . esc_url( get_edit_post_link( $lesson_course_id ) ?? '' ) . '" title="' . esc_attr( sprintf( __( 'Edit %s', 'sensei-lms' ), get_the_title( $lesson_course_id ) ) ) . '">' . esc_html( get_the_title( $lesson_course_id ) ) . '</a>';
 				}
 				break;
 			case 'lesson-prerequisite':
-				$lesson_prerequisite_id = get_post_meta( $id, '_lesson_prerequisite', true );
+				$lesson_prerequisite_id = Sensei()->course_lessons_repository->get_lesson_prerequisite_id( (int) $id );
 				if ( 0 < absint( $lesson_prerequisite_id ) ) {
 					$lesson_prerequisite_post = get_post( $lesson_prerequisite_id );
 					// translators: Placeholder is the item title/name.
@@ -2903,7 +2954,7 @@ class Sensei_Lesson {
 		// Add nonce security to the request.
 		if ( isset( $_POST['lesson_update_question_nonce'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$nonce = esc_html( $_POST['lesson_update_question_nonce'] );
+			$nonce = sensei_request_text( $_POST['lesson_update_question_nonce'] );
 		}
 		if ( ! wp_verify_nonce( $nonce, 'lesson_update_question_nonce' )
 			|| ! current_user_can( 'edit_questions' ) ) {
@@ -2916,7 +2967,8 @@ class Sensei_Lesson {
 		// WP slashes all incoming data regardless of Magic Quotes setting (see wp_magic_quotes()), which means that
 		// even the $_POST['data'] encoded with encodeURIComponent has it's apostrophes slashed.
 		// So first restore the original unslashed apostrophes by removing those slashes.
-		$data = wp_unslash( $_POST['data'] );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		// Then parse the string to an array (note that parse_str automatically urldecodes all the variables).
 		$question_data = array();
 		parse_str( $data, $question_data );
@@ -2966,21 +3018,26 @@ class Sensei_Lesson {
 		$nonce = '';
 		if ( isset( $_POST['lesson_add_multiple_questions_nonce'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$nonce = esc_html( $_POST['lesson_add_multiple_questions_nonce'] );
+			$nonce = sensei_request_text( $_POST['lesson_add_multiple_questions_nonce'] );
 		}
 
 		if ( ! wp_verify_nonce( $nonce, 'lesson_add_multiple_questions_nonce' )
 			|| ! current_user_can( 'edit_lessons' ) ) {
-			die( esc_html( $return ) );
+			wp_die( esc_html( $return ) );
 		}
 
 		// Parse POST data
-		$data          = $_POST['data'];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data          = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		$question_data = array();
 		parse_str( $data, $question_data );
 
 		if ( is_array( $question_data ) ) {
 			if ( isset( $question_data['quiz_id'] ) && ( 0 < absint( $question_data['quiz_id'] ) ) ) {
+
+				if ( ! $this->user_can_edit_quiz( $question_data['quiz_id'] ) ) {
+					wp_die( '' );
+				}
 
 				$quiz_id           = intval( $question_data['quiz_id'] );
 				$question_number   = intval( $question_data['question_number'] );
@@ -3016,7 +3073,7 @@ class Sensei_Lesson {
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output escaped in methods that generate `$return`.
 		echo $return;
 
-		die();
+		wp_die();
 	}
 
 	public function lesson_remove_multiple_questions() {
@@ -3025,23 +3082,28 @@ class Sensei_Lesson {
 		$nonce = '';
 		if ( isset( $_POST['lesson_remove_multiple_questions_nonce'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$nonce = esc_html( $_POST['lesson_remove_multiple_questions_nonce'] );
+			$nonce = sensei_request_text( $_POST['lesson_remove_multiple_questions_nonce'] );
 		}
 
 		if ( ! wp_verify_nonce( $nonce, 'lesson_remove_multiple_questions_nonce' )
 		|| ! current_user_can( 'edit_lessons' ) || ! isset( $_POST['data'] ) ) {
-			die( '' );
+			wp_die( '' );
 		}
 
 		// Parse POST data
 		$question_data = array();
-		parse_str( $_POST['data'], $question_data );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		parse_str( wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ), $question_data );
 
 		$question_id_to_remove      = $question_data['question_id'];
 		$quiz_id_to_be_removed_from = $question_data['quiz_id'];
 
+		if ( ! $this->user_can_edit_quiz( $quiz_id_to_be_removed_from ) ) {
+			wp_die( '' );
+		}
+
 		if ( 'multiple_question' !== get_post_type( $question_id_to_remove ) ) {
-			die( '' );
+			wp_die( '' );
 		}
 
 		$found_quiz = false;
@@ -3060,15 +3122,19 @@ class Sensei_Lesson {
 			wp_delete_post( $question_id_to_remove, true );
 		}
 
-		die( $found_quiz ? 'Deleted' : '' );
+		wp_die( $found_quiz ? 'Deleted' : '' );
 	}
 
 	public function get_question_category_limit() {
+		if ( ! current_user_can( 'edit_lessons' ) ) {
+			wp_die( '', '', 403 );
+		}
+
 		// Set default
 		$return = 1;
 
 		if ( isset( $_GET['cat'] ) && '' != $_GET['cat'] ) {
-			$cat = get_term( $_GET['cat'], 'question-category' );
+			$cat = get_term( absint( $_GET['cat'] ), 'question-category' );
 			if ( isset( $cat->count ) ) {
 				$return = $cat->count;
 			}
@@ -3089,7 +3155,7 @@ class Sensei_Lesson {
 
 		echo esc_html( $return );
 
-		die( '' );
+		wp_die();
 	}
 
 	/**
@@ -3101,8 +3167,8 @@ class Sensei_Lesson {
 		$return = 1;
 
 		// Parse POST data
-		// phpcs:ignore WordPress.Security.NonceVerification -- No modifications are made here.
-		$data     = $_POST['data'];
+		// phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- No modifications are made here. URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data     = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		$cat_data = array();
 		parse_str( $data, $cat_data );
 
@@ -3124,7 +3190,7 @@ class Sensei_Lesson {
 		$nonce = '';
 		if ( isset( $_POST['lesson_add_existing_questions_nonce'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$nonce = esc_html( $_POST['lesson_add_existing_questions_nonce'] );
+			$nonce = sensei_request_text( $_POST['lesson_add_existing_questions_nonce'] );
 		}
 
 		if ( ! wp_verify_nonce( $nonce, 'lesson_add_existing_questions_nonce' )
@@ -3133,11 +3199,13 @@ class Sensei_Lesson {
 		}
 
 		// Parse POST data
-		$data          = $_POST['data'];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data          = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		$question_data = array();
 		parse_str( $data, $question_data );
 
-		if ( ! $this->user_can_edit_quiz( $question_data['quiz_id'] ) ) {
+		$quiz_id = isset( $question_data['quiz_id'] ) ? absint( $question_data['quiz_id'] ) : 0;
+		if ( ! $this->user_can_edit_quiz( $quiz_id ) ) {
 			die( '' );
 		}
 
@@ -3155,7 +3223,6 @@ class Sensei_Lesson {
 					}
 				);
 
-				$quiz_id        = $question_data['quiz_id'];
 				$question_count = intval( $question_data['question_count'] );
 
 				foreach ( $questions as $question_id ) {
@@ -3189,23 +3256,35 @@ class Sensei_Lesson {
 		if ( isset( $_POST['lesson_update_grade_type_nonce'] ) ) {
 
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$nonce = esc_html( $_POST['lesson_update_grade_type_nonce'] );
+			$nonce = sensei_request_text( $_POST['lesson_update_grade_type_nonce'] );
 
 		}
 
 		if ( ! wp_verify_nonce( $nonce, 'lesson_update_grade_type_nonce' )
 		|| ! current_user_can( 'edit_lessons' ) ) {
 
-			die( '' );
+			wp_die( '' );
 
 		}
 
 		// Parse POST data
-		$data      = $_POST['data'];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data      = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		$quiz_data = array();
 		parse_str( $data, $quiz_data );
-		update_post_meta( $quiz_data['quiz_id'], '_quiz_grade_type', $quiz_data['quiz_grade_type'] );
-		die();
+
+		$quiz_id = isset( $quiz_data['quiz_id'] ) ? absint( $quiz_data['quiz_id'] ) : 0;
+		if ( ! $this->user_can_edit_quiz( $quiz_id ) ) {
+			wp_die( '' );
+		}
+
+		$grade_type = isset( $quiz_data['quiz_grade_type'] ) ? $quiz_data['quiz_grade_type'] : '';
+		if ( ! in_array( $grade_type, array( 'auto', 'manual' ), true ) ) {
+			wp_die( '' );
+		}
+
+		update_post_meta( $quiz_id, '_quiz_grade_type', $grade_type );
+		wp_die();
 	}
 
 	public function lesson_update_question_order() {
@@ -3213,7 +3292,7 @@ class Sensei_Lesson {
 		// Add nonce security to the request
 		if ( isset( $_POST['lesson_update_question_order_nonce'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$nonce = esc_html( $_POST['lesson_update_question_order_nonce'] );
+			$nonce = sensei_request_text( $_POST['lesson_update_question_order_nonce'] );
 		}
 
 		if ( ! wp_verify_nonce( $nonce, 'lesson_update_question_order_nonce' )
@@ -3222,7 +3301,8 @@ class Sensei_Lesson {
 		}
 
 		// Parse POST data
-		$data      = $_POST['data'];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data      = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		$quiz_data = array();
 		parse_str( $data, $quiz_data );
 
@@ -3247,20 +3327,32 @@ class Sensei_Lesson {
 		// Add nonce security to the request
 		if ( isset( $_POST['lesson_update_question_order_random_nonce'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$nonce = esc_html( $_POST['lesson_update_question_order_random_nonce'] );
+			$nonce = sensei_request_text( $_POST['lesson_update_question_order_random_nonce'] );
 		}
 		if ( ! wp_verify_nonce( $nonce, 'lesson_update_question_order_random_nonce' )
 			|| ! current_user_can( 'edit_lessons' ) ) {
 
-			die( '' );
+			wp_die( '' );
 
 		}
 		// Parse POST data
-		$data      = $_POST['data'];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- URL-encoded payload; parse_str urldecodes it and the parsed fields are sanitized before use.
+		$data      = isset( $_POST['data'] ) ? wp_unslash( is_array( $_POST['data'] ) ? '' : $_POST['data'] ) : '';
 		$quiz_data = array();
 		parse_str( $data, $quiz_data );
-		update_post_meta( $quiz_data['quiz_id'], '_random_question_order', $quiz_data['random_question_order'] );
-		die();
+
+		$quiz_id = isset( $quiz_data['quiz_id'] ) ? absint( $quiz_data['quiz_id'] ) : 0;
+		if ( ! $this->user_can_edit_quiz( $quiz_id ) ) {
+			wp_die( '' );
+		}
+
+		$random_order = isset( $quiz_data['random_question_order'] ) ? $quiz_data['random_question_order'] : '';
+		if ( ! in_array( $random_order, array( 'yes', 'no' ), true ) ) {
+			wp_die( '' );
+		}
+
+		update_post_meta( $quiz_id, '_random_question_order', $random_order );
+		wp_die();
 	}
 
 	/**
@@ -3294,6 +3386,16 @@ class Sensei_Lesson {
 		if ( isset( $data['question_id'] ) && ( 0 < absint( $data['question_id'] ) ) ) {
 			$question_id = absint( $data['question_id'] );
 		}
+
+		// Only accept a registered question type, or the type the question already has.
+		$allowed_types = array_keys( Sensei()->question->question_types() );
+		if ( $question_id ) {
+			$allowed_types[] = Sensei()->question->get_question_type( $question_id );
+		}
+		if ( ! in_array( $question_type, $allowed_types, true ) ) {
+			return false;
+		}
+
 		if ( isset( $data['question'] ) && ( '' != $data['question'] ) ) {
 			$question_text = $data['question'];
 		}
@@ -3355,6 +3457,8 @@ class Sensei_Lesson {
 			$answer_feedback = $data['answer_feedback'];
 
 		}
+
+		$answer_feedback = wp_filter_post_kses( $answer_feedback );
 
 		$post_title  = $question_text;
 		$post_status = 'publish';
@@ -3564,10 +3668,7 @@ class Sensei_Lesson {
 			'fields'           => 'ids',
 		);
 		if ( $course_id ) {
-			$post_args['meta_query'][] = array(
-				'key'   => '_lesson_course',
-				'value' => $course_id,
-			);
+			$post_args['sensei_course'] = $course_id;
 		} else {
 			// Simple check for connection to a Course
 			$post_args['meta_query'][] = array(
@@ -3580,12 +3681,44 @@ class Sensei_Lesson {
 		/**
 		 * Filter the query arguments for getting the lesson count.
 		 *
-		 * @hook sensei_lesson_count
+		 * @since 4.28.0
 		 *
-		 * @param {array} $post_args Post arguments.
+		 * @hook sensei_lesson_count_query_args
+		 *
+		 * @param {array} $post_args Post arguments. The course, if any, is in the `sensei_course` argument.
 		 * @return {array} Post arguments.
 		 */
-		$lessons_query = new WP_Query( apply_filters( 'sensei_lesson_count', $post_args ) );
+		$post_args = apply_filters( 'sensei_lesson_count_query_args', $post_args );
+
+		if ( has_filter( 'sensei_lesson_count' ) ) {
+			// The deprecated filter gets the course in a `_lesson_course` meta clause, as it always did.
+			if ( isset( $post_args['sensei_course'] ) ) {
+				$post_args['meta_query'][] = array(
+					'key'   => '_lesson_course',
+					'value' => $post_args['sensei_course'],
+				);
+				unset( $post_args['sensei_course'] );
+			}
+
+			/**
+			 * Filter the query arguments for getting the lesson count.
+			 *
+			 * @deprecated 4.28.0 Use sensei_lesson_count_query_args instead.
+			 *
+			 * @hook sensei_lesson_count
+			 *
+			 * @param {array} $post_args Post arguments.
+			 * @return {array} Post arguments.
+			 */
+			$post_args = apply_filters_deprecated(
+				'sensei_lesson_count',
+				array( $post_args ),
+				'4.28.0',
+				'sensei_lesson_count_query_args'
+			);
+		}
+
+		$lessons_query = new WP_Query( $post_args );
 
 		return count( $lessons_query->posts );
 	}
@@ -3595,6 +3728,8 @@ class Sensei_Lesson {
 	 * Get the quizzes of a lesson
 	 *
 	 * @access public
+	 *
+	 * @since 4.26.4 Falls back to the `_lesson_quiz` lesson meta when the post query returns nothing.
 	 *
 	 * @param int    $lesson_id   The lesson id (default: 0).
 	 * @param string $post_status The post status (default: 'any').
@@ -3619,9 +3754,49 @@ class Sensei_Lesson {
 		$posts_array = get_posts( $post_args );
 		$quiz_id     = array_shift( $posts_array );
 
+		if ( ! $quiz_id ) {
+			// Post queries can be filtered by plugins and miss the quiz.
+			$quiz_id = $this->get_quiz_from_meta( $lesson_id, $post_status, $fields );
+		}
+
 		return $quiz_id;
 	}
 
+	/**
+	 * Get a lesson's quiz from the lesson meta, matching what the post query returns.
+	 *
+	 * @since 4.26.4
+	 *
+	 * @param int             $lesson_id   The lesson id.
+	 * @param string|string[] $post_status The post status.
+	 * @param string          $fields      The fields to return.
+	 *
+	 * @return int|WP_Post|null The quiz, or null when the meta has no quiz matching the post status.
+	 */
+	private function get_quiz_from_meta( $lesson_id, $post_status, $fields ) {
+		$quiz_id = (int) get_post_meta( $lesson_id, '_lesson_quiz', true );
+
+		if ( ! $quiz_id ) {
+			return null;
+		}
+
+		// The quiz is looked up by ID instead of returned straight from the meta because the
+		// caller can ask for specific post statuses and for a different fields format, and the
+		// query is what applies them. Filters are suppressed here: they are what hid the quiz
+		// from the query above.
+		$posts_array = get_posts(
+			array(
+				'p'                => $quiz_id,
+				'post_type'        => 'quiz',
+				'posts_per_page'   => 1,
+				'post_status'      => $post_status,
+				'fields'           => $fields,
+				'suppress_filters' => true,
+			)
+		);
+
+		return array_shift( $posts_array );
+	}
 
 	/**
 	 * Get quiz permalink.
@@ -3694,9 +3869,20 @@ class Sensei_Lesson {
 
 		// Setup the user id.
 		if ( is_admin() ) {
-			$user_id = isset( $_GET['user'] ) ? $_GET['user'] : '';
+			$user_id = isset( $_GET['user'] ) ? absint( $_GET['user'] ) : '';
 		} else {
 			$user_id = get_current_user_id();
+		}
+
+		// A failed quiz write keeps the student's answers for this response. The saved question list may be incomplete.
+		// Null means there is no failed form to restore; an empty array still represents a failed form.
+		$unsaved_question_ids = ! is_admin()
+			? Sensei()->quiz->get_unsaved_question_ids( (int) $quiz_lesson_id, (int) $user_id )
+			: null;
+
+		if ( null !== $unsaved_question_ids ) {
+			// The normal 'any' query could show draft questions when restoring the form.
+			$post_status = 'publish';
 		}
 
 		// If viewing quiz on the frontend then show questions in random order if set.
@@ -3715,12 +3901,16 @@ class Sensei_Lesson {
 		$questions_array = $questions;
 
 		// If viewing quiz on frontend or in grading then only single questions must be shown.
-		$selected_questions = array();
+		$selected_questions         = array();
+		$maximum_restored_questions = 0;
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Input used for comparisons.
 		if ( ! is_admin() || ( is_admin() && isset( $_GET['page'] ) && 'sensei_grading' === $_GET['page'] && isset( $_GET['user'] ) && isset( $_GET['quiz_id'] ) ) ) {
 
-			// Fetch the questions that the user was asked in their quiz if they have already completed it.
-			$submission         = Sensei()->quiz_submission_repository->get( $quiz_id, $user_id );
+			// Skip the saved question list while restoring a failed form; it may be incomplete.
+			$submission         = null === $unsaved_question_ids && $quiz_id && $user_id
+				? Sensei()->quiz_submission_repository->get( (int) $quiz_id, (int) $user_id )
+				: null;
 			$selected_questions = $submission
 				? Sensei()->quiz_submission_repository->get_question_ids( $submission->get_id() )
 				: array();
@@ -3730,7 +3920,7 @@ class Sensei_Lesson {
 				$questions = array();
 				foreach ( $selected_questions as $question_id ) {
 					$question = get_post( $question_id );
-					if ( ! isset( $question ) || ! isset( $question->ID ) ) {
+					if ( ! isset( $question ) || ! isset( $question->ID ) || 'question' !== $question->post_type ) {
 						continue;
 					}
 					$questions[] = $question;
@@ -3746,6 +3936,8 @@ class Sensei_Lesson {
 					}
 					$existing_questions[] = $question->ID;
 				}
+
+				$maximum_restored_questions = count( $existing_questions );
 
 				// Include only single questions in the return array.
 				$questions_loop  = $questions_array;
@@ -3796,6 +3988,29 @@ class Sensei_Lesson {
 							$qargs['author'] = $quiz_author;
 						}
 
+						if ( null !== $unsaved_question_ids ) {
+							if ( ! $unsaved_question_ids ) {
+								continue;
+							}
+
+							// Count the category's allowed slots before fetching submitted questions.
+							$category_limit = abs( $question_number );
+
+							if ( -1 === $question_number ) {
+								$category_limit = count( $unsaved_question_ids );
+							} elseif ( 0 === $question_number ) {
+								$category_limit = max( 1, (int) get_option( 'posts_per_page' ) );
+							}
+
+							$maximum_restored_questions += $category_limit;
+
+							// Fetch submitted IDs in this category, then cap the restored list by its total slots.
+							unset( $qargs['post__not_in'] );
+							$qargs['post__in']       = $unsaved_question_ids;
+							$qargs['posts_per_page'] = -1;
+							$qargs['orderby']        = 'post__in';
+						}
+
 						$cat_questions = get_posts( $qargs );
 
 						// Merge results into return array.
@@ -3816,8 +4031,29 @@ class Sensei_Lesson {
 			}
 		}
 
+		if ( null !== $unsaved_question_ids ) {
+			// Restore submitted order using only eligible questions, within the quiz's question limits.
+			$eligible_questions = array();
+			foreach ( $questions as $question ) {
+				$eligible_questions[ $question->ID ] = $question;
+			}
+
+			$selected_questions = array_values( array_intersect( $unsaved_question_ids, array_keys( $eligible_questions ) ) );
+			$selected_questions = array_slice( $selected_questions, 0, $maximum_restored_questions );
+
+			$show_questions = (int) get_post_meta( (int) $quiz_id, '_show_questions', true );
+			if ( $show_questions > 0 ) {
+				$selected_questions = array_slice( $selected_questions, 0, $show_questions );
+			}
+
+			$questions = array();
+			foreach ( $selected_questions as $question_id ) {
+				$questions[] = $eligible_questions[ $question_id ];
+			}
+		}
+
 		// If user has not already taken the quiz and a limited number of questions are to be shown, then show a random selection of the specified amount of questions.
-		if ( ! $selected_questions ) {
+		if ( ! $selected_questions && null === $unsaved_question_ids ) {
 
 			// Only limit questions like this on the frontend.
 			if ( ! is_admin() ) {
@@ -3826,7 +4062,7 @@ class Sensei_Lesson {
 				$show_questions = (int) get_post_meta( $quiz_id, '_show_questions', true );
 
 				// Negative amount is considered as All (same as zero).
-				if ( $show_questions > 0 ) {
+				if ( $show_questions > 0 && ! empty( $questions_array ) ) {
 					// Get random set of array keys from selected questions array.
 					$questions_count    = is_countable( $questions_array ) ? count( $questions_array ) : 0;
 					$selected_questions = array_rand(
@@ -4043,19 +4279,17 @@ class Sensei_Lesson {
 			return false;
 		}
 
-		$lesson_course_id = get_post_meta( $lesson_id, '_lesson_course', true );
+		$lesson_course_id = Sensei()->course_lessons_repository->get_course_id( (int) $lesson_id );
 
 		// make sure the course id is valid
 		if ( empty( $lesson_course_id )
-			|| is_array( $lesson_course_id )
-			|| intval( $lesson_course_id ) < 1
 			|| 'course' != get_post_type( $lesson_course_id ) ) {
 
 			return false;
 
 		}
 
-		return $lesson_course_id;
+		return (string) $lesson_course_id;
 	}
 
 	/**
@@ -4065,49 +4299,18 @@ class Sensei_Lesson {
 	 * @access public
 	 *
 	 * @param array<int> $lesson_ids Array of Lesson IDs.
-	 * @return array<int, int|false> Array where the key is the lesson ID, and the value is the course ID (or false if not found)
+	 * @return array<int, string|false> Array where the key is the lesson ID, and the value is the course ID (or false if not found)
 	 */
 	public function get_course_ids( $lesson_ids ) {
-		global $wpdb;
-
 		if ( empty( $lesson_ids ) ) {
 			return array();
 		}
 
-		sort( $lesson_ids, SORT_NUMERIC );
-		$lesson_ids = array_unique( $lesson_ids, SORT_NUMERIC );
-
-		$cache_key     = 'lesson/get-course-ids/' . md5( implode( ',', $lesson_ids ) );
-		$cache_group   = 'sensei/temporary';
-		$cached_result = wp_cache_get( $cache_key, $cache_group );
-		if ( false !== $cached_result ) {
-			return $cached_result;
-		}
-		$courses_by_lesson = array_fill_keys( $lesson_ids, false );
-		$placeholders      = implode( ', ', array_fill( 0, count( $lesson_ids ), '%d' ) );
-
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-		$query = $wpdb->prepare(
-			"
-				SELECT lesson.ID AS lesson_id, course.ID AS course_id FROM {$wpdb->posts} lesson
-					INNER JOIN {$wpdb->postmeta} AS lesson_meta ON lesson_meta.post_id=lesson.ID AND lesson_meta.meta_key='_lesson_course'
-					INNER JOIN {$wpdb->posts} AS course ON course.ID = lesson_meta.meta_value AND course.post_type='course'
-					WHERE lesson.ID in ({$placeholders})
-				  		AND lesson.post_type='lesson'
-		",
-			$lesson_ids
+		// Callers have always received the course IDs as strings.
+		return array_map(
+			static fn( $course_id ) => $course_id ? (string) $course_id : false,
+			Sensei()->course_lessons_repository->get_course_ids( $lesson_ids )
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$results = $wpdb->get_results( $query );
-		if ( is_array( $results ) ) {
-			foreach ( $results as $result ) {
-				$courses_by_lesson[ $result->lesson_id ] = $result->course_id;
-			}
-			wp_cache_set( $cache_key, $courses_by_lesson, $cache_group, 60 );
-		}
-		return $courses_by_lesson;
 	}
 
 	/**
@@ -4380,6 +4583,11 @@ class Sensei_Lesson {
 		$random_question_order = isset( $data['random_question_order'] ) ? sanitize_text_field( (string) wp_unslash( $data['random_question_order'] ) ) : '';
 		$quiz_grade_type       = isset( $data['quiz_grade_type'] ) ? sanitize_text_field( (string) wp_unslash( $data['quiz_grade_type'] ) ) : '';
 
+		// Only move lessons into a course the current user can edit. Otherwise treat it as "no change".
+		if ( '' !== $new_course && '-1' !== $new_course && ! Sensei_Course::can_current_user_edit_course( (int) $new_course ) ) {
+			$new_course = '-1';
+		}
+
 		$new_quiz_settings = array(
 			'pass_required'         => $new_pass_required,
 			'pass_percentage'       => $new_pass_percentage,
@@ -4394,7 +4602,7 @@ class Sensei_Lesson {
 
 			// Update lesson course.
 			if ( '-1' !== $new_course ) {
-				update_post_meta( $lesson_id, '_lesson_course', $new_course );
+				$this->save_lesson_course( $lesson_id, $new_course );
 			}
 
 			// Update lesson complexity.
@@ -4424,11 +4632,14 @@ class Sensei_Lesson {
 
 		// setup the values for all meta fields
 		$data = array();
-		foreach ( $this->meta_fields as $field ) {
+		foreach ( array_diff( $this->meta_fields, array( 'lesson_course', 'lesson_prerequisite' ) ) as $field ) {
 
 			$data[ $field ] = get_post_meta( $post_id, '_' . $field, true );
 
 		}
+		$data['lesson_prerequisite'] = Sensei()->course_lessons_repository->get_lesson_prerequisite_id( (int) $post_id ) ?? '';
+		// The quick edit script selects option[value="…"], so a lesson without a course needs the empty string, not null.
+		$data['lesson_course'] = Sensei()->course_lessons_repository->get_course_id( (int) $post_id ) ?? '';
 		// add quiz meta fields
 		$quiz_id = Sensei()->lesson->lesson_quizzes( $post_id );
 		foreach ( Sensei()->quiz->meta_fields as $field ) {
@@ -4635,11 +4846,11 @@ class Sensei_Lesson {
 	 */
 	public static function get_lesson_prerequisite_id( $current_lesson_id ) {
 
-		$prerequisite_lesson_id = get_post_meta( $current_lesson_id, '_lesson_prerequisite', true );
+		$prerequisite_lesson_id = (string) Sensei()->course_lessons_repository->get_lesson_prerequisite_id( (int) $current_lesson_id );
 
-		// set ti to false if not a valid prerequisite lesson id
+		// set it to false if not a valid prerequisite lesson id.
 		if ( empty( $prerequisite_lesson_id )
-			|| 'lesson' != get_post_type( $prerequisite_lesson_id )
+			|| 'lesson' != get_post_type( (int) $prerequisite_lesson_id )
 			|| $prerequisite_lesson_id == $current_lesson_id ) {
 
 			$prerequisite_lesson_id = false;
@@ -4681,7 +4892,7 @@ class Sensei_Lesson {
 			return;
 		}
 
-		$lesson_course_id   = get_post_meta( $lesson_id, '_lesson_course', true );
+		$lesson_course_id   = Sensei()->course_lessons_repository->get_course_id( (int) $lesson_id ) ?? 0;
 		$user_taking_course = Sensei_Course::is_user_enrolled( $lesson_course_id, $user_id );
 		if ( ! $user_taking_course || ! sensei_can_user_view_lesson( $lesson_id, $user_id ) ) {
 			return;
@@ -4892,7 +5103,7 @@ class Sensei_Lesson {
 				. esc_url( get_permalink( $lesson_prerequisite ) )
 				. '" title="'
 				// translators: Placeholder is the item title.
-				. sprintf( esc_attr__( 'You must first complete: %1$s', 'sensei-lms' ), get_the_title( $lesson_prerequisite ) )
+				. sprintf( esc_attr__( 'You must first complete: %1$s', 'sensei-lms' ), esc_attr( get_the_title( $lesson_prerequisite ) ) )
 				. '">'
 				. get_the_title( $lesson_prerequisite )
 				. '</a>';
@@ -4948,7 +5159,7 @@ class Sensei_Lesson {
 
 		global $post, $current_user;
 
-		$course_id  = get_post_meta( $post->ID, '_lesson_course', true );
+		$course_id  = Sensei()->course_lessons_repository->get_course_id( (int) $post->ID ) ?? 0;
 		$is_preview = isset( $post->ID )
 			&& Sensei_Utils::is_preview_lesson( $post->ID )
 			&& ! Sensei_Course::is_user_enrolled( $course_id, $current_user->ID );
@@ -5065,7 +5276,7 @@ class Sensei_Lesson {
 
 		$user_id = empty( $user_id ) ? get_current_user_id() : $user_id;
 
-		$lesson_prerequisite = (int) get_post_meta( $lesson_id, '_lesson_prerequisite', true );
+		$lesson_prerequisite = Sensei()->course_lessons_repository->get_lesson_prerequisite_id( $lesson_id );
 
 		if ( $lesson_prerequisite > 0 ) {
 
@@ -5123,7 +5334,7 @@ class Sensei_Lesson {
 
 		$lesson_id                 = empty( $lesson_id ) ? (int) get_the_ID() : $lesson_id;
 		$user_id                   = empty( $user_id ) ? get_current_user_id() : $user_id;
-		$lesson_course_id          = (int) get_post_meta( $lesson_id, '_lesson_course', true );
+		$lesson_course_id          = Sensei()->course_lessons_repository->get_course_id( (int) $lesson_id ) ?? 0;
 		$quiz_id                   = Sensei()->lesson->lesson_quizzes( $lesson_id );
 		$has_user_completed_lesson = Sensei_Utils::user_completed_lesson( intval( $lesson_id ), $user_id );
 
@@ -5144,15 +5355,16 @@ class Sensei_Lesson {
 	}
 
 	/**
-	 * On the lesson archive limit the number of words the show up if the access settings are enabled
+	 * Limit the content of a lesson the current user cannot view to a 30-word teaser.
 	 *
 	 * @since 1.9.0
-	 * @param $content
+	 * @since 4.26.4 Applies wherever the lesson is rendered, not only on an archive.
+	 *
+	 * @param string $content The lesson content.
 	 * @return string
 	 */
 	public static function limit_archive_content( $content ) {
-
-		if ( is_post_type_archive( 'lesson' ) && Sensei()->settings->get( 'access_permission' ) ) {
+		if ( 'lesson' === get_post_type() && ! sensei_can_user_view_lesson() ) {
 			return wp_trim_words( $content, 30, '…' );
 		}
 
@@ -5250,15 +5462,15 @@ class Sensei_Lesson {
 		);
 
 		// Get course ID if it is set.
-		$lesson_course_id = get_post_meta( $lesson->ID, '_lesson_course', true );
+		$lesson_course_id = Sensei()->course_lessons_repository->get_course_id( (int) $lesson->ID );
 		if ( $lesson_course_id ) {
 			$event_properties['course_id'] = $lesson_course_id;
 		}
 
 		// Get module ID if it is set.
-		$modules = wp_get_post_terms( $lesson->ID, 'module' );
-		if ( is_array( $modules ) && count( $modules ) > 0 ) {
-			$event_properties['module_id'] = $modules[0]->term_id;
+		$module = Sensei()->course_lessons_repository->get_lesson_module( (int) $lesson->ID );
+		if ( $module ) {
+			$event_properties['module_id'] = $module->term_id;
 		}
 
 		sensei_log_event( 'lesson_publish', $event_properties );
@@ -5402,10 +5614,13 @@ class Sensei_Lesson {
 			'lesson',
 			'_initial_content',
 			array(
-				'show_in_rest'  => true,
-				'single'        => true,
-				'type'          => 'string',
-				'auth_callback' => array( $this, 'post_meta_auth_callback' ),
+				// The editor wizard saves this value as lesson content for the user who opens the lesson, who may have
+				// `unfiltered_html`. Values stored before this filter was added are filtered when they are read.
+				'show_in_rest'      => array( 'prepare_callback' => 'wp_kses_post' ),
+				'single'            => true,
+				'type'              => 'string',
+				'sanitize_callback' => 'wp_kses_post',
+				'auth_callback'     => array( $this, 'post_meta_auth_callback' ),
 			)
 		);
 	}

@@ -109,10 +109,9 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 		);
 
 		// Handle search.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- No action, nonce is not required.
-		$search = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-		if ( ! empty( $search ) ) {
-			$args['search'] = esc_html( $search );
+		$search = $this->get_search_value();
+		if ( '' !== $search ) {
+			$args['search'] = $search;
 		}
 
 		return array_merge( $args, $this->get_additional_filters() );
@@ -140,7 +139,8 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 	}
 
 	/**
-	 * Get all the item ids.
+	 * Get IDs for all matching items so column headers can show totals across pages.
+	 * Request IDs only, without the current page-size limit.
 	 *
 	 * @return array The post ids.
 	 */
@@ -148,10 +148,10 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 		return $this->data_provider->get_items(
 			array_merge(
 				$this->get_filter_args(),
-				[
+				array(
 					'number' => -1,
 					'fields' => 'ids',
-				]
+				)
 			)
 		);
 	}
@@ -183,10 +183,9 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 		);
 
 		// Handle search.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- No action, nonce is not required.
-		$search = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-		if ( ! empty( $search ) ) {
-			$args['search'] = esc_html( $search );
+		$search = $this->get_search_value();
+		if ( '' !== $search ) {
+			$args['search'] = $search;
 		}
 
 		$filters           = array_merge( $args, $this->get_additional_filters() );
@@ -203,12 +202,28 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 
 		$data[]                   = $column_headers;
 		$columns_keys_assoc_array = array_fill_keys( array_keys( $columns ), '' );
+
+		$this->before_generate_report_rows( $this->items );
+
 		// Process each row.
 		foreach ( $this->items as $item ) {
 			$data[] = array_replace( $columns_keys_assoc_array, $this->get_row_data( $item ) );
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Runs after the full (unpaginated) item set for a CSV export is fetched, but before
+	 * row data is generated for each item. Subclasses may override to prime any per-item
+	 * caches needed by get_row_data().
+	 *
+	 * @since 4.26.4
+	 *
+	 * @param array $items The items that will be exported.
+	 */
+	protected function before_generate_report_rows( array $items ) {
+		// No-op by default. Subclasses may override.
 	}
 
 	/**
@@ -282,7 +297,7 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 	 */
 	public function output_top_filters() {
 		Sensei_Utils::output_query_params_as_inputs(
-			[
+			array(
 				'course_filter',
 				'start_date',
 				'end_date',
@@ -291,7 +306,7 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 				'post_type',
 				'page',
 				'search',
-			]
+			)
 		);
 		?>
 
@@ -425,7 +440,7 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 				'start_date'             => $this->get_start_date_filter_value(),
 				'end_date'               => $this->get_end_date_filter_value(),
 				'timezone'               => rawurlencode( $this->get_timezone() ),
-				's'                      => $this->get_search_value(),
+				's'                      => rawurlencode( $this->get_search_value() ),
 			),
 			admin_url( 'admin.php' )
 		);
@@ -483,12 +498,12 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 	}
 
 	/**
-	 * Get the search value.
+	 * Get the normalized plain-text search value.
 	 *
-	 * @return string search param value.
+	 * @return string Search parameter value.
 	 */
-	private function get_search_value(): string {
+	protected function get_search_value(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Arguments used for filtering.
-		return isset( $_GET['s'] ) ? esc_attr( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ) : '';
+		return sensei_request_text( $_GET['s'] ?? '' );
 	}
 }

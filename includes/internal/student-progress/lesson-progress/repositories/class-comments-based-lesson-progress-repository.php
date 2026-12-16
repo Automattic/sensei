@@ -7,12 +7,13 @@
 
 namespace Sensei\Internal\Student_Progress\Lesson_Progress\Repositories;
 
+use Sensei\Internal\Persistence_Exception;
 use DateTime;
 use InvalidArgumentException;
-use ReflectionClass;
-use RuntimeException;
+use Sensei\Internal\Student_Progress\Comment_Progress;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Models\Comments_Based_Lesson_Progress;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Models\Lesson_Progress_Interface;
+use Sensei\Internal\Student_Progress\Progress_Start_Date;
 use Sensei_Utils;
 use WP_Comment;
 
@@ -33,13 +34,14 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 	 *
 	 * @internal
 	 *
-	 * @param int $lesson_id The lesson ID.
-	 * @param int $user_id The user ID.
+	 * @param int  $lesson_id The lesson ID.
+	 * @param int  $user_id The user ID.
+	 * @param bool $record_start Whether creation also records a start event.
 	 *
 	 * @return Lesson_Progress_Interface The lesson progress.
-	 * @throws RuntimeException When the lesson progress could not be created.
+	 * @throws Persistence_Exception If required progress creation fails.
 	 */
-	public function create( int $lesson_id, int $user_id ): Lesson_Progress_Interface {
+	public function create( int $lesson_id, int $user_id, bool $record_start = true ): Lesson_Progress_Interface {
 		/**
 		 * Filter lesson id for lesson progress creation.
 		 *
@@ -52,17 +54,17 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 		 */
 		$lesson_id = (int) apply_filters( 'sensei_lesson_progress_create_lesson_id', $lesson_id );
 
-		$metadata   = [
-			'start' => current_time( 'mysql' ),
-		];
+		$metadata   = $record_start ? array( 'start' => current_time( 'mysql' ) ) : array();
 		$comment_id = Sensei_Utils::update_lesson_status( $user_id, $lesson_id, Lesson_Progress_Interface::STATUS_IN_PROGRESS, $metadata );
 		if ( ! $comment_id ) {
-			throw new RuntimeException( "Can't create a lesson progress" );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages contain safe diagnostics and are not rendered.
+			throw new Persistence_Exception( 'lesson', 'comments', $lesson_id, $user_id, 'insert_failed' );
 		}
 
 		$comment = get_comment( $comment_id );
 		if ( ! $comment ) {
-			throw new RuntimeException( 'Created lesson progress not found' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages contain safe diagnostics and are not rendered.
+			throw new Persistence_Exception( 'lesson', 'comments', $lesson_id, $user_id, 'created_progress_not_found' );
 		}
 
 		return $this->create_progress_from_comment( $comment );
@@ -149,21 +151,22 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 	 * @internal
 	 *
 	 * @param Lesson_Progress_Interface $lesson_progress The lesson progress.
+	 * @throws Persistence_Exception If a required progress comment cannot be inserted.
 	 */
 	public function save( Lesson_Progress_Interface $lesson_progress ): void {
 		$this->assert_comments_based_lesson_progress( $lesson_progress );
 
-		$metadata = [];
-		if ( $lesson_progress->get_started_at() ) {
-			$metadata['start'] = $lesson_progress->get_started_at()->format( 'Y-m-d H:i:s' );
+		$status = (string) $lesson_progress->get_raw_status();
+		if ( empty( $status ) ) {
+			return;
 		}
 
-		// We need to use internal value for status, not the one returned by the getter.
-		// Comments_Based_Lesson_Progress::get_status() returns a normalized status, but we need the internal one.
-		$reflection_class = new ReflectionClass( Comments_Based_Lesson_Progress::class );
-		$status_property  = $reflection_class->getProperty( 'status' );
-		$status_property->setAccessible( true );
-		$status = (string) $status_property->getValue( $lesson_progress );
+		$metadata   = [];
+		$started_at = $lesson_progress->get_started_at();
+		if ( $started_at ) {
+			// Comment dates are stored in the site timezone.
+			$metadata['start'] = wp_date( 'Y-m-d H:i:s', $started_at->getTimestamp() );
+		}
 
 		$comment_id = (int) Sensei_Utils::update_lesson_status(
 			$lesson_progress->get_user_id(),
@@ -172,10 +175,17 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 			$metadata
 		);
 
-		if ( $lesson_progress->is_complete() && $comment_id ) {
+		if ( ! $comment_id ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages contain safe diagnostics and are not rendered.
+			throw new Persistence_Exception( 'lesson', 'comments', $lesson_progress->get_lesson_id(), $lesson_progress->get_user_id(), 'write_failed', 'save' );
+		}
+
+		$completed_at = $lesson_progress->get_completed_at();
+		if ( $lesson_progress->is_complete() && $completed_at ) {
 			$comment = [
 				'comment_ID'   => $comment_id,
-				'comment_date' => $lesson_progress->get_completed_at()->format( 'Y-m-d H:i:s' ),
+				// Comment dates are stored in the site timezone.
+				'comment_date' => wp_date( 'Y-m-d H:i:s', $completed_at->getTimestamp() ),
 			];
 			wp_update_comment( $comment );
 			Sensei()->flush_comment_counts_cache( $lesson_progress->get_lesson_id() );
@@ -188,16 +198,35 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 	 * @internal
 	 *
 	 * @param Lesson_Progress_Interface $lesson_progress The lesson progress.
+	 * @throws Persistence_Exception If required progress cannot be deleted.
 	 */
 	public function delete( Lesson_Progress_Interface $lesson_progress ): void {
+		$this->delete_for_student( $lesson_progress->get_lesson_id(), $lesson_progress->get_user_id() );
+	}
+
+	/**
+	 * Delete progress for a student, including when the selected read store has no record.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $lesson_id The lesson ID.
+	 * @param int $user_id   The student ID.
+	 * @throws Persistence_Exception If required progress cannot be deleted.
+	 */
+	public function delete_for_student( int $lesson_id, int $user_id ): void {
 		$args = array(
-			'post_id' => $lesson_progress->get_lesson_id(),
+			'post_id' => $lesson_id,
 			'type'    => 'sensei_lesson_status',
-			'user_id' => $lesson_progress->get_user_id(),
+			'user_id' => $user_id,
 		);
 
-		// This auto deletes the corresponding meta data, such as the quiz grade, and questions asked.
+		// Deleting the comment also removes its quiz metadata.
 		Sensei_Utils::sensei_delete_activities( $args );
+		if ( Sensei_Utils::sensei_check_for_activity( $args ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception( 'lesson', 'comments', $lesson_id, $user_id, 'delete_failed', 'delete' );
+		}
 	}
 
 	/**
@@ -273,7 +302,7 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 		 */
 		$course_id = (int) apply_filters( 'sensei_lesson_progress_count_course_id', $course_id );
 
-		$lessons = Sensei()->course->course_lessons( $course_id, 'publish', 'ids' );
+		$lessons = Sensei()->course_lessons_repository->get_lesson_ids( $course_id );
 
 		if ( empty( $lessons ) ) {
 			return 0;
@@ -320,6 +349,7 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 	 * Asserts that the lesson progress is a Comments_Based_Lesson_Progress.
 	 *
 	 * @param Lesson_Progress_Interface $lesson_progress The lesson progress.
+	 * @psalm-assert Comments_Based_Lesson_Progress $lesson_progress
 	 * @throws InvalidArgumentException When the lesson progress is not a Comments_Based_Lesson_Progress.
 	 */
 	private function assert_comments_based_lesson_progress( Lesson_Progress_Interface $lesson_progress ): void {
@@ -384,6 +414,8 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 				case 'started_at':
 					throw new InvalidArgumentException( 'Ordering by started_at is not supported in comments-based version.' );
 				case 'completed_at':
+					$comments_args['orderby'] = 'comment_date_gmt';
+					break;
 				case 'created_at':
 				case 'updated_at':
 					$comments_args['orderby'] = 'comment_date';
@@ -439,10 +471,18 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 	private function create_progress_from_comment( WP_Comment $comment ): Comments_Based_Lesson_Progress {
 		$comment_date = new DateTime( $comment->comment_date, wp_timezone() );
 		$meta_start   = get_comment_meta( (int) $comment->comment_ID, 'start', true );
-		$started_at   = ! empty( $meta_start ) ? new DateTime( $meta_start, wp_timezone() ) : current_datetime();
+		$started_at   = Progress_Start_Date::is_recorded( $meta_start ) ? new DateTime( $meta_start, wp_timezone() ) : null;
 
-		if ( in_array( $comment->comment_approved, [ 'complete', 'passed', 'graded' ], true ) ) {
-			$completed_at = $comment_date;
+		$pass_required = true;
+		if ( 'failed' === $comment->comment_approved ) {
+			$quiz_id       = Sensei()->lesson->lesson_quizzes( (int) $comment->comment_post_ID );
+			$pass_required = ! $quiz_id || (bool) get_post_meta( $quiz_id, '_pass_required', true );
+		}
+		$completed_date = Comment_Progress::get_completed_at( 'lesson', $comment->comment_approved, $comment->comment_date_gmt, $pass_required );
+
+		if ( null !== $completed_date ) {
+			$completed_at = new DateTime( $completed_date, new \DateTimeZone( 'UTC' ) );
+			$completed_at->setTimezone( wp_timezone() );
 		} else {
 			$completed_at = null;
 		}

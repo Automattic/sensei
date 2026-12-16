@@ -39,7 +39,7 @@ class Sensei_Import_Courses_Tests extends WP_UnitTestCase {
 		$job    = Sensei_Import_Job::create( 'test', 0 );
 		$task   = new Sensei_Import_Courses( $job );
 		$method = new ReflectionMethod( $task, 'handle_prerequisite' );
-		$method->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
 
 		$task_args = [
 			$course_id,
@@ -67,7 +67,7 @@ class Sensei_Import_Courses_Tests extends WP_UnitTestCase {
 		$job    = Sensei_Import_Job::create( 'test', 0 );
 		$task   = new Sensei_Import_Courses( $job );
 		$method = new ReflectionMethod( $task, 'handle_prerequisite' );
-		$method->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
 
 		$task_args = [
 			$course_id,
@@ -94,7 +94,7 @@ class Sensei_Import_Courses_Tests extends WP_UnitTestCase {
 		$job    = Sensei_Import_Job::create( 'test', 0 );
 		$task   = new Sensei_Import_Courses( $job );
 		$method = new ReflectionMethod( $task, 'handle_prerequisite' );
-		$method->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
 
 		$task_args = [
 			$course_id,
@@ -110,5 +110,32 @@ class Sensei_Import_Courses_Tests extends WP_UnitTestCase {
 		$logs = $job->get_logs();
 		$this->assertTrue( isset( $logs[0] ), 'A log entry should have been written' );
 		$this->assertEquals( 'Unable to set the prerequisite to "slug:a-missing-course"', $logs[0]['message'], 'Log entry should warn users when they try to set a prereq to the same object' );
+	}
+
+	/**
+	 * Tests that the thumbnail post-process handler is wired into the courses task and sets the
+	 * featured image when the source resolves.
+	 */
+	public function testHandleAttachment_ResolvableSource_SetsAttachmentMeta() {
+		$attachment_id = $this->factory->attachment->create( [ 'file' => 'localfilename.png' ] );
+		$course_id     = $this->factory->course->create();
+
+		$job    = Sensei_Import_Job::create( 'test', 0 );
+		$task   = new Sensei_Import_Courses( $job );
+		$method = new ReflectionMethod( $task, 'handle_attachment' );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
+
+		$method->invoke(
+			$task,
+			[
+				'post_id'     => $course_id,
+				'source'      => 'localfilename.png',
+				'mime_types'  => array( 'png' => 'image/png' ),
+				'line_number' => 1,
+				'model_key'   => 'course',
+			]
+		);
+
+		$this->assertEquals( $attachment_id, (int) get_post_meta( $course_id, '_thumbnail_id', true ) );
 	}
 }

@@ -41,11 +41,14 @@ const SingleQuestion = ( props ) => {
 		[ setMeta ]
 	);
 
-	usePostSavingEffect( () => toggleValidationErrors( false ), [
-		toggleValidationErrors,
-	] );
+	usePostSavingEffect(
+		() => toggleValidationErrors( false ),
+		[ toggleValidationErrors ]
+	);
 
-	if ( ! validationErrors?.length ) return null;
+	if ( ! validationErrors?.length ) {
+		return null;
+	}
 
 	const notice = (
 		<Notice

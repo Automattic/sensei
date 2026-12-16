@@ -152,19 +152,77 @@ class Sensei_REST_API_Messages_Controller extends WP_REST_Posts_Controller {
 	 * @return array The modified query args.
 	 */
 	public function exclude_others_comments( $args, $request ) {
-		if (
-			'all' === $request->get_param( 'sender' ) &&
-			( current_user_can( 'moderate_comments' ) || current_user_can( 'read_private_sensei_messages' ) )
-		) {
+		$current_user = wp_get_current_user();
+
+		if ( 'all' === $request->get_param( 'sender' ) ) {
+			// Site administrators may read every message thread.
+			if ( current_user_can( 'manage_options' ) ) {
+				return $args;
+			}
+
+			// Everyone else (e.g. a teacher) sees the messages they sent or received.
+			$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'relation' => 'OR',
+				array(
+					'key'   => '_sender',
+					'value' => $current_user->user_login,
+				),
+				array(
+					'key'   => '_receiver',
+					'value' => $current_user->user_login,
+				),
+			);
+
 			return $args;
 		}
-
-		$current_user = wp_get_current_user();
 
 		$args['meta_key']   = '_sender'; // phpcs:ignore  Slow query ok.
 		$args['meta_value'] = $current_user->user_login; // phpcs:ignore Slow query ok.
 
 		return $args;
+	}
+
+	/**
+	 * Restrict message reads to participants and administrators.
+	 *
+	 * Core's comments controller calls this to decide whether a message reply is readable, so
+	 * gating it here keeps private replies restricted to a message's participants.
+	 *
+	 * @param WP_Post $post Post object.
+	 * @return bool Whether the post can be read.
+	 */
+	public function check_read_permission( $post ) {
+		if ( ! $this->current_user_can_read_message( $post ) ) {
+			return false;
+		}
+
+		return parent::check_read_permission( $post );
+	}
+
+	/**
+	 * Whether the current user may read a private message: its sender, its receiver, or an
+	 * administrator.
+	 *
+	 * The author of the message post is not checked, because WordPress can reassign it when a user is deleted.
+	 *
+	 * @param WP_Post $post Message post object.
+	 * @return bool
+	 */
+	private function current_user_can_read_message( $post ) {
+		if ( current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+
+		$user = wp_get_current_user();
+		if ( ! $user->ID ) {
+			return false;
+		}
+
+		$sender   = get_post_meta( $post->ID, '_sender', true );
+		$receiver = get_post_meta( $post->ID, '_receiver', true );
+
+		return ( $sender && $sender === $user->user_login )
+			|| ( $receiver && $receiver === $user->user_login );
 	}
 
 	/**
@@ -194,7 +252,7 @@ class Sensei_REST_API_Messages_Controller extends WP_REST_Posts_Controller {
 
 		$post = $this->get_post( $request['id'] );
 
-		if ( $current_user->ID === (int) $post->post_author || get_post_meta( $post->ID, '_receiver', true ) === $current_user->user_login || current_user_can( 'manage_options' ) ) {
+		if ( ! is_wp_error( $post ) && $this->current_user_can_read_message( $post ) ) {
 			return true;
 		}
 

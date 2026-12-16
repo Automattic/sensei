@@ -1,15 +1,17 @@
 /**
  * WordPress dependencies
  */
-import {
-	store as blockEditorStore,
-	BlockPreview,
-} from '@wordpress/block-editor';
-import { useSelect } from '@wordpress/data';
+import { BlockPreview } from '@wordpress/block-editor';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import { ENTER, SPACE } from '@wordpress/keycodes';
 import { getBlockType, getBlockFromExample } from '@wordpress/blocks';
+import { useCallback } from '@wordpress/element';
+
+/**
+ * Internal dependencies
+ */
+import { useSenseiPatterns } from './helpers';
 
 /**
  * It returns events to fire the click event on click, pressing enter, and pressing space.
@@ -86,19 +88,23 @@ const NoPatternsWarning = () => {
 /**
  * Patterns list component.
  *
- * @param {Object}   props          Component props.
- * @param {Function} props.onChoose Callback on choosing a pattern.
+ * @param {Object}   props                   Component props.
+ * @param {Array}    props.patternsToExclude Array of patterns to exclude.
+ * @param {Function} props.onChoose          Callback on choosing a pattern.
  */
-const PatternsList = ( { onChoose } ) => {
-	const { patterns } = useSelect( ( select ) => ( {
-		patterns:
-			select( blockEditorStore )?.getPatternsByBlockTypes(
-				'sensei-lms/post-content'
-			) ||
-			select( blockEditorStore ).__experimentalGetPatternsByBlockTypes(
-				'sensei-lms/post-content'
-			),
-	} ) );
+const PatternsList = ( { patternsToExclude = [], onChoose } ) => {
+	const patterns = useSenseiPatterns();
+
+	const patternFilter = useCallback(
+		( { name, categories } ) => {
+			return (
+				! patternsToExclude.includes( name ) &&
+				categories &&
+				categories.includes( 'sensei-lms' )
+			);
+		},
+		[ patternsToExclude ]
+	);
 
 	if ( ! patterns || patterns.length === 0 ) {
 		return <NoPatternsWarning />;
@@ -111,10 +117,7 @@ const PatternsList = ( { onChoose } ) => {
 			aria-label={ __( 'Sensei block patterns', 'sensei-lms' ) }
 		>
 			{ patterns
-				.filter(
-					( { categories } ) =>
-						categories && categories.includes( 'sensei-lms' )
-				)
+				.filter( patternFilter )
 				.map(
 					( {
 						name,
@@ -124,7 +127,6 @@ const PatternsList = ( { onChoose } ) => {
 						viewportWidth,
 						template,
 					} ) => (
-						// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
 						<div
 							key={ name }
 							className="sensei-patterns-list__item"

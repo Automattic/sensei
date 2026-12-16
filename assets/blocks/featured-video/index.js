@@ -3,7 +3,7 @@
  */
 import { useRef, useEffect } from '@wordpress/element';
 import { createBlock } from '@wordpress/blocks';
-import { InnerBlocks } from '@wordpress/block-editor';
+import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
 import { useSelect, useDispatch } from '@wordpress/data';
 
 /**
@@ -32,10 +32,9 @@ export default {
 			},
 		],
 	},
-	edit: function EditBlock( { className, clientId } ) {
-		const { replaceInnerBlocks, moveBlockToPosition } = useDispatch(
-			'core/block-editor'
-		);
+	edit: function EditBlock( { clientId } ) {
+		const { replaceInnerBlocks, moveBlockToPosition } =
+			useDispatch( 'core/block-editor' );
 		const innerBlockCount = useSelect(
 			( select ) =>
 				select( 'core/block-editor' ).getBlocks( clientId ).length
@@ -54,11 +53,8 @@ export default {
 
 		const { parentBlocks, rootClientId, blockIndex } = useSelect(
 			( select ) => {
-				const {
-					getBlockParents,
-					getBlockRootClientId,
-					getBlockIndex,
-				} = select( 'core/block-editor' );
+				const { getBlockParents, getBlockRootClientId, getBlockIndex } =
+					select( 'core/block-editor' );
 				return {
 					parentBlocks: getBlockParents( clientId ),
 					rootClientId: getBlockRootClientId( clientId ),
@@ -82,7 +78,7 @@ export default {
 		] );
 
 		return (
-			<div className={ className }>
+			<div { ...useBlockProps() }>
 				{
 					<InnerBlocks
 						allowedBlocks={ ALLOWED_BLOCKS }

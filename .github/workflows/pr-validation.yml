@@ -2,14 +2,31 @@ name: Pull Request Validation
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize]
+    types: [opened, reopened, synchronize, milestoned, demilestoned]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   check-milestone:
+    permissions:
+      pull-requests: read
     name: Check Milestone
     runs-on: ubuntu-latest
     steps:
-      - if: github.event.pull_request.milestone == null
+      - name: Check PR milestone
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
         run: |
-          echo "This PR is missing a milestone."
-          exit 1
+          PR_DATA=$(gh api /repos/$REPO/pulls/$PR_NUMBER)
+          MILESTONE=$(echo $PR_DATA | jq -r '.milestone')
+          if [ "$MILESTONE" = "null" ]; then
+            echo "This PR is missing a milestone."
+            exit 1
+          fi

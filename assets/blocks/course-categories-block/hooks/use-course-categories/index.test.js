@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { renderHook } from '@testing-library/react-hooks';
+import { renderHook } from '@testing-library/react';
 import { when } from 'jest-when';
 /**
  * WordPress dependencies
@@ -14,7 +14,11 @@ import { useEntityProp } from '@wordpress/core-data';
 import useCourseCategories from '.';
 import { waitFor } from '@testing-library/dom';
 
-jest.mock( '@wordpress/data' );
+jest.mock( '@wordpress/data', () =>
+	require( '../../../../../tests/mocks/wordpress-data' )( {
+		useSelect: jest.fn(),
+	} )
+);
 jest.mock( '@wordpress/core-data' );
 
 describe( 'user-course-categories', () => {

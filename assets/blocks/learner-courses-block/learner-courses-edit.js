@@ -7,8 +7,16 @@ import { omitBy } from 'lodash';
 /**
  * WordPress dependencies
  */
+import { useDispatch } from '@wordpress/data';
+import { createBlock } from '@wordpress/blocks';
 import { useState } from '@wordpress/element';
 import { Icon, image } from '@wordpress/icons';
+import { Button } from '@wordpress/components';
+import {
+	store as blockEditorStore,
+	Warning,
+	useBlockProps,
+} from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 
 /**
@@ -16,6 +24,57 @@ import { __ } from '@wordpress/i18n';
  */
 import ProgressBar from '../../shared/blocks/progress-bar';
 import LearnerCoursesSettings from './learner-courses-settings';
+import { DEFAULT_ATTRIBUTES as COURSE_LIST_DEFAULT_ATTRIBUTES } from '../course-list-block';
+
+/**
+ * Deprecation notice component.
+ *
+ * @param {Object} props
+ * @param {Object} props.clientId Block client ID.
+ */
+const DeprecationNotice = ( { clientId } ) => {
+	const { replaceBlock } = useDispatch( blockEditorStore );
+
+	const onReplaceClick = () => {
+		const newBlock = createBlock(
+			'core/query',
+			COURSE_LIST_DEFAULT_ATTRIBUTES
+		);
+
+		replaceBlock( clientId, newBlock );
+	};
+
+	return (
+		<div className="wp-block-sensei-lms-learner-courses__deprecation-notice">
+			<Warning
+				actions={ [
+					<Button
+						__next40pxDefaultSize
+						key="replace-block-action"
+						variant="primary"
+						onClick={ onReplaceClick }
+					>
+						{ __( 'Replace', 'sensei-lms' ) }
+					</Button>,
+					<Button
+						__next40pxDefaultSize
+						key="read-more-action"
+						variant="secondary"
+						href="https://senseilms.com/documentation/course-list-block/"
+						target="_blank"
+					>
+						{ __( 'Read more', 'sensei-lms' ) }
+					</Button>,
+				] }
+			>
+				{ __(
+					'This is a legacy block. Use the Course List block for more customization and flexibility.',
+					'sensei-lms'
+				) }
+			</Warning>
+		</div>
+	);
+};
 
 /**
  * Featured image placeholder element.
@@ -38,12 +97,14 @@ const FeaturedImagePlaceholder = () => (
  * @param {Array}  props.variables CSS variables.
  * @param {Object} props.children  Children elements.
  * @param {string} props.className Classes.
+ * @param {Object} props.style     Inline styles.
  */
 const StylesWrapper = ( {
 	tagName: TagName = 'div',
 	variables,
 	children,
 	className,
+	style,
 	...props
 } ) => {
 	const isEmpty = ( value ) => {
@@ -55,16 +116,20 @@ const StylesWrapper = ( {
 				'has-sensei-primary-color': !! variables.primaryColor,
 				'has-sensei-accent-color': !! variables.accentColor,
 			} ) }
-			style={ omitBy(
-				{
-					'--sensei-progress-bar-height': variables.progressBarHeight,
-					'--sensei-progress-bar-border-radius':
-						variables.progressBarBorderRadius,
-					'--sensei-primary-color': variables.primaryColor,
-					'--sensei-accent-color': variables.accentColor,
-				},
-				isEmpty
-			) }
+			style={ {
+				...style,
+				...omitBy(
+					{
+						'--sensei-progress-bar-height':
+							variables.progressBarHeight,
+						'--sensei-progress-bar-border-radius':
+							variables.progressBarBorderRadius,
+						'--sensei-primary-color': variables.primaryColor,
+						'--sensei-accent-color': variables.accentColor,
+					},
+					isEmpty
+				),
+			} }
 			{ ...props }
 		>
 			{ children }
@@ -76,17 +141,18 @@ const StylesWrapper = ( {
  * Learner Settings component.
  *
  * @param {Object}   props
- * @param {Object}   props.className          Block className.
+ * @param {Object}   props.clientId           Block client ID.
  * @param {Object}   props.attributes         Block attributes.
  * @param {Object}   props.attributes.options Block options attribute.
  * @param {Function} props.setAttributes      Block set attributes function.
  */
 const LearnerCoursesEdit = ( {
-	className,
+	clientId,
 	attributes: { options },
 	setAttributes,
 } ) => {
 	const [ filter, setFilter ] = useState( 'all' );
+	const blockProps = useBlockProps();
 
 	const filterHandler = ( filterValue ) => ( e ) => {
 		e.preventDefault();
@@ -192,7 +258,7 @@ const LearnerCoursesEdit = ( {
 		<>
 			<StylesWrapper
 				tagName="section"
-				className={ className }
+				{ ...blockProps }
 				variables={ {
 					primaryColor: options.primaryColor,
 					accentColor: options.accentColor,
@@ -200,6 +266,8 @@ const LearnerCoursesEdit = ( {
 					progressBarBorderRadius: `${ options.progressBarBorderRadius }px`,
 				} }
 			>
+				<DeprecationNotice clientId={ clientId } />
+
 				<p className="wp-block-sensei-lms-learner-courses__filter">
 					{ filters.map( ( { label, value } ) => (
 						<a

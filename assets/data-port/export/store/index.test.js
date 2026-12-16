@@ -1,13 +1,13 @@
 /**
  * WordPress dependencies
  */
-import { resolveSelect, select } from '@wordpress/data';
+import { createRegistry } from '@wordpress/data';
 import { apiFetch } from '@wordpress/data-controls';
 
 /**
  * Internal dependencies
  */
-import registerExportStore, { EXPORT_STORE } from './index';
+import { EXPORT_STORE, EXPORT_STORE_OPTIONS } from './index';
 import * as actions from './actions';
 /**
  * External dependencies
@@ -25,23 +25,28 @@ jest.mock( '@wordpress/data-controls', () => {
 	};
 } );
 
+let registry, store;
+
 async function mockActiveJob( job ) {
 	apiFetch.mockImplementation( () => {
-		if ( ! job )
+		if ( ! job ) {
 			throw {
 				code: 'sensei_data_port_job_not_found',
 				message: 'Not found',
 			};
-		else return job;
+		} else {
+			return job;
+		}
 	} );
-	select( EXPORT_STORE ).getJob();
+	registry.select( EXPORT_STORE ).getJob();
 	apiFetch.mockClear();
 }
 
 describe( 'Export store', () => {
-	let store;
 	beforeEach( () => {
-		store = registerExportStore();
+		registry = createRegistry();
+		store = registry.registerStore( EXPORT_STORE, EXPORT_STORE_OPTIONS );
+
 		apiFetch.mockClear();
 	} );
 
@@ -51,7 +56,7 @@ describe( 'Export store', () => {
 			status: { status: 'completed' },
 		} );
 
-		const job = await resolveSelect( EXPORT_STORE ).getJob();
+		const job = await registry.resolveSelect( EXPORT_STORE ).getJob();
 
 		expect( job ).toEqual( {
 			id: 5,
@@ -118,11 +123,12 @@ describe( 'Export store', () => {
 
 	it( 'creates and starts a job', () => {
 		mockActiveJob( null );
+		window.sensei_log_event.mockClear();
 		apiFetch
 			.mockReturnValueOnce( { id: 5, status: { status: 'setup' } } )
 			.mockReturnValueOnce( { id: 5, status: { status: 'complete' } } );
 
-		store.dispatch( actions.start( [ 'lesson', 'course' ] ) );
+		store.dispatch( actions.start( { lesson: [], course: [] } ) );
 
 		expect( apiFetch ).toHaveBeenNthCalledWith( 1, {
 			path: '/sensei-internal/v1/export',
@@ -132,13 +138,82 @@ describe( 'Export store', () => {
 		expect( apiFetch ).toHaveBeenNthCalledWith( 2, {
 			path: '/sensei-internal/v1/export/5/start',
 			method: 'POST',
-			data: { content_types: [ 'lesson', 'course' ] },
+			data: { selections: { lesson: [], course: [] } },
 		} );
 
-		expect( select( EXPORT_STORE ).getJob() ).toEqual( {
+		// Analytics: keys pluralised and sorted, joined with commas.
+		expect( window.sensei_log_event ).toHaveBeenCalledWith(
+			'export_continue_click',
+			{ type: 'courses,lessons' }
+		);
+
+		expect( registry.select( EXPORT_STORE ).getJob() ).toEqual( {
 			id: 5,
 			status: 'complete',
 		} );
+	} );
+
+	it( 'sends per-type selections in the start payload', () => {
+		mockActiveJob( null );
+		window.sensei_log_event.mockClear();
+		apiFetch
+			.mockReturnValueOnce( { id: 9, status: { status: 'setup' } } )
+			.mockReturnValueOnce( { id: 9, status: { status: 'complete' } } );
+
+		store.dispatch(
+			actions.start( {
+				course: [ 12, 34 ],
+				lesson: [],
+				question: [ 7 ],
+			} )
+		);
+
+		expect( apiFetch ).toHaveBeenNthCalledWith( 2, {
+			path: '/sensei-internal/v1/export/9/start',
+			method: 'POST',
+			data: {
+				selections: {
+					course: [ 12, 34 ],
+					lesson: [],
+					question: [ 7 ],
+				},
+			},
+		} );
+
+		// Analytics ignores per-type counts; it just summarises which types
+		// were enabled.
+		expect( window.sensei_log_event ).toHaveBeenCalledWith(
+			'export_continue_click',
+			{ type: 'courses,lessons,questions' }
+		);
+	} );
+
+	it( 'surfaces server errors from createJob and skips the start request', () => {
+		mockActiveJob( null );
+		apiFetch.mockImplementationOnce( () => {
+			throw {
+				code: 'sensei_export_create_failed',
+				message: 'Server said no',
+			};
+		} );
+
+		store.dispatch( actions.start( { course: [] } ) );
+
+		// Only the create request was attempted — start was skipped.
+		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/sensei-internal/v1/export',
+			method: 'POST',
+		} );
+
+		// The actual server error is preserved, not overwritten by "No job ID".
+		expect( registry.select( EXPORT_STORE ).getError() ).toBe(
+			'Server said no'
+		);
+
+		// The synthetic 'creating' job is cleared so Start Export becomes
+		// clickable again instead of being stuck in a loading state.
+		expect( registry.select( EXPORT_STORE ).getJob() ).toBeUndefined();
 	} );
 
 	it( 'deletes job', async () => {
@@ -190,7 +265,7 @@ describe( 'Export store', () => {
 
 		await waitFor( async () => {
 			expect( apiFetch ).toHaveBeenCalledWith( pollRequest );
-			expect( select( EXPORT_STORE ).getJob() ).toEqual( {
+			expect( registry.select( EXPORT_STORE ).getJob() ).toEqual( {
 				id: 7,
 				status: 'complete',
 				percentage: 100,
@@ -228,7 +303,7 @@ describe( 'Export store', () => {
 
 		await jest.runOnlyPendingTimers();
 
-		expect( select( EXPORT_STORE ).getError() ).toEqual(
+		expect( registry.select( EXPORT_STORE ).getError() ).toEqual(
 			'Error 1. Error 2.'
 		);
 	} );

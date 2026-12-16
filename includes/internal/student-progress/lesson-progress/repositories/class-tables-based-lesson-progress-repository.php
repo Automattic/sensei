@@ -7,11 +7,15 @@
 
 namespace Sensei\Internal\Student_Progress\Lesson_Progress\Repositories;
 
+use Sensei\Internal\Persistence_Exception;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
+use Sensei\Internal\Cache_Prefix;
+use Sensei\Internal\Services\Progress_Storage_Settings;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Models\Lesson_Progress_Interface;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Models\Tables_Based_Lesson_Progress;
+use Sensei\Internal\Student_Progress\Progress_Start_Date;
 use wpdb;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,11 +25,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class Tables_Based_Lesson_Progress_Repository
  *
- * @intenal
+ * @internal
  *
  * @since 4.16.1
  */
 class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Repository_Interface {
+	use Cache_Prefix;
+
+	/**
+	 * Cache group for lesson progress.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @var string
+	 */
+	private const CACHE_GROUP = 'sensei_lesson_progress';
+
 	/**
 	 * WordPress database object.
 	 *
@@ -34,9 +49,9 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 	private $wpdb;
 
 	/**
-	 * Tables_Based_Course_Progress_Repository constructor.
+	 * Tables_Based_Lesson_Progress_Repository constructor.
 	 *
-	 * @intenal
+	 * @internal
 	 *
 	 * @param wpdb $wpdb WordPress database object.
 	 */
@@ -47,14 +62,16 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 	/**
 	 * Creates a new lesson progress.
 	 *
-	 * @intenal
+	 * @internal
 	 *
-	 * @param int $lesson_id The lesson ID.
-	 * @param int $user_id The user ID.
+	 * @param int  $lesson_id The lesson ID.
+	 * @param int  $user_id The user ID.
+	 * @param bool $record_start Whether creation also records a start event.
 	 *
 	 * @return Lesson_Progress_Interface The lesson progress.
+	 * @throws Persistence_Exception If required progress creation fails.
 	 */
-	public function create( int $lesson_id, int $user_id ): Lesson_Progress_Interface {
+	public function create( int $lesson_id, int $user_id, bool $record_start = true ): Lesson_Progress_Interface {
 		/**
 		 * Filter lesson id for lesson progress creation.
 		 *
@@ -69,7 +86,7 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 
 		$current_datetime = new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
 		$date_format      = 'Y-m-d H:i:s';
-		$this->wpdb->insert(
+		$result           = $this->wpdb->insert(
 			$this->wpdb->prefix . 'sensei_lms_progress',
 			[
 				'post_id'        => $lesson_id,
@@ -77,7 +94,7 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 				'parent_post_id' => null,
 				'type'           => 'lesson',
 				'status'         => Lesson_Progress_Interface::STATUS_IN_PROGRESS,
-				'started_at'     => $current_datetime->format( $date_format ),
+				'started_at'     => $record_start ? $current_datetime->format( $date_format ) : null,
 				'completed_at'   => null,
 				'created_at'     => $current_datetime->format( $date_format ),
 				'updated_at'     => $current_datetime->format( $date_format ),
@@ -94,18 +111,28 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 				'%s',
 			]
 		);
-		$id = (int) $this->wpdb->insert_id;
+		$id               = (int) $this->wpdb->insert_id;
+		if ( false === $result || $id <= 0 ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages contain safe diagnostics and are not rendered.
+			throw new Persistence_Exception( 'lesson', 'tables', $lesson_id, $user_id, false === $result ? 'insert_failed' : 'invalid_insert_id' );
+		}
 
-		return new Tables_Based_Lesson_Progress(
+		$progress = new Tables_Based_Lesson_Progress(
 			$id,
 			$lesson_id,
 			$user_id,
 			Lesson_Progress_Interface::STATUS_IN_PROGRESS,
-			$current_datetime,
+			$record_start ? $current_datetime : null,
 			null,
 			$current_datetime,
 			$current_datetime
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_set( self::get_prefixed_key( $this->get_cache_key( $lesson_id, $user_id ), self::CACHE_GROUP ), $progress, self::CACHE_GROUP );
+		}
+
+		return $progress;
 	}
 
 	/**
@@ -131,6 +158,15 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 		 */
 		$lesson_id = (int) apply_filters( 'sensei_lesson_progress_get_lesson_id', $lesson_id );
 
+		$cache_key = $this->get_cache_key( $lesson_id, $user_id );
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			$cached = wp_cache_get( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), self::CACHE_GROUP );
+			if ( false !== $cached ) {
+				return self::$cache_not_found === $cached ? null : $cached;
+			}
+		}
+
 		$table_name = $this->wpdb->prefix . 'sensei_lms_progress';
 		$query      = $this->wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -143,21 +179,31 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$row = $this->wpdb->get_row( $query );
 		if ( ! $row ) {
+			if ( Progress_Storage_Settings::is_cache_enabled() ) {
+				wp_cache_set( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), self::$cache_not_found, self::CACHE_GROUP );
+			}
+
 			return null;
 		}
 
 		$timezone = new DateTimeZone( 'UTC' );
 
-		return new Tables_Based_Lesson_Progress(
+		$progress = new Tables_Based_Lesson_Progress(
 			(int) $row->id,
 			(int) $row->post_id,
 			(int) $row->user_id,
 			$row->status,
-			$row->started_at ? new DateTimeImmutable( $row->started_at, $timezone ) : null,
+			Progress_Start_Date::is_recorded( $row->started_at ) ? new DateTimeImmutable( $row->started_at, $timezone ) : null,
 			$row->completed_at ? new DateTimeImmutable( $row->completed_at, $timezone ) : null,
 			new DateTimeImmutable( $row->created_at, $timezone ),
 			new DateTimeImmutable( $row->updated_at, $timezone )
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_set( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), $progress, self::CACHE_GROUP );
+		}
+
+		return $progress;
 	}
 
 	/**
@@ -171,7 +217,7 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 	 */
 	public function has( int $lesson_id, int $user_id ): bool {
 		/**
-		 * Filter lesson id for lesson progress check.
+		 * Filter the lesson ID for a lesson progress we want to check.
 		 *
 		 * @hook sensei_lesson_progress_has_lesson_id
 		 *
@@ -184,17 +230,15 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 
 		$table_name = $this->wpdb->prefix . 'sensei_lms_progress';
 		$query      = $this->wpdb->prepare(
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			'SELECT COUNT(*) FROM ' . $table_name . ' WHERE post_id = %d AND user_id = %d AND type = %s',
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is safe.
+			"SELECT COUNT(*) FROM {$table_name} WHERE post_id = %d AND user_id = %d AND type = %s",
 			$lesson_id,
 			$user_id,
 			'lesson'
 		);
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$count = (int) $this->wpdb->get_var( $query );
-
-		return $count > 0;
+		return (int) $this->wpdb->get_var( $query ) > 0;
 	}
 
 	/**
@@ -203,6 +247,7 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 	 * @internal
 	 *
 	 * @param Lesson_Progress_Interface $lesson_progress The lesson progress.
+	 * @throws Persistence_Exception If the progress update fails.
 	 */
 	public function save( Lesson_Progress_Interface $lesson_progress ): void {
 		$this->assert_tables_based_lesson_progress( $lesson_progress );
@@ -211,12 +256,13 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 		$lesson_progress->set_updated_at( $updated_at );
 
 		$date_format = 'Y-m-d H:i:s';
-		$this->wpdb->update(
+		$result      = $this->wpdb->update(
 			$this->wpdb->prefix . 'sensei_lms_progress',
 			[
 				'status'       => $lesson_progress->get_status(),
-				'started_at'   => $lesson_progress->get_started_at() ? $lesson_progress->get_started_at()->format( $date_format ) : null,
-				'completed_at' => $lesson_progress->get_completed_at() ? $lesson_progress->get_completed_at()->format( $date_format ) : null,
+				// Table columns are stored in UTC.
+				'started_at'   => $lesson_progress->get_started_at() ? gmdate( $date_format, $lesson_progress->get_started_at()->getTimestamp() ) : null,
+				'completed_at' => $lesson_progress->get_completed_at() ? gmdate( $date_format, $lesson_progress->get_completed_at()->getTimestamp() ) : null,
 				'updated_at'   => $lesson_progress->get_updated_at()->format( $date_format ),
 			],
 			[
@@ -232,6 +278,14 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 				'%d',
 			]
 		);
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages contain safe diagnostics and are not rendered.
+			throw new Persistence_Exception( 'lesson', 'tables', $lesson_progress->get_lesson_id(), $lesson_progress->get_user_id(), 'update_failed', 'update' );
+		}
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_delete( self::get_prefixed_key( $this->get_cache_key( $lesson_progress->get_lesson_id(), $lesson_progress->get_user_id() ), self::CACHE_GROUP ), self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -240,21 +294,41 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 	 * @internal
 	 *
 	 * @param Lesson_Progress_Interface $lesson_progress The lesson progress.
+	 * @throws Persistence_Exception If required progress cannot be deleted.
 	 */
 	public function delete( Lesson_Progress_Interface $lesson_progress ): void {
-		$this->wpdb->delete(
+		$this->delete_for_student( $lesson_progress->get_lesson_id(), $lesson_progress->get_user_id() );
+	}
+
+	/**
+	 * Delete progress for a student, including when the selected read store has no record.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $lesson_id The lesson ID.
+	 * @param int $user_id   The student ID.
+	 * @throws Persistence_Exception If required progress cannot be deleted.
+	 */
+	public function delete_for_student( int $lesson_id, int $user_id ): void {
+		$result = $this->wpdb->delete(
 			$this->wpdb->prefix . 'sensei_lms_progress',
-			[
-				'post_id' => $lesson_progress->get_lesson_id(),
-				'user_id' => $lesson_progress->get_user_id(),
+			array(
+				'post_id' => $lesson_id,
+				'user_id' => $user_id,
 				'type'    => 'lesson',
-			],
-			[
-				'%d',
-				'%d',
-				'%s',
-			]
+			),
+			array( '%d', '%d', '%s' )
 		);
+
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception( 'lesson', 'tables', $lesson_id, $user_id, 'delete_failed', 'delete' );
+		}
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_delete( self::get_prefixed_key( $this->get_cache_key( $lesson_id, $user_id ), self::CACHE_GROUP ), self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -288,6 +362,10 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 				'%s',
 			]
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			self::invalidate_cache_group( self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -309,6 +387,10 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 				'%s',
 			]
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			self::invalidate_cache_group( self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -338,7 +420,7 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 		 */
 		$course_id = (int) apply_filters( 'sensei_lesson_progress_count_course_id', $course_id );
 
-		$lesson_ids = Sensei()->course->course_lessons( $course_id, 'publish', 'ids' );
+		$lesson_ids = Sensei()->course_lessons_repository->get_lesson_ids( $course_id );
 
 		if ( empty( $lesson_ids ) ) {
 			return 0;
@@ -378,7 +460,8 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 	 *
 	 * @internal
 	 *
-	 * @param array $args The arguments.
+	 * @param array $args The filters, including 'orderby' (id, lesson_id, status, created_at, updated_at, or completed_at)
+	 *                    and 'order' (ASC or DESC).
 	 * @return Lesson_Progress_Interface[]
 	 */
 	public function find( array $args ): array {
@@ -431,8 +514,25 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 			$query_string .= 'WHERE ' . implode( ' AND ', $where_clause ) . ' ';
 		}
 
-		$query_string  .= 'ORDER BY id ASC ';
-		$query_string  .= 'LIMIT %d OFFSET %d';
+		$sort_columns = array(
+			'id'           => 'id',
+			'lesson_id'    => 'post_id',
+			'status'       => 'status',
+			'created_at'   => 'created_at',
+			'updated_at'   => 'updated_at',
+			'completed_at' => 'completed_at',
+		);
+		$orderby      = $args['orderby'] ?? 'id';
+		$column       = is_string( $orderby ) ? ( $sort_columns[ $orderby ] ?? 'id' ) : 'id';
+		$order        = $args['order'] ?? 'ASC';
+		$direction    = is_string( $order ) && 'DESC' === strtoupper( $order ) ? 'DESC' : 'ASC';
+		$ordering     = "{$column} {$direction}";
+
+		if ( 'id' !== $column ) {
+			$ordering .= ', id ASC';
+		}
+
+		$query_string  .= "ORDER BY {$ordering} LIMIT %d OFFSET %d";
 		$query_params[] = $limit;
 		$query_params[] = $offset;
 
@@ -447,23 +547,48 @@ class Tables_Based_Lesson_Progress_Repository implements Lesson_Progress_Reposit
 			return array();
 		}
 
-		$timezone = new DateTimeZone( 'UTC' );
-
+		$timezone          = new DateTimeZone( 'UTC' );
 		$lesson_progresses = array();
+		$cache_values      = array();
+		$cache_enabled     = Progress_Storage_Settings::is_cache_enabled();
+
 		foreach ( $rows as $row ) {
-			$lesson_progresses[] = new Tables_Based_Lesson_Progress(
+			$progress = new Tables_Based_Lesson_Progress(
 				(int) $row->id,
 				(int) $row->post_id,
 				(int) $row->user_id,
 				$row->status,
-				$row->started_at ? new DateTimeImmutable( $row->started_at, $timezone ) : null,
+				Progress_Start_Date::is_recorded( $row->started_at ) ? new DateTimeImmutable( $row->started_at, $timezone ) : null,
 				$row->completed_at ? new DateTimeImmutable( $row->completed_at, $timezone ) : null,
 				new DateTimeImmutable( $row->created_at, $timezone ),
 				new DateTimeImmutable( $row->updated_at, $timezone )
 			);
+
+			$lesson_progresses[] = $progress;
+
+			if ( $cache_enabled ) {
+				$cache_values[ self::get_prefixed_key( $this->get_cache_key( (int) $row->post_id, (int) $row->user_id ), self::CACHE_GROUP ) ] = $progress;
+			}
+		}
+
+		if ( ! empty( $cache_values ) ) {
+			wp_cache_set_multiple( $cache_values, self::CACHE_GROUP );
 		}
 
 		return $lesson_progresses;
+	}
+
+	/**
+	 * Get the cache key for a lesson progress.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @param int $lesson_id The lesson ID.
+	 * @param int $user_id   The user ID.
+	 * @return string The cache key.
+	 */
+	private function get_cache_key( int $lesson_id, int $user_id ): string {
+		return $lesson_id . '_' . $user_id;
 	}
 
 	/**

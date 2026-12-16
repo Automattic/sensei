@@ -1,12 +1,29 @@
-@import  '../learning-mode.scss';
+@import "../learning-mode";
 
 .wp-block.sensei-course-theme {
-	&__header, &__sidebar {
+
+	&__header,
+	&__sidebar {
 		position: relative;
 		top: unset;
 		left: unset;
 		right: unset;
 		bottom: unset;
+
+		.wp-block-site-logo {
+
+			.components-resizable-box__container {
+				max-height: 24px !important;
+				width: auto !important;
+				max-width: none !important;
+
+				img {
+					max-height: 24px !important;
+					width: auto !important;
+					max-width: none !important;
+				}
+			}
+		}
 	}
 
 	&__columns {
@@ -15,7 +32,9 @@
 		margin: 0 !important;
 	}
 
-	&__main-content, &__main-content__container, &__sidebar ~ &__main-content {
+	&__main-content,
+	&__main-content__container,
+	&__sidebar ~ &__main-content {
 		margin: 0 auto !important;
 	}
 
@@ -33,7 +52,8 @@
 	padding: 12px 0;
 }
 
-input, textarea {
+input,
+textarea {
 	border: none;
 	padding: 0;
 }

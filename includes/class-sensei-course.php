@@ -3,6 +3,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
 
+use Sensei\Internal\Course_Status_Updates;
+use Sensei\Internal\Services\Sensei_Pro_Upsell;
+
 /**
  * Sensei Course Class
  *
@@ -121,6 +124,10 @@ class Sensei_Course {
 
 		// filter the course query in Sensei specific instances
 		add_filter( 'pre_get_posts', [ __CLASS__, 'course_query_filter' ] );
+
+		// Disable learner term cache priming on course queries. Runs at a late priority so it sees the
+		// final `post_type` after other `pre_get_posts` callbacks (e.g. teacher author archives) have set it.
+		add_action( 'pre_get_posts', [ __CLASS__, 'disable_term_cache_on_course_queries' ], 999 );
 
 		// attache the sorting to the course archive
 		add_action( 'sensei_archive_before_course_loop', [ 'Sensei_Course', 'course_archive_sorting' ] );
@@ -265,9 +272,18 @@ class Sensei_Course {
 						<span class="sensei-showcase-upsell__price-period"><?php esc_html_e( 'per year, 1 site', 'sensei-lms' ); ?></span>
 					</div>
 
+					<?php
+					$upsell_args = array_merge(
+						Sensei_Pro_Upsell::get_default_utm_params(),
+						[ 'utm_campaign' => 'showcase' ]
+					);
+
+					$primary_url    = Sensei_Pro_Upsell::get_sensei_pro_upsell_url( 'showcase' );
+					$learn_more_url = add_query_arg( $upsell_args, 'https://senseilms.com/documentation/showcase/' );
+					?>
 					<ul class="sensei-showcase-upsell__buttons">
-						<li><a href="https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=showcase" class="sensei-showcase-upsell__button sensei-showcase-upsell__button--primary" target="_blank" rel="noreferrer"><?php esc_html_e( 'Get Sensei Pro', 'sensei-lms' ); ?></a></li>
-						<li><a href="https://senseilms.com/documentation/showcase/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=showcase" class="sensei-showcase-upsell__button sensei-showcase-upsell__button--secondary" target="_blank" rel="noreferrer"><?php esc_html_e( 'Learn more', 'sensei-lms' ); ?></a></li>
+						<li><a href="<?php echo esc_url( $primary_url ); ?>" class="sensei-showcase-upsell__button sensei-showcase-upsell__button--primary" target="_blank" rel="noreferrer"><?php esc_html_e( 'Get Sensei Pro', 'sensei-lms' ); ?></a></li>
+						<li><a href="<?php echo esc_url( $learn_more_url ); ?>" class="sensei-showcase-upsell__button sensei-showcase-upsell__button--secondary" target="_blank" rel="noreferrer"><?php esc_html_e( 'Learn more', 'sensei-lms' ); ?></a></li>
 					</ul>
 				</div>
 
@@ -644,10 +660,12 @@ class Sensei_Course {
 	 */
 	public function update_status_after_lesson_change( $user_id, $lesson_id ) {
 		if ( intval( $user_id ) > 0 && intval( $lesson_id ) > 0 ) {
-			$course_id = get_post_meta( $lesson_id, '_lesson_course', true );
-			if ( intval( $course_id ) > 0 ) {
+			$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $lesson_id );
+			if ( $course_id ) {
 				// Updates the Course status and it's meta data
-				Sensei_Utils::user_complete_course( $course_id, $user_id );
+				if ( false === Sensei_Utils::user_complete_course( $course_id, $user_id ) ) {
+					Course_Status_Updates::mark_failed();
+				}
 			}
 		}
 	}
@@ -985,7 +1003,7 @@ class Sensei_Course {
 		global $post;
 
 		/* Verify the nonce before proceeding. */
-		if ( ( get_post_type() != $this->token ) || ! isset( $_POST[ 'woo_' . $this->token . '_noonce' ] ) || ! wp_verify_nonce( $_POST[ 'woo_' . $this->token . '_noonce' ], plugin_basename( __FILE__ ) ) ) {
+		if ( ( get_post_type() != $this->token ) || ! isset( $_POST[ 'woo_' . $this->token . '_noonce' ] ) || ! wp_verify_nonce( sensei_request_text( $_POST[ 'woo_' . $this->token . '_noonce' ] ), plugin_basename( __FILE__ ) ) ) {
 			return;
 		}
 
@@ -997,7 +1015,7 @@ class Sensei_Course {
 			return $post_id;
 		}
 
-		if ( 'page' == $_POST['post_type'] ) {
+		if ( isset( $_POST['post_type'] ) && 'page' == $_POST['post_type'] ) {
 			if ( ! current_user_can( 'edit_page', $post_id ) ) {
 				return $post_id;
 			}
@@ -1033,7 +1051,8 @@ class Sensei_Course {
 		$meta_key = '_' . $post_key;
 		// Get the posted data and sanitize it for use as an HTML class.
 		if ( 'course_video_embed' == $post_key ) {
-			// phpcs:ignore WordPress.Security.NonceVerification
+			// Passed slashed to update_post_meta() below, which unslashes internally; sanitized by Sensei_Wp_Kses::maybe_sanitize().
+			// phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 			$new_meta_value = ( isset( $_POST[ $post_key ] ) ) ? $_POST[ $post_key ] : '';
 			$new_meta_value = Sensei_Wp_Kses::maybe_sanitize( $new_meta_value, self::$allowed_html );
 		} else {
@@ -1042,7 +1061,7 @@ class Sensei_Course {
 				return;
 			}
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$new_meta_value = sanitize_html_class( $_POST[ $post_key ] );
+			$new_meta_value = sanitize_html_class( wp_unslash( is_array( $_POST[ $post_key ] ) ? '' : $_POST[ $post_key ] ) );
 		}
 
 		/**
@@ -1644,14 +1663,7 @@ class Sensei_Course {
 			]
 		);
 
-		if ( ! isset( $query_args['meta_query'] ) ) {
-			$query_args['meta_query'] = [];
-		}
-
-		$query_args['meta_query'][] = [
-			'key'   => '_lesson_course',
-			'value' => intval( $course_id ),
-		];
+		$query_args['sensei_course'] = (int) $course_id;
 
 		$query_results = new WP_Query( $query_args );
 		$lessons       = $query_results->posts;
@@ -1665,7 +1677,7 @@ class Sensei_Course {
 			$lesson_order = array();
 			foreach ( $lessons as $lesson ) {
 
-				$order = intval( get_post_meta( $lesson->ID, '_order_' . $course_id, true ) );
+				$order = Sensei()->course_lessons_repository->get_lesson_order( $lesson->ID, (int) $course_id );
 				// for lessons with no order set it to be 10000 so that it show up at the end
 				$lesson_order[ $lesson->ID ] = $order ? $order : 100000;
 			}
@@ -1772,8 +1784,7 @@ class Sensei_Course {
 			'post_type'        => 'lesson',
 			'posts_per_page'   => -1,
 			'author'           => $author_id,
-			'meta_key'         => '_lesson_course',
-			'meta_value'       => $course_id,
+			'sensei_course'    => (int) $course_id,
 			'post_status'      => 'publish',
 			'suppress_filters' => 0,
 			'fields'           => 'ids', // less data to retrieve
@@ -1795,8 +1806,7 @@ class Sensei_Course {
 		$lesson_args   = [
 			'post_type'        => 'lesson',
 			'posts_per_page'   => -1,
-			'meta_key'         => '_lesson_course',
-			'meta_value'       => $course_id,
+			'sensei_course'    => (int) $course_id,
 			'post_status'      => 'publish',
 			'suppress_filters' => 0,
 			'fields'           => 'ids', // less data to retrieve
@@ -1822,11 +1832,8 @@ class Sensei_Course {
 			'posts_per_page'   => -1,
 			'post_status'      => 'publish',
 			'suppress_filters' => 0,
+			'sensei_course'    => (int) $course_id,
 			'meta_query'       => [
-				[
-					'key'   => '_lesson_course',
-					'value' => $course_id,
-				],
 				[
 					'key'   => '_lesson_preview',
 					'value' => 'preview',
@@ -2066,7 +2073,7 @@ class Sensei_Course {
 
 				$current_page = 1;
 				if ( isset( $_GET['active_page'] ) && 0 < intval( $_GET['active_page'] ) ) {
-					$current_page = $_GET['active_page'];
+					$current_page = absint( $_GET['active_page'] );
 				}
 
 				$active_html .= '<nav class="pagination woo-pagination">';
@@ -2178,7 +2185,7 @@ class Sensei_Course {
 
 				$current_page = 1;
 				if ( isset( $_GET['completed_page'] ) && 0 < intval( $_GET['completed_page'] ) ) {
-					$current_page = $_GET['completed_page'];
+					$current_page = absint( $_GET['completed_page'] );
 				}
 
 				$complete_html .= '<nav class="pagination woo-pagination">';
@@ -2707,7 +2714,8 @@ class Sensei_Course {
 	public function save_course_notification_meta_box( $course_id ) {
 
 		if ( ! isset( $_POST['_sensei_course_notification'] )
-			|| ! wp_verify_nonce( $_POST['_sensei_course_notification'], 'update-course-notification-setting' ) ) {
+			|| ! wp_verify_nonce( sensei_request_text( $_POST['_sensei_course_notification'] ), 'update-course-notification-setting' )
+			|| ! current_user_can( 'edit_post', $course_id ) ) {
 			return;
 		}
 
@@ -3017,6 +3025,36 @@ class Sensei_Course {
 	}
 
 	/**
+	 * Disable term cache priming on course queries.
+	 *
+	 * The `sensei_learner` taxonomy stores one term per enrolled user attached to each course. On large
+	 * sites the default object term cache priming loads every learner term for the queried courses at once,
+	 * which can exhaust the PHP memory limit. This affects both the admin Courses list table and front-end
+	 * course listings such as the Query Loop / Course List block. Those listings do not need the learner
+	 * terms, so priming is skipped here; the remaining course taxonomies are queried lazily where rendered.
+	 *
+	 * Queries for the `any` post type are included because they can return courses too. Jetpack Search,
+	 * for example, loads the matched posts with `post_type => any` and `post__in`, so searching for a
+	 * popular course would otherwise prime every learner term of every matched course.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @access private
+	 *
+	 * @param WP_Query $query The query object.
+	 */
+	public static function disable_term_cache_on_course_queries( $query ) {
+		// `post_type` may be a single slug or an array (e.g. teacher author archives merge
+		// `course` into the existing post types), so treat any query that can return courses as one.
+		$post_types = (array) $query->get( 'post_type' );
+		if ( ! in_array( 'course', $post_types, true ) && ! in_array( 'any', $post_types, true ) ) {
+			return;
+		}
+
+		$query->set( 'update_post_term_cache', false );
+	}
+
+	/**
 	 * Determine the class of the course loop
 	 *
 	 * This will output .first or .last and .course-item-number-x
@@ -3131,7 +3169,7 @@ class Sensei_Course {
 		$selected = 'default';
 		if ( isset( $_REQUEST['course-orderby'] ) && in_array( $selected, array_keys( $course_order_by_options ), true ) ) {
 
-			$selected = sanitize_text_field( $_REQUEST['course-orderby'] );
+			$selected = sensei_request_text( $_REQUEST['course-orderby'] );
 
 		}
 
@@ -3139,13 +3177,14 @@ class Sensei_Course {
 
 		<form class="sensei-ordering" name="sensei-course-order" method="get">
 			<?php
-			// phpcs:disable WordPress.Security.NonceVerification.Recommended
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only ordering form; preserves existing query args.
 			foreach ( $_GET as $param => $value ) {
 				// We should ignore the field that will be set just below.
 				if ( 'course-orderby' !== $param ) {
 					echo '<input type="hidden" name="' . esc_attr( $param ) . '" value="' . esc_attr( $value ) . '" />';
 				}
 			}
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 			?>
 			<select name="course-orderby" class="orderby">
 				<?php
@@ -3204,7 +3243,8 @@ class Sensei_Course {
 		<ul class="sensei-course-filters clearfix" >
 			<?php
 
-			$active_course_filter = isset( $_GET['course_filter'] ) ? sanitize_text_field( $_GET['course_filter'] ) : 'all';
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only archive filter.
+			$active_course_filter = isset( $_GET['course_filter'] ) ? sensei_request_text( $_GET['course_filter'] ) : 'all';
 
 			foreach ( $filters as $filter ) {
 
@@ -3231,6 +3271,7 @@ class Sensei_Course {
 	 * @return WP_Query $query
 	 */
 	public static function course_archive_featured_filter( $query ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only archive filter.
 		if ( isset( $_GET['course_filter'] ) && 'featured' == $_GET['course_filter'] && $query->is_main_query() ) {
 			// setup meta query for featured courses
 			$query->set( 'meta_value', 'featured' );
@@ -3254,6 +3295,7 @@ class Sensei_Course {
 	 * @return WP_Query $query
 	 */
 	public static function course_archive_category_filter( $query ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only archive filter.
 		if ( isset( $_GET['course_category_filter'] ) && intval( $_GET['course_category_filter'] ) > 0 && $query->is_main_query() ) {
 			$query->set(
 				'tax_query',
@@ -3261,6 +3303,7 @@ class Sensei_Course {
 					[
 						'taxonomy' => 'course-category',
 						'field'    => 'id',
+						// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only archive filter.
 						'terms'    => intval( $_GET['course_category_filter'] ),
 					],
 				]
@@ -3283,10 +3326,11 @@ class Sensei_Course {
 	 * @return WP_Query $query
 	 */
 	public static function course_archive_student_course_state_filter( $query ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only archive filter.
 		if ( isset( $_GET['student_course_filter'] ) && $query->is_main_query() && is_user_logged_in() ) {
 			$learner_manager = Sensei_Learner::instance();
 			$user_id         = get_current_user_id();
-			$selected_option = sanitize_text_field( wp_unslash( $_GET['student_course_filter'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+			$selected_option = sensei_request_text( $_GET['student_course_filter'] ); // phpcs:ignore WordPress.Security.NonceVerification
 			$args            = [
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
@@ -3323,7 +3367,8 @@ class Sensei_Course {
 	public static function course_archive_order_by_title( $query ) {
 		_deprecated_function( __METHOD__, '3.15.0' );
 
-		if ( isset( $_REQUEST['course-orderby'] ) && 'title' === sanitize_text_field( wp_unslash( $_REQUEST['course-orderby'] ) )
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only archive sort.
+		if ( isset( $_REQUEST['course-orderby'] ) && 'title' === sensei_request_text( $_REQUEST['course-orderby'] )
 			&& 'course' === $query->get( 'post_type' ) && $query->is_main_query() ) {
 			// Setup the order by title for this query.
 			$query->set( 'orderby', 'title' );
@@ -3359,7 +3404,7 @@ class Sensei_Course {
 		// phpcs:ignore WordPress.Security.NonceVerification
 		if ( isset( $_REQUEST['course-orderby'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$request_orderby = sanitize_text_field( wp_unslash( $_REQUEST['course-orderby'] ) );
+			$request_orderby = sensei_request_text( $_REQUEST['course-orderby'] );
 			switch ( $request_orderby ) {
 				case 'title':
 					$orderby = 'title';
@@ -3473,60 +3518,53 @@ class Sensei_Course {
 	 * @return void
 	 */
 	public static function archive_header( $query_type = '', $before_html = '', $after_html = '' ) {
-
 		if ( ! is_post_type_archive( 'course' ) ) {
 			return;
 		}
 
-		$html = '';
+		// Set default HTML wrappers if not provided.
+		$before_html = empty( $before_html ) ? '<header class="archive-header"><h1>' : $before_html;
+		$after_html  = empty( $after_html ) ? '</h1></header>' : $after_html;
 
-		if ( empty( $before_html ) ) {
-
-			$before_html = '<header class="archive-header"><h1>';
-
-		}
-
-		if ( empty( $after_html ) ) {
-
-			$after_html = '</h1></header>';
-
-		}
-
+		// Handle course category archives.
 		if ( is_tax( 'course-category' ) ) {
-
 			global $wp_query;
+			$taxonomy = $wp_query->get_queried_object();
+			$tax_obj  = get_taxonomy( $taxonomy->taxonomy );
 
-			$taxonomy_obj        = $wp_query->get_queried_object();
-			$taxonomy_short_name = $taxonomy_obj->taxonomy;
-			$taxonomy_raw_obj    = get_taxonomy( $taxonomy_short_name );
-			// translators: Placeholders are the taxonomy name and the term name, respectively.
-			$title = sprintf( __( '%1$s Archives: %2$s', 'sensei-lms' ), $taxonomy_raw_obj->labels->name, $taxonomy_obj->name );
-			echo wp_kses_post( apply_filters( 'course_category_archive_title', $before_html . $title . $after_html ) );
+			$title = $tax_obj ? sprintf(
+				// translators: Placeholders are the taxonomy name and the term name, respectively.
+				__( '%1$s Archives: %2$s', 'sensei-lms' ),
+				$tax_obj->labels->name,
+				$taxonomy->name
+			) : '';
+
+			echo wp_kses_post(
+				apply_filters( 'course_category_archive_title', $before_html . $title . $after_html )
+			);
 			return;
-
 		}
 
-		switch ( $query_type ) {
-			case 'newcourses':
-				$html .= $before_html . __( 'New Courses', 'sensei-lms' ) . $after_html;
-				break;
-			case 'featuredcourses':
-				$html .= $before_html . __( 'Featured Courses', 'sensei-lms' ) . $after_html;
-				break;
-			case 'freecourses':
-				$html .= $before_html . __( 'Free Courses', 'sensei-lms' ) . $after_html;
-				break;
-			case 'paidcourses':
-				$html .= $before_html . __( 'Paid Courses', 'sensei-lms' ) . $after_html;
-				break;
-			default:
-				$html .= $before_html . __( 'Courses', 'sensei-lms' ) . $after_html;
-				break;
+		$titles = [
+			'newcourses'      => __( 'New Courses', 'sensei-lms' ),
+			'featuredcourses' => __( 'Featured Courses', 'sensei-lms' ),
+			'freecourses'     => __( 'Free Courses', 'sensei-lms' ),
+			'paidcourses'     => __( 'Paid Courses', 'sensei-lms' ),
+		];
+
+		$default_title = __( 'Courses', 'sensei-lms' );
+
+		if ( Sensei()->course->course_archive_page_has_query_block() ) {
+			$archive_page_title = get_post( Sensei()->settings->get( 'course_page' ) )->post_title;
+			$default_title      = 'Courses' === $archive_page_title ? $default_title : $archive_page_title;
 		}
 
-		echo wp_kses_post( apply_filters( 'course_archive_title', $html ) );
+		$title = $titles[ $query_type ] ?? $default_title;
+
+		echo wp_kses_post(
+			apply_filters( 'course_archive_title', $before_html . $title . $after_html )
+		);
 	}
-
 
 	/**
 	 * Filter the single course content taking into account if the user has access.
@@ -3656,12 +3694,7 @@ class Sensei_Course {
 			'posts_per_page'   => 500,
 			'orderby'          => 'date',
 			'order'            => 'ASC',
-			'meta_query'       => [
-				[
-					'key'   => '_lesson_course',
-					'value' => intval( $course_id ),
-				],
-			],
+			'sensei_course'    => intval( $course_id ),
 			'suppress_filters' => 0,
 		];
 
@@ -3676,30 +3709,22 @@ class Sensei_Course {
 
 			}
 
-			$course_lesson_query_args['tax_query'] = [
-				[
-					'taxonomy' => 'module',
-					'field'    => 'id',
-					'terms'    => $terms_ids,
-					'operator' => 'NOT IN',
-				],
-			];
+			$course_lesson_query_args['sensei_module__not_in'] = $terms_ids;
 		}
 
 		// setting lesson order
-		$course_lesson_order = get_post_meta( $course_id, '_lesson_order', true );
+		$course_lesson_order = Sensei()->course_lessons_repository->get_root_lesson_order( $course_id );
 		$all_ids             = get_posts(
 			[
 				'post_type'      => 'lesson',
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
-				'meta_key'       => '_lesson_course',
-				'meta_value'     => intval( $course_id ),
+				'sensei_course'  => intval( $course_id ),
 			]
 		);
 		if ( ! empty( $course_lesson_order ) ) {
 
-			$course_lesson_query_args['post__in'] = array_merge( explode( ',', $course_lesson_order ), $all_ids );
+			$course_lesson_query_args['post__in'] = array_merge( $course_lesson_order, $all_ids );
 			$course_lesson_query_args['orderby']  = 'post__in';
 			unset( $course_lesson_query_args['order'] );
 
@@ -4259,7 +4284,7 @@ class Sensei_Course {
 			. sprintf(
 				// translators: Placeholder is the item title.
 				esc_attr__( 'You must first complete: %1$s', 'sensei-lms' ),
-				$course_title
+				esc_attr( $course_title )
 			)
 			. '">' . $course_title . '</a>';
 
@@ -4668,20 +4693,20 @@ class Sensei_Course {
 			return;
 		}
 
-		$my_courses_url     = null;
-		$my_courses_page_id = Sensei()->settings->get_my_courses_page_id();
-		if ( 0 < $my_courses_page_id ) {
-			$my_courses_url = get_permalink( $my_courses_page_id );
-		}
-
-		$redirect_to_url = $my_courses_url ?? home_url( '/wp-login.php' );
-
 		$redirect_after_login_url = remove_query_arg(
 			array( '_wp_http_referer', '_wpnonce' ),
 			isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''
 		);
 
-		wp_safe_redirect( add_query_arg( 'redirect_to', $redirect_after_login_url, $redirect_to_url ), 303 );
+		$my_courses_page_id = Sensei()->settings->get_my_courses_page_id();
+		if ( 0 < $my_courses_page_id && $my_courses_page_id !== $completed_page_id ) {
+			$my_courses_url  = get_permalink( $my_courses_page_id );
+			$redirect_to_url = add_query_arg( 'redirect_to', rawurlencode( $redirect_after_login_url ), $my_courses_url );
+		} else {
+			$redirect_to_url = wp_login_url( $redirect_after_login_url );
+		}
+
+		wp_safe_redirect( $redirect_to_url, 303 );
 	}
 }
 

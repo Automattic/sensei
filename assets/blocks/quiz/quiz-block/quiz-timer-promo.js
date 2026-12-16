@@ -5,6 +5,11 @@ import { ToggleControl, ExternalLink } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 /**
+ * Internal dependencies
+ */
+import { getSenseiProUpsellUrl } from '../../../admin/helpers';
+
+/**
  * Quiz block inserter for adding new or existing questions.
  */
 const QuizTimerPromo = () => {
@@ -14,13 +19,13 @@ const QuizTimerPromo = () => {
 				disabled
 				label={ __( 'Quiz Timer', 'sensei-lms' ) }
 				help={ __(
-					'The quiz timer enables you to control how much time a student has to complete the quiz.',
+					'Set a time limit for the quiz. The countdown starts when students click Start Quiz.',
 					'sensei-lms'
 				) }
 			/>
 
 			<p>
-				<ExternalLink href="https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=quiz_timer">
+				<ExternalLink href={ getSenseiProUpsellUrl( 'quiz_timer' ) }>
 					{ __( 'Upgrade to Sensei Pro', 'sensei-lms' ) }
 				</ExternalLink>
 			</p>

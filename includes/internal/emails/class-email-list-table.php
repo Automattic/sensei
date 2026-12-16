@@ -8,6 +8,7 @@
 namespace Sensei\Internal\Emails;
 
 use Sensei_List_Table;
+use Sensei\Internal\Services\Sensei_Pro_Upsell;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -79,7 +80,7 @@ class Email_List_Table extends Sensei_List_Table {
 	 *
 	 * @param string|null $type The email type that will be listed.
 	 */
-	public function prepare_items( string $type = null ) {
+	public function prepare_items( ?string $type = null ) {
 		$per_page = $this->get_items_per_page( 'sensei_emails_per_page' );
 		$pagenum  = $this->get_pagenum();
 		$offset   = $pagenum > 1 ? $per_page * ( $pagenum - 1 ) : 0;
@@ -122,7 +123,7 @@ class Email_List_Table extends Sensei_List_Table {
 			// translators: %1s: Title of the Email.
 			'<label class="screen-reader-text">' . __( 'Select %1s', 'sensei-lms' ) . '</label>' .
 			'<input id="cb-select-%2$s" type="checkbox" name="email[]" value="%2$s" />',
-			$post->post_title,
+			$title,
 			$post->ID
 		);
 
@@ -237,7 +238,7 @@ class Email_List_Table extends Sensei_List_Table {
 			$actions = [
 				'upgrade-to-pro' => sprintf(
 					'<a href="%1$s" aria-label="%2$s">%2$s</a>',
-					esc_url( 'https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=email_customization_pro' ),
+					esc_url( Sensei_Pro_Upsell::get_sensei_pro_upsell_url( 'email_customization_pro' ) ),
 					__( 'Upgrade to Sensei Pro', 'sensei-lms' )
 				),
 			];

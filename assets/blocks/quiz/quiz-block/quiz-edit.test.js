@@ -17,12 +17,16 @@ import { useQuizStructure } from '../quiz-store';
 import QuizSettings from './quiz-settings';
 import QuizValidationResult from './quiz-validation';
 
-jest.mock( '@wordpress/data' );
+jest.mock( '@wordpress/data', () =>
+	require( '../../../../tests/mocks/wordpress-data' )( {
+		useDispatch: jest.fn(),
+		useSelect: jest.fn(),
+	} )
+);
 jest.mock( './use-update-quiz-has-questions-meta' );
 jest.mock( './quiz-validation' );
 jest.mock( '../quiz-store' );
 jest.mock( './quiz-settings' );
-jest.mock( '@wordpress/edit-post', () => ( {} ) );
 
 jest.mock( '../../../shared/blocks/use-auto-inserter', () => ( {
 	useAutoInserter: jest.fn(),
@@ -33,6 +37,17 @@ jest.mock( '@wordpress/block-editor', () => ( {
 	useBlockProps: jest.fn().mockImplementation( () => ( {
 		className: 'test',
 	} ) ),
+	InnerBlocks: () => <div />,
+} ) );
+
+jest.mock( '@wordpress/edit-post', () => ( {
+	PluginPostStatusInfo: jest.fn( () => null ),
+	PluginPrePublishPanel: jest.fn( () => null ),
+} ) );
+
+jest.mock( '@wordpress/editor', () => ( {
+	PluginPostStatusInfo: jest.fn( () => null ),
+	PluginPrePublishPanel: jest.fn( () => null ),
 } ) );
 
 describe( 'addQuestionGeneratorUpsellButtonToQuizBlock', () => {

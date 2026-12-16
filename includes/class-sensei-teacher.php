@@ -107,11 +107,12 @@ class Sensei_Teacher {
 		// update lesson owner to course teacher before insert
 		add_filter( 'wp_insert_post_data', array( $this, 'update_lesson_teacher' ), 99, 2 );
 
-		// If a Teacher logs in, redirect to /wp-admin/
-		add_filter( 'wp_login', array( $this, 'teacher_login_redirect' ), 10, 2 );
+		// Redirect teachers to the WordPress admin dashboard after login.
+		add_filter( 'wp_login', array( $this, 'teacher_login_redirect' ), 99, 2 );
 
 		add_action( 'admin_menu', array( $this, 'restrict_posts_menu_page' ), 10 );
 		add_filter( 'pre_get_comments', array( $this, 'restrict_comment_moderation' ), 10, 1 );
+		add_filter( 'map_meta_cap', array( $this, 'restrict_comment_moderation_capability' ), 10, 3 );
 
 		// If slug changed to custom, try to extract and save teacher id.
 		add_action( 'edit_module', [ $this, 'extract_and_save_teacher_to_meta_from_slug' ] );
@@ -174,7 +175,6 @@ class Sensei_Teacher {
 				'manage_sensei_grades'           => true,
 				'moderate_comments'              => true,
 				'upload_files'                   => true,
-				'edit_files'                     => true,
 
 				// Lessons
 				'publish_lessons'                => true,
@@ -385,7 +385,10 @@ class Sensei_Teacher {
 
 		// If a custom slug is of a module that belongs to another teacher from another course, don't process farther.
 		if ( isset( $_POST['course_module_custom_slugs'] ) ) {
-			$module_custom_slugs = json_decode( sanitize_text_field( wp_unslash( $_POST['course_module_custom_slugs'] ) ) );
+			$module_custom_slugs = json_decode( sensei_request_text( $_POST['course_module_custom_slugs'] ) );
+			if ( ! is_array( $module_custom_slugs ) ) {
+				$module_custom_slugs = array();
+			}
 			foreach ( $module_custom_slugs as $module_custom_slug ) {
 				$course_name = self::is_module_in_use_by_different_course_and_teacher( $module_custom_slug, $course_id, absint( $_POST['sensei-course-teacher-author'] ) );
 				if ( $course_name ) {
@@ -580,23 +583,22 @@ class Sensei_Teacher {
 				}
 
 				foreach ( $lessons as $lesson ) {
-					if ( has_term( $term->term_id, 'module', $lesson ) ) {
-						// Add the new term, the false at the end says to replace all terms on this module
-						// with the new term.
-						wp_set_object_terms( $lesson->ID, $term_id, 'module', false );
+					if ( Sensei()->course_lessons_repository->has_lesson_module( $lesson->ID, (int) $term->term_id ) ) {
+						// Replace the lesson's module with the new term.
+						Sensei()->course_lessons_repository->set_lesson_module( $lesson->ID, (int) $term_id );
 
 						$order_module     = 0;
-						$old_order_module = get_post_meta( $lesson->ID, '_order_module_' . intval( $term->term_id ), true );
+						$old_order_module = Sensei()->course_lessons_repository->get_lesson_module_order( $lesson->ID, (int) $term->term_id );
 
 						if ( $old_order_module ) {
 							$order_module = $old_order_module;
 
 							if ( intval( $term->term_id ) !== intval( $term_id ) ) {
-								delete_post_meta( $lesson->ID, '_order_module_' . intval( $term->term_id ) );
+								Sensei()->course_lessons_repository->delete_lesson_module_order( $lesson->ID, (int) $term->term_id );
 							}
 						}
 
-						update_post_meta( $lesson->ID, '_order_module_' . intval( $term_id ), $order_module );
+						Sensei()->course_lessons_repository->set_lesson_module_order( $lesson->ID, (int) $term_id, $order_module );
 					}
 				}
 
@@ -702,6 +704,34 @@ class Sensei_Teacher {
 		$query->set( 'author', $current_user->ID );
 		return $query;
 
+	}
+
+	/**
+	 * Scope course, lesson and question queries to the current teacher during the Reports CSV export.
+	 *
+	 * The screen-based restrictions don't apply during the `admin_init` download, so this
+	 * enforces the same author scoping without depending on `get_current_screen()`.
+	 *
+	 * @since 4.26.2
+	 * @access public
+	 *
+	 * @param WP_Query $query The query.
+	 */
+	public function limit_report_download_to_teacher( $query ) {
+		if ( ! $this->is_admin_teacher() ) {
+			return;
+		}
+
+		$sensei_post_types  = array( 'course', 'lesson', 'question' );
+		$queried_post_types = (array) $query->get( 'post_type' );
+
+		// Bail unless the query targets a Sensei post type. Cast to an array so a
+		// multi-post-type query still gets scoped rather than silently slipping through.
+		if ( empty( array_intersect( $queried_post_types, $sensei_post_types ) ) ) {
+			return;
+		}
+
+		$query->set( 'author', get_current_user_id() );
 	}
 
 
@@ -946,31 +976,44 @@ AND comments.comment_type = 'sensei_course_status'";
 			return $args;
 		}
 
-		// get the teachers courses
-		// the query is already filtered to only the teacher
-		$courses = Sensei()->course->get_all_courses();
+		$courses = get_posts(
+			array(
+				'post_type'        => 'course',
+				'post_status'      => 'any',
+				'posts_per_page'   => -1,
+				'author'           => get_current_user_id(),
+				'fields'           => 'ids',
+				'suppress_filters' => false,
+			)
+		);
 
-		if ( empty( $courses ) || ! is_array( $courses ) ) {
+		// post__in => array( 0 ) forces an IN ( 0 ) clause that matches no
+		// rows. An empty array is skipped by the SQL builder and would count
+		// all ungraded quizzes site-wide.
+		if ( empty( $courses ) ) {
+			$args['post__in'] = array( 0 );
 			return $args;
 		}
 
-		// setup the lessons quizzes  to limit the grading totals to
 		$quiz_scope = array();
-		foreach ( $courses as $course ) {
-
-			$course_lessons = Sensei()->course->course_lessons( $course->ID );
+		foreach ( $courses as $course_id ) {
+			$course_lessons = Sensei()->course->course_lessons( $course_id );
 
 			if ( ! empty( $course_lessons ) && is_array( $course_lessons ) ) {
-
 				foreach ( $course_lessons as $lesson ) {
-
 					array_push( $quiz_scope, $lesson->ID );
-
 				}
 			}
 		}
 
-		$args['post__in'] = $quiz_scope;
+		if ( ! empty( $args['post__in'] ) && is_array( $args['post__in'] ) ) {
+			// Compare shared progress IDs, but retain requested IDs for subsequent filters.
+			$allowed_ids   = \Sensei\Internal\Services\Utils::get_progress_post_id_map( $quiz_scope, 'lesson' );
+			$requested_ids = \Sensei\Internal\Services\Utils::get_progress_post_id_map( $args['post__in'], 'lesson' );
+			$quiz_scope    = array_keys( array_intersect( $requested_ids, $allowed_ids ) );
+		}
+
+		$args['post__in'] = empty( $quiz_scope ) ? array( 0 ) : $quiz_scope;
 
 		return $args;
 	}
@@ -1495,7 +1538,7 @@ AND comments.comment_type = 'sensei_course_status'";
 		$users_who_can_edit_courses = get_users( $user_query_args );
 
 		// Create the select element with the given users who can edit course
-		$selected       = isset( $_GET['course_teacher'] ) ? $_GET['course_teacher'] : '';
+		$selected       = isset( $_GET['course_teacher'] ) ? absint( $_GET['course_teacher'] ) : '';
 		$course_options = '';
 		foreach ( $users_who_can_edit_courses as $user ) {
 			$course_options .= '<option value="' . esc_attr( $user->ID ) . '" ' . selected( $selected, $user->ID, false ) . '>' . esc_html( $user->display_name ) . '</option>';
@@ -1535,7 +1578,7 @@ AND comments.comment_type = 'sensei_course_status'";
 		if ( ! is_admin() && 'course' != $typenow || ! current_user_can( 'manage_sensei' ) ) {
 			return $query;
 		}
-		$course_teacher = isset( $_GET['course_teacher'] ) ? $_GET['course_teacher'] : '';
+		$course_teacher = isset( $_GET['course_teacher'] ) ? absint( $_GET['course_teacher'] ) : '';
 
 		if ( empty( $course_teacher ) ) {
 			return $query;
@@ -1678,17 +1721,17 @@ AND comments.comment_type = 'sensei_course_status'";
 
 	}
 
-
 	/**
-	 * Sensei_Teacher::teacher_login_redirect
+	 * Redirect teachers (and admins) to the WordPress dashboard after logging in on the My Courses page.
 	 *
-	 * Redirect teachers to /wp-admin/ after login
+	 * Only sets the requested redirect. The login flow redirects once it finishes, so later
+	 * `wp_login` handlers, such as a two-factor code prompt, still run and keep the destination.
 	 *
 	 * @since 1.8.7
 	 * @access public
-	 * @param string $user_login
-	 * @param object $user
-	 * @return void
+	 *
+	 * @param string $user_login Username.
+	 * @param object $user       WP_User object of the logged-in user.
 	 */
 	public function teacher_login_redirect( $user_login, $user ) {
 		// If Jetpack's redirection cookie is set, let Jetpack handle redirection.
@@ -1696,28 +1739,28 @@ AND comments.comment_type = 'sensei_course_status'";
 			return;
 		}
 
-		if ( user_can( $user, 'edit_courses' ) ) {
-
-			// phpcs:ignore WordPress.Security.NonceVerification -- We are not making any changes based on this.
-			if ( isset( $_REQUEST['redirect_to'] ) ) {
-
-				// phpcs:ignore WordPress.Security.NonceVerification -- We are not making any changes based on this.
-				wp_safe_redirect( wp_unslash( $_REQUEST['redirect_to'] ), 303 );
-
-				exit;
-
-			} else {
-
-				wp_redirect( admin_url(), 303 );
-
-				exit;
-
-			}
+		if ( ! user_can( $user, 'edit_courses' ) ) {
+			return;
 		}
 
+		$referrer = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
+
+		if ( empty( $referrer ) ) {
+			return;
+		}
+
+		$my_courses_url = get_permalink( Sensei()->settings->get_my_courses_page_id() );
+
+		if ( strpos( $referrer, $my_courses_url ) === false ) {
+			return;
+		}
+
+		// Keep a redirect the login request already asks for.
+		// phpcs:ignore WordPress.Security.NonceVerification -- We are not making any changes based on this.
+		if ( ! isset( $_REQUEST['redirect_to'] ) ) {
+			$_REQUEST['redirect_to'] = admin_url();
+		}
 	}
-
-
 
 	/**
 	 * Sensei_Teacher::restrict_posts_menu_page()
@@ -1789,6 +1832,80 @@ AND comments.comment_type = 'sensei_course_status'";
 
 		return $clauses;
 
+	}
+
+	/**
+	 * Only let teachers use `moderate_comments` on the Comments admin screen, where
+	 * restrict_comment_moderation() limits the list to their own posts. Everywhere else
+	 * (REST API, XML-RPC, AJAX, front end) the capability is denied, so a teacher can
+	 * only act on the comments of posts they can edit.
+	 *
+	 * Super admins and users who also get the capability from another role or from a
+	 * direct grant keep it everywhere.
+	 *
+	 * @since 4.26.4
+	 *
+	 * @internal
+	 *
+	 * @param string[] $caps    Primitive capabilities required of the user.
+	 * @param string   $cap     Capability being checked.
+	 * @param int      $user_id User ID.
+	 * @return string[]
+	 */
+	public function restrict_comment_moderation_capability( $caps, $cap, $user_id ) {
+		global $pagenow;
+
+		if ( 'moderate_comments' !== $cap || ! self::is_a_teacher( $user_id ) ) {
+			return $caps;
+		}
+
+		// WordPress grants super admins every capability without looking at their roles, except
+		// when the mapping returns `do_not_allow`. Without this check, a super admin whose only
+		// role on the site is teacher would be denied like any other teacher.
+		if ( is_multisite() && is_super_admin( $user_id ) ) {
+			return $caps;
+		}
+
+		if ( $this->has_moderate_comments_outside_teacher_role( $user_id ) ) {
+			return $caps;
+		}
+
+		// Keep the capability on the Comments screen so teachers still get the bulk actions and the
+		// Empty Spam/Trash buttons.
+		$on_comments_screen = is_admin() && 'edit-comments.php' === $pagenow;
+
+		return $on_comments_screen ? $caps : array( 'do_not_allow' );
+	}
+
+	/**
+	 * Whether a user gets `moderate_comments` from somewhere other than the teacher role:
+	 * a direct grant on the user or another role.
+	 *
+	 * @param int $user_id User ID.
+	 * @return bool
+	 */
+	private function has_moderate_comments_outside_teacher_role( $user_id ) {
+		$user = get_userdata( $user_id );
+		if ( ! $user ) {
+			return false;
+		}
+
+		if ( ! empty( $user->caps['moderate_comments'] ) ) {
+			return true;
+		}
+
+		foreach ( (array) $user->roles as $role_name ) {
+			if ( 'teacher' === $role_name ) {
+				continue;
+			}
+
+			$role = get_role( $role_name );
+			if ( $role && $role->has_cap( 'moderate_comments' ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

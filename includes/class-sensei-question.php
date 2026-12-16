@@ -462,7 +462,7 @@ class Sensei_Question {
 			$output = '';
 
 			// Question type
-			$selected       = isset( $_GET['question_type'] ) ? $_GET['question_type'] : '';
+			$selected       = isset( $_GET['question_type'] ) ? sensei_request_text( $_GET['question_type'] ) : '';
 			$type_options   = '<option value="">' . esc_html__( 'All types', 'sensei-lms' ) . '</option>';
 			$question_types = $this->question_types();
 
@@ -483,7 +483,7 @@ class Sensei_Question {
 			);
 
 			if ( ! empty( $cats ) && ! is_wp_error( $cats ) ) {
-				$selected    = isset( $_GET['question_cat'] ) ? $_GET['question_cat'] : '';
+				$selected    = isset( $_GET['question_cat'] ) ? sensei_request_text( $_GET['question_cat'] ) : '';
 				$cat_options = '<option value="">' . esc_html__( 'All categories', 'sensei-lms' ) . '</option>';
 				foreach ( $cats as $cat ) {
 					$cat_options .= '<option value="' . esc_attr( $cat->slug ) . '" ' . selected( $selected, $cat->slug, false ) . '>' . esc_html( $cat->name ) . '</option>';
@@ -521,7 +521,7 @@ class Sensei_Question {
 		if ( is_admin() && 'question' == $typenow ) {
 
 			// Question type
-			$question_type = isset( $_GET['question_type'] ) ? $_GET['question_type'] : '';
+			$question_type = isset( $_GET['question_type'] ) ? sensei_request_text( $_GET['question_type'] ) : '';
 			if ( $question_type ) {
 				$type_query             = array(
 					'taxonomy' => 'question-type',
@@ -532,7 +532,7 @@ class Sensei_Question {
 			}
 
 			// Question category
-			$question_cat = isset( $_GET['question_cat'] ) ? $_GET['question_cat'] : '';
+			$question_cat = isset( $_GET['question_cat'] ) ? sensei_request_text( $_GET['question_cat'] ) : '';
 			if ( $question_cat ) {
 				$cat_query              = array(
 					'taxonomy' => 'question-category',
@@ -701,14 +701,29 @@ class Sensei_Question {
 	}
 
 	/**
-	 * Tech the question description
+	 * Get the question description.
 	 *
 	 * @param $question_id
 	 * @return string
 	 */
 	public static function get_the_question_description( $question_id ) {
+		/**
+		 * Filter the question whose description is rendered.
+		 *
+		 * @since 4.26.3
+		 *
+		 * @hook sensei_question_description_question_id
+		 *
+		 * @param {int} $question_id Question ID.
+		 * @return {int} Question ID to render the description from.
+		 */
+		$question_id = (int) apply_filters( 'sensei_question_description_question_id', $question_id );
 
-		$question             = get_post( $question_id );
+		$question = $question_id > 0 ? get_post( $question_id ) : null;
+		if ( ! $question ) {
+			return '';
+		}
+
 		$question_description = $question->post_content;
 
 		if ( has_blocks( $question_description ) ) {
@@ -1319,7 +1334,7 @@ class Sensei_Question {
 
 			}
 
-			if ( 0 < intval( $attachment_id ) ) {
+			if ( Sensei_Quiz::is_file_uploaded_by_user( $attachment_id, get_current_user_id() ) ) {
 
 				$answer_media_url      = wp_get_attachment_url( $attachment_id );
 				$filename_raw          = basename( $answer_media_url );

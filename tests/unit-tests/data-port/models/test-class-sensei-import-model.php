@@ -115,11 +115,13 @@ class Sensei_Import_Model_Test extends WP_UnitTestCase {
 		];
 
 		$expected = [
-			'test-string-allow-html' => '<em>This is great HTML alert("Bad!");</em>',
+			'test-string-allow-html' => function_exists( 'wp_sanitize_html_kses' ) ? '<em>This is great HTML </em>' : '<em>This is great HTML alert("Bad!");</em>',
 			'test-string-no-html'    => 'Cool',
 			'favorite_int'           => 1000,
 			'favorite_float'         => 1.0003,
-			'email'                  => 'dinosaur@example.com',
+			// WP 7.1 (WP_Email_Address) validates rather than strips, so an email with
+			// invalid characters sanitizes to an empty string instead of a cleaned value.
+			'email'                  => class_exists( 'WP_Email_Address' ) ? '' : 'dinosaur@example.com',
 			'slug'                   => 'my-favorite-animal',
 			'type'                   => null,
 		];
@@ -237,7 +239,7 @@ class Sensei_Import_Model_Test extends WP_UnitTestCase {
 		$model = Sensei_Import_Model_Mock::from_source_array( 1, $data, new Sensei_Data_Port_Schema_Mock() );
 
 		$property = new ReflectionProperty( 'Sensei_Import_Model', 'is_new' );
-		$property->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $property );
 		$property->setValue( $model, false );
 
 		$this->assertEquals( null, $model->get_value( 'favorite_int' ), 'Null should be provided when not included in data' );

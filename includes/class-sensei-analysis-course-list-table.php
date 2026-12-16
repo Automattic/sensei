@@ -1,4 +1,11 @@
 <?php
+use Sensei\Internal\Services\Grading_Stats_Service_Interface;
+use Sensei\Internal\Services\Progress_Aggregation_Service_Interface;
+use Sensei\Internal\Services\Progress_Query_Service_Factory;
+use Sensei\Internal\Services\Reports_Item;
+use Sensei\Internal\Services\Reports_Listing_Service_Interface;
+use Sensei\Internal\Student_Progress\Quiz_Progress\Models\Quiz_Progress_Interface;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
@@ -57,20 +64,55 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	public $view = 'lesson';
 
 	/**
+	 * The reports listing service.
+	 *
+	 * @var Reports_Listing_Service_Interface
+	 */
+	private Reports_Listing_Service_Interface $reports_listing_service;
+
+	/**
+	 * The progress aggregation service.
+	 *
+	 * @var Progress_Aggregation_Service_Interface
+	 */
+	private Progress_Aggregation_Service_Interface $aggregation_service;
+
+	/**
+	 * The grading statistics service.
+	 *
+	 * @var Grading_Stats_Service_Interface
+	 */
+	private Grading_Stats_Service_Interface $grading_stats_service;
+
+	/**
 	 * Constructor
 	 *
-	 * @param int $course_id Course ID.
-	 * @param int $user_id User ID.
+	 * @param int                                         $course_id               Course ID.
+	 * @param int                                         $user_id                 User ID.
+	 * @param Reports_Listing_Service_Interface|null      $reports_listing_service Reports listing service.
+	 * @param Progress_Aggregation_Service_Interface|null $aggregation_service     Progress aggregation service.
+	 * @param Grading_Stats_Service_Interface|null        $grading_stats_service   Grading statistics service.
 	 *
 	 * @since  1.2.0
 	 */
-	public function __construct( $course_id = 0, $user_id = 0 ) {
-		$this->course_id = (int) $course_id;
-		$this->user_id   = (int) $user_id;
-		$this->page_slug = Sensei_Analysis::PAGE_SLUG;
+	public function __construct( $course_id = 0, $user_id = 0, ?Reports_Listing_Service_Interface $reports_listing_service = null, ?Progress_Aggregation_Service_Interface $aggregation_service = null, ?Grading_Stats_Service_Interface $grading_stats_service = null ) {
+		if ( null === $reports_listing_service || null === $aggregation_service || null === $grading_stats_service ) {
+			$query_service_factory = new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration );
+
+			$reports_listing_service = $reports_listing_service ?? $query_service_factory->create_reports_listing_service();
+			$aggregation_service     = $aggregation_service ?? $query_service_factory->create_aggregation_service();
+			$grading_stats_service   = $grading_stats_service ?? $query_service_factory->create_grading_stats_service();
+		}
+
+		$this->course_id               = (int) $course_id;
+		$this->user_id                 = (int) $user_id;
+		$this->page_slug               = Sensei_Analysis::PAGE_SLUG;
+		$this->reports_listing_service = $reports_listing_service;
+		$this->aggregation_service     = $aggregation_service;
+		$this->grading_stats_service   = $grading_stats_service;
 
 		if ( isset( $_GET['view'] ) && in_array( $_GET['view'], array( 'user', 'lesson' ) ) ) {
-			$this->view = $_GET['view'];
+			$this->view = sensei_request_text( $_GET['view'] );
 		}
 
 		// Viewing a single Learner always sets the view to Lessons
@@ -225,21 +267,21 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		// Handle orderby (needs work)
 		$orderby = '';
 		if ( ! empty( $_GET['orderby'] ) ) {
-			if ( array_key_exists( esc_html( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
-				$orderby = esc_html( $_GET['orderby'] );
+			if ( array_key_exists( sensei_request_text( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
+				$orderby = sensei_request_text( $_GET['orderby'] );
 			}
 		}
 
 		// Handle order
 		$order = 'ASC';
 		if ( ! empty( $_GET['order'] ) ) {
-			$order = ( 'ASC' == strtoupper( $_GET['order'] ) ) ? 'ASC' : 'DESC';
+			$order = ( 'ASC' == strtoupper( sensei_request_text( $_GET['order'] ) ) ) ? 'ASC' : 'DESC';
 		}
 
 		// Handle search, need 4.1 version of WP to be able to restrict statuses to known post_ids
 		$search = false;
 		if ( ! empty( $_GET['s'] ) ) {
-			$search = esc_html( $_GET['s'] );
+			$search = sensei_request_text( $_GET['s'] );
 		}
 		$this->search = $search;
 
@@ -309,21 +351,21 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		// Handle orderby
 		$orderby = '';
 		if ( ! empty( $_GET['orderby'] ) ) {
-			if ( array_key_exists( esc_html( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
-				$orderby = esc_html( $_GET['orderby'] );
+			if ( array_key_exists( sensei_request_text( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
+				$orderby = sensei_request_text( $_GET['orderby'] );
 			}
 		}
 
 		// Handle order
 		$order = 'ASC';
 		if ( ! empty( $_GET['order'] ) ) {
-			$order = ( 'ASC' == strtoupper( $_GET['order'] ) ) ? 'ASC' : 'DESC';
+			$order = ( 'ASC' == strtoupper( sensei_request_text( $_GET['order'] ) ) ) ? 'ASC' : 'DESC';
 		}
 
 		// Handle search
 		$search = false;
 		if ( ! empty( $_GET['s'] ) ) {
-			$search = esc_html( $_GET['s'] );
+			$search = sensei_request_text( $_GET['s'] );
 		}
 		$this->search = $search;
 
@@ -373,256 +415,290 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	 * @param object $item The current item
 	 */
 	protected function get_row_data( $item ) {
+		global $wpdb;
 
 		switch ( $this->view ) {
 			case 'user':
-				$user_start_date = get_comment_meta( $item->comment_ID, 'start', true );
-				$user_end_date   = $item->comment_date;
-
-				if ( 'complete' == $item->comment_approved ) {
-
-					$status       = __( 'Completed', 'sensei-lms' );
-					$status_class = 'graded';
-
-				} else {
-
-					$status        = __( 'In Progress', 'sensei-lms' );
-					$status_class  = 'in-progress';
-					$user_end_date = '';
-
-				}
-				$course_percent = get_comment_meta( $item->comment_ID, 'percent', true );
-
-				// User data.
-				$user_name = Sensei_Learner::get_full_name( $item->user_id );
-				$user      = get_user_by( 'id', $item->user_id );
-
-				if ( $user ) {
-					$user_email = $user->user_email;
-				}
-
-				if ( ! $this->csv_output ) {
-
-					$url = add_query_arg(
-						array(
-							'page'      => $this->page_slug,
-							'user_id'   => $item->user_id,
-							'course_id' => $this->course_id,
-						),
-						admin_url( 'admin.php' )
-					);
-
-					$user_name = '<strong><a class="row-title" href="' . esc_url( $url ) . '">' . esc_html( $user_name ) . '</a></strong>';
-					$status    = sprintf( '<span class="%s">%s</span>', esc_attr( $status_class ), esc_html( $status ) );
-					if ( is_numeric( $course_percent ) ) {
-
-						$course_percent .= '%';
-
-					}
-				}
-
-				$column_data = apply_filters(
-					'sensei_analysis_course_column_data',
-					array(
-						'title'       => $user_name,
-						'email'       => $user_email,
-						'started'     => $user_start_date,
-						'completed'   => $user_end_date,
-						'user_status' => $status,
-						'percent'     => $course_percent,
-					),
-					$item,
-					$this
-				);
+				$column_data = $this->get_user_view_row_data( $item );
 				break;
 			case 'lesson':
 			default:
-				// Displaying lessons for this Course for a specific User
 				if ( $this->user_id ) {
-					$status          = __( 'Not started', 'sensei-lms' );
-					$user_start_date = $user_end_date = $status_class = $grade = '';
-
-					$lesson_args = array(
-						'post_id' => $item->ID,
-						'user_id' => $this->user_id,
-						'type'    => 'sensei_lesson_status',
-						'status'  => 'any',
-					);
-					/**
-					 * Filter the lesson status arguments for the Course Analysis list table.
-					 *
-					 * @hook sensei_analysis_course_user_lesson
-					 *
-					 * @param {array}  $lesson_args The lesson status arguments.
-					 * @param {object} $item The current item.
-					 * @param {int}    $user_id The user ID.
-					 * @return {array} The lesson status arguments.
-					 */
-					$lesson_status = Sensei_Utils::sensei_check_for_activity( apply_filters( 'sensei_analysis_course_user_lesson', $lesson_args, $item, $this->user_id ), true );
-
-					if ( ! empty( $lesson_status ) ) {
-						$user_start_date = get_comment_meta( $lesson_status->comment_ID, 'start', true );
-						$user_end_date   = $lesson_status->comment_date;
-
-						if ( 'complete' == $lesson_status->comment_approved ) {
-							$status       = __( 'Completed', 'sensei-lms' );
-							$status_class = 'graded';
-
-							$grade = __( 'No Grade', 'sensei-lms' );
-						} elseif ( 'graded' == $lesson_status->comment_approved ) {
-							$status       = __( 'Graded', 'sensei-lms' );
-							$status_class = 'graded';
-
-							$grade = get_comment_meta( $lesson_status->comment_ID, 'grade', true );
-						} elseif ( 'passed' == $lesson_status->comment_approved ) {
-							$status       = __( 'Passed', 'sensei-lms' );
-							$status_class = 'graded';
-
-							$grade = get_comment_meta( $lesson_status->comment_ID, 'grade', true );
-						} elseif ( 'failed' == $lesson_status->comment_approved ) {
-							$status       = __( 'Failed', 'sensei-lms' );
-							$status_class = 'failed';
-
-							$grade = get_comment_meta( $lesson_status->comment_ID, 'grade', true );
-						} elseif ( 'ungraded' == $lesson_status->comment_approved ) {
-							$status       = __( 'Ungraded', 'sensei-lms' );
-							$status_class = 'ungraded';
-
-						} elseif ( 'in-progress' == $lesson_status->comment_approved ) {
-							$status        = __( 'In Progress', 'sensei-lms' );
-							$user_end_date = '';
-						}
-					} // END lesson_status
-
-					// Output users data
-					if ( $this->csv_output ) {
-						$lesson_title = apply_filters( 'the_title', $item->post_title, $item->ID );
-					} else {
-						$url          = add_query_arg(
-							array(
-								'page'      => $this->page_slug,
-								'lesson_id' => $item->ID,
-							)
-						);
-						$lesson_title = '<strong><a class="row-title" href="' . esc_url( $url ) . '">' . apply_filters( 'the_title', $item->post_title, $item->ID ) . '</a></strong>';
-
-						$status = sprintf( '<span class="%s">%s</span>', esc_attr( $status_class ), esc_html( $status ) );
-						if ( is_numeric( $grade ) ) {
-							$grade .= '%';
-						}
-					}
-
-					$column_data = apply_filters(
-						'sensei_analysis_course_column_data',
-						array(
-							'title'       => $lesson_title,
-							'started'     => $user_start_date,
-							'completed'   => $user_end_date,
-							'user_status' => $status,
-							'grade'       => $grade,
-						),
-						$item,
-						$this
-					);
+					$column_data = $this->get_user_lesson_view_row_data( $item );
+				} else {
+					$column_data = $this->get_lesson_overview_row_data( $item );
 				}
-				// Display lessons for this Course regardless of users
-				else {
-					// Get Learners (i.e. those who have started)
-					$lesson_args = array(
-						'post_id' => $item->ID,
-						'type'    => 'sensei_lesson_status',
-						'status'  => 'any',
-					);
-					/**
-					 * Filter the lesson learners activity arguments for the Course Analysis list table.
-					 *
-					 * @hook sensei_analysis_lesson_learners
-					 *
-					 * @param {array}  $lesson_args The lesson learners activity arguments.
-					 * @param {object} $item The current item.
-					 * @return {array} The lesson learners activity arguments.
-					 */
-					$lesson_students = Sensei_Utils::sensei_check_for_activity( apply_filters( 'sensei_analysis_lesson_learners', $lesson_args, $item ) );
-
-					// Get Course Completions
-					$lesson_args = array(
-						'post_id' => $item->ID,
-						'type'    => 'sensei_lesson_status',
-						'status'  => array( 'complete', 'graded', 'passed', 'failed' ),
-						'count'   => true,
-					);
-					/**
-					 * Filter the lesson completions activity arguments for the Course Analysis list table.
-					 *
-					 * @hook sensei_analysis_lesson_completions
-					 *
-					 * @param {array}  $lesson_args The lesson completions activity arguments.
-					 * @param {object} $item The current item.
-					 * @return {array} The lesson completions activity arguments.
-					 */
-					$lesson_completions = Sensei_Utils::sensei_check_for_activity( apply_filters( 'sensei_analysis_lesson_completions', $lesson_args, $item ) );
-
-					$lesson_average_grade = __( 'N/A', 'sensei-lms' );
-
-					if ( false != Sensei_Lesson::lesson_quiz_has_questions( $item->ID ) ) {
-						// Get Percent Complete
-						$grade_args = array(
-							'post_id'  => $item->ID,
-							'type'     => 'sensei_lesson_status',
-							'status'   => array( 'graded', 'passed', 'failed' ),
-							'meta_key' => 'grade',
-						);
-						add_filter( 'comments_clauses', array( 'Sensei_Utils', 'comment_total_sum_meta_value_filter' ) );
-						/**
-						 * Filter the lesson grades activity arguments for the Course Analysis list table.
-						 *
-						 * @hook sensei_analysis_lesson_grades
-						 *
-						 * @param {array}  $grade_args The lesson grades activity arguments.
-						 * @param {object} $item The current item.
-						 * @return {array} The lesson grades activity arguments.
-						 */
-						$lesson_grades = Sensei_Utils::sensei_check_for_activity( apply_filters( 'sensei_analysis_lesson_grades', $grade_args, $item ), true );
-						remove_filter( 'comments_clauses', array( 'Sensei_Utils', 'comment_total_sum_meta_value_filter' ) );
-
-						$grade_count          = ! empty( $lesson_grades->total ) ? $lesson_grades->total : 1;
-						$grade_total          = ! empty( $lesson_grades->meta_sum ) ? floatval( $lesson_grades->meta_sum ) : 0;
-						$lesson_average_grade = Sensei_Utils::quotient_as_absolute_rounded_number( $grade_total, $grade_count, 2 );
-					}
-					// Output lesson data
-					if ( $this->csv_output ) {
-						$lesson_title = apply_filters( 'the_title', $item->post_title, $item->ID );
-					} else {
-						$url          = add_query_arg(
-							array(
-								'page'      => $this->page_slug,
-								'lesson_id' => $item->ID,
-							),
-							admin_url( 'admin.php' )
-						);
-						$lesson_title = '<strong><a class="row-title" href="' . esc_url( $url ) . '">' . apply_filters( 'the_title', $item->post_title, $item->ID ) . '</a></strong>';
-
-						if ( is_numeric( $lesson_average_grade ) ) {
-							$lesson_average_grade .= '%';
-						}
-					}
-
-					$column_data = apply_filters(
-						'sensei_analysis_course_column_data',
-						array(
-							'title'         => $lesson_title,
-							'num_learners'  => $lesson_students,
-							'completions'   => $lesson_completions,
-							'average_grade' => $lesson_average_grade,
-						),
-						$item,
-						$this
-					);
-				} // END if
 				break;
 		} // END switch
 
 		return Sensei_Wp_Kses::wp_kses_array( $column_data );
+	}
+
+	/**
+	 * Get row data for the "user" view (course students).
+	 *
+	 * @since 4.26.0
+	 *
+	 * @param object $item Reports_Item from get_course_statuses.
+	 * @return array Column data.
+	 */
+	private function get_user_view_row_data( $item ) {
+		$user_start_date = $item->started_at ?? '';
+		$user_end_date   = $item->completed_at ?? '';
+		$item_status     = $item->status;
+		$course_percent  = $item->percent;
+		$item_user_id    = $item->user_id;
+
+		if ( 'complete' === $item_status ) {
+			$status       = __( 'Completed', 'sensei-lms' );
+			$status_class = 'graded';
+		} else {
+			$status        = __( 'In Progress', 'sensei-lms' );
+			$status_class  = 'in-progress';
+			$user_end_date = '';
+		}
+
+		// User data.
+		$user_name  = Sensei_Learner::get_full_name( $item_user_id );
+		$user       = get_user_by( 'id', $item_user_id );
+		$user_email = $user ? $user->user_email : '';
+
+		if ( ! $this->csv_output ) {
+			$url = add_query_arg(
+				array(
+					'page'      => $this->page_slug,
+					'user_id'   => $item_user_id,
+					'course_id' => $this->course_id,
+				),
+				admin_url( 'admin.php' )
+			);
+
+			$user_name = '<strong><a class="row-title" href="' . esc_url( $url ) . '">' . esc_html( $user_name ) . '</a></strong>';
+			$status    = sprintf( '<span class="%s">%s</span>', esc_attr( $status_class ), esc_html( $status ) );
+			if ( is_numeric( $course_percent ) ) {
+				$course_percent .= '%';
+			}
+		}
+
+		return apply_filters(
+			'sensei_analysis_course_column_data',
+			array(
+				'title'       => $user_name,
+				'email'       => $user_email,
+				'started'     => $user_start_date,
+				'completed'   => $user_end_date,
+				'user_status' => $status,
+				'percent'     => $course_percent,
+			),
+			$item,
+			$this
+		);
+	}
+
+	/**
+	 * Get row data for user-lesson view (one user's lessons in a course).
+	 *
+	 * @since 4.26.0
+	 *
+	 * @param object $item WP_Post lesson.
+	 * @return array Column data.
+	 */
+	private function get_user_lesson_view_row_data( $item ) {
+		$status          = __( 'Not started', 'sensei-lms' );
+		$user_start_date = '';
+		$user_end_date   = '';
+		$status_class    = '';
+		$grade           = '';
+
+		$lesson_args = array(
+			'post_id' => $item->ID,
+			'user_id' => $this->user_id,
+			'type'    => 'sensei_lesson_status',
+			'status'  => 'any',
+		);
+		/**
+		 * Filter the lesson status arguments for the Course Analysis list table.
+		 *
+		 * @hook sensei_analysis_course_user_lesson
+		 *
+		 * @param {array}  $lesson_args The lesson status arguments.
+		 * @param {object} $item The current item.
+		 * @param {int}    $user_id The user ID.
+		 * @return {array} The lesson status arguments.
+		 */
+		$lesson_args  = apply_filters( 'sensei_analysis_course_user_lesson', $lesson_args, $item, $this->user_id );
+		$reports_item = $this->reports_listing_service->get_user_lesson_progress( $lesson_args );
+
+		if ( null !== $reports_item ) {
+			$user_start_date = $reports_item->started_at ?? '';
+			$user_end_date   = $reports_item->completed_at ?? '';
+			$item_status     = $reports_item->status;
+			$item_grade      = $reports_item->grade;
+
+			if ( 'complete' === $item_status ) {
+				$status       = __( 'Completed', 'sensei-lms' );
+				$status_class = 'graded';
+				$grade        = __( 'No Grade', 'sensei-lms' );
+			} elseif ( 'graded' === $item_status ) {
+				$status       = __( 'Graded', 'sensei-lms' );
+				$status_class = 'graded';
+				$grade        = $item_grade;
+			} elseif ( 'passed' === $item_status ) {
+				$status       = __( 'Passed', 'sensei-lms' );
+				$status_class = 'graded';
+				$grade        = $item_grade;
+			} elseif ( 'failed' === $item_status ) {
+				$status       = __( 'Failed', 'sensei-lms' );
+				$status_class = 'failed';
+				$grade        = $item_grade;
+			} elseif ( 'ungraded' === $item_status ) {
+				$status       = __( 'Ungraded', 'sensei-lms' );
+				$status_class = 'ungraded';
+			} elseif ( 'in-progress' === $item_status ) {
+				$status        = __( 'In Progress', 'sensei-lms' );
+				$status_class  = 'in-progress';
+				$user_end_date = '';
+			}
+		}
+
+		// Output users data
+		if ( $this->csv_output ) {
+			$lesson_title = apply_filters( 'the_title', $item->post_title, $item->ID );
+		} else {
+			$url          = add_query_arg(
+				array(
+					'page'      => $this->page_slug,
+					'lesson_id' => $item->ID,
+				)
+			);
+			$lesson_title = '<strong><a class="row-title" href="' . esc_url( $url ) . '">' . apply_filters( 'the_title', $item->post_title, $item->ID ) . '</a></strong>';
+
+			$status = sprintf( '<span class="%s">%s</span>', esc_attr( $status_class ), esc_html( $status ) );
+			if ( is_numeric( $grade ) ) {
+				$grade .= '%';
+			}
+		}
+
+		return apply_filters(
+			'sensei_analysis_course_column_data',
+			array(
+				'title'       => $lesson_title,
+				'started'     => $user_start_date,
+				'completed'   => $user_end_date,
+				'user_status' => $status,
+				'grade'       => $grade,
+			),
+			$item,
+			$this
+		);
+	}
+
+	/**
+	 * Get row data for lesson overview (aggregates, no specific user).
+	 *
+	 * @since 4.26.0
+	 *
+	 * @param object $item WP_Post lesson.
+	 * @return array Column data.
+	 */
+	private function get_lesson_overview_row_data( $item ) {
+		$lesson_args = array(
+			'post_id' => $item->ID,
+			'type'    => 'sensei_lesson_status',
+			'status'  => 'any',
+		);
+		/**
+		 * Filter the lesson student count arguments for the Course Analysis list table.
+		 * The type key remains for compatibility; the count always uses lesson status activity.
+		 *
+		 * @hook sensei_analysis_lesson_learners
+		 *
+		 * @param {array}  $lesson_args The lesson student count arguments.
+		 * @param {object} $item The current item.
+		 * @return {array} Filtered lesson student count arguments.
+		 */
+		$lesson_students = $this->aggregation_service->get_lesson_student_count(
+			apply_filters( 'sensei_analysis_lesson_learners', $lesson_args, $item )
+		);
+
+		$completion_args = array(
+			'post_id' => $item->ID,
+			'type'    => 'sensei_lesson_status',
+			'status'  => Reports_Item::COMPLETED_STATUSES,
+			'count'   => true,
+		);
+		/**
+		 * Filter the lesson completions activity arguments for the Course Analysis list table.
+		 * The count uses post_id and status. The type and count keys remain for compatibility.
+		 *
+		 * @hook sensei_analysis_lesson_completions
+		 *
+		 * @param {array}  $completion_args The lesson completions activity arguments.
+		 * @param {object} $item The current item.
+		 * @return {array} The lesson completions activity arguments.
+		 */
+		$lesson_completions = $this->aggregation_service->get_lesson_completion_count(
+			apply_filters( 'sensei_analysis_lesson_completions', $completion_args, $item )
+		);
+
+		$lesson_average_grade = __( 'N/A', 'sensei-lms' );
+		if ( false !== Sensei_Lesson::lesson_quiz_has_questions( $item->ID ) ) {
+			$grade_args = array(
+				'post_id'  => $item->ID,
+				'type'     => 'sensei_lesson_status',
+				'status'   => array(
+					Quiz_Progress_Interface::STATUS_GRADED,
+					Quiz_Progress_Interface::STATUS_PASSED,
+					Quiz_Progress_Interface::STATUS_FAILED,
+				),
+				'meta_key' => 'grade', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Required for grade aggregation.
+			);
+			/**
+			 * Filter the lesson grades activity arguments for the Course Analysis list table.
+			 *
+			 * @hook sensei_analysis_lesson_grades
+			 *
+			 * @param {array}  $grade_args The lesson grades activity arguments.
+			 * @param {object} $item The current item.
+			 * @return {array} The lesson grades activity arguments.
+			 */
+			$avg = $this->grading_stats_service->get_lesson_average_grade(
+				apply_filters( 'sensei_analysis_lesson_grades', $grade_args, $item )
+			);
+			if ( null !== $avg ) {
+				$lesson_average_grade = $avg;
+			}
+		}
+
+		// Output lesson data
+		if ( $this->csv_output ) {
+			$lesson_title = apply_filters( 'the_title', $item->post_title, $item->ID );
+		} else {
+			$url          = add_query_arg(
+				array(
+					'page'      => $this->page_slug,
+					'lesson_id' => $item->ID,
+				),
+				admin_url( 'admin.php' )
+			);
+			$lesson_title = '<strong><a class="row-title" href="' . esc_url( $url ) . '">' . apply_filters( 'the_title', $item->post_title, $item->ID ) . '</a></strong>';
+
+			if ( is_numeric( $lesson_average_grade ) ) {
+				$lesson_average_grade .= '%';
+			}
+		}
+
+		return apply_filters(
+			'sensei_analysis_course_column_data',
+			array(
+				'title'         => $lesson_title,
+				'num_learners'  => $lesson_students,
+				'completions'   => $lesson_completions,
+				'average_grade' => $lesson_average_grade,
+			),
+			$item,
+			$this
+		);
 	}
 
 	/**
@@ -633,7 +709,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	 */
 	private function get_course_statuses( $args ) {
 
-		$activity_args = [
+		$activity_args = array(
 			'post_id' => $this->course_id,
 			'type'    => 'sensei_course_status',
 			'number'  => $args['number'],
@@ -641,10 +717,10 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			'orderby' => $args['orderby'],
 			'order'   => $args['order'],
 			'status'  => 'any',
-		];
+		);
 		$activity_args = $this->add_filter_by_start_date( $activity_args );
 
-		// Searching users on statuses requires sub-selecting the statuses by user_ids
+		// Searching users on statuses requires sub-selecting the statuses by user_ids.
 		if ( $this->search ) {
 			$user_args = array(
 				'search' => '*' . $this->search . '*',
@@ -660,8 +736,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			 */
 			$user_args = apply_filters( 'sensei_analysis_course_search_users', $user_args );
 			if ( ! empty( $user_args ) ) {
-				$learners_search = new WP_User_Query( $user_args );
-				// Store for reuse on counts
+				$learners_search          = new WP_User_Query( $user_args );
 				$activity_args['user_id'] = (array) $learners_search->get_results();
 			}
 		}
@@ -676,29 +751,10 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		 */
 		$activity_args = apply_filters( 'sensei_analysis_course_filter_statuses', $activity_args );
 
-		// WP_Comment_Query doesn't support SQL_CALC_FOUND_ROWS, so instead do this twice
-		$this->total_items = Sensei_Utils::sensei_check_for_activity(
-			array_merge(
-				$activity_args,
-				array(
-					'count'  => true,
-					'offset' => 0,
-					'number' => 0,
-				)
-			)
-		);
+		$result            = $this->reports_listing_service->get_course_students( $activity_args );
+		$this->total_items = $result['total_count'];
 
-		// Ensure we change our range to fit (in case a search threw off the pagination) - Should this be added to all views?
-		if ( $this->total_items < $activity_args['offset'] ) {
-			$new_paged               = floor( $this->total_items / $activity_args['number'] );
-			$activity_args['offset'] = $new_paged * $activity_args['number'];
-		}
-		$statuses = Sensei_Utils::sensei_check_for_activity( $activity_args, true );
-		// Need to always return an array, even with only 1 item
-		if ( ! is_array( $statuses ) ) {
-			$statuses = array( $statuses );
-		}
-		return $statuses;
+		return $result['items'];
 	}
 
 	/**
@@ -715,12 +771,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			'offset'           => $args['offset'],
 			'order'            => $args['order'],
 			'orderby'          => $args['orderby'],
-			'meta_query'       => array(
-				array(
-					'key'   => '_lesson_course',
-					'value' => intval( $this->course_id ),
-				),
-			),
+			'sensei_course'    => intval( $this->course_id ),
 			'post_status'      => array( 'publish', 'private' ),
 			'suppress_filters' => 0,
 		);
@@ -731,14 +782,46 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 
 		// Using WP_Query as get_posts() doesn't support 'found_posts'
 		/**
-		 * Filter the lessons arguments for the Course Analysis list table.
+		 * Filter the lessons arguments for the lessons table of a course on the Reports screen.
 		 *
-		 * @hook sensei_analysis_course_filter_lessons
+		 * @since 4.28.0
 		 *
-		 * @param {array} $lessons_args The lessons arguments.
+		 * @hook sensei_reports_course_filter_lessons_query_args
+		 *
+		 * @param {array} $lessons_args The lessons arguments. The course is in the `sensei_course` argument.
 		 * @return {array} The lessons arguments.
 		 */
-		$lessons_query     = new WP_Query( apply_filters( 'sensei_analysis_course_filter_lessons', $lessons_args ) );
+		$lessons_args = apply_filters( 'sensei_reports_course_filter_lessons_query_args', $lessons_args );
+
+		if ( has_filter( 'sensei_analysis_course_filter_lessons' ) ) {
+			// The deprecated filter gets the course in a `_lesson_course` meta clause, as it always did.
+			if ( isset( $lessons_args['sensei_course'] ) ) {
+				$lessons_args['meta_query'][] = array(
+					'key'   => '_lesson_course',
+					'value' => $lessons_args['sensei_course'],
+				);
+				unset( $lessons_args['sensei_course'] );
+			}
+
+			/**
+			 * Filter the lessons arguments for the Course Analysis list table.
+			 *
+			 * @deprecated 4.28.0 Use sensei_reports_course_filter_lessons_query_args instead.
+			 *
+			 * @hook sensei_analysis_course_filter_lessons
+			 *
+			 * @param {array} $lessons_args The lessons arguments.
+			 * @return {array} The lessons arguments.
+			 */
+			$lessons_args = apply_filters_deprecated(
+				'sensei_analysis_course_filter_lessons',
+				array( $lessons_args ),
+				'4.28.0',
+				'sensei_reports_course_filter_lessons_query_args'
+			);
+		}
+
+		$lessons_query     = new WP_Query( $lessons_args );
 		$this->total_items = $lessons_query->found_posts;
 
 		return $lessons_query->posts;
@@ -970,30 +1053,30 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			return $args;
 		}
 
-		$meta_query_conditions = [];
+		$meta_query_conditions = array();
 
 		if ( $date_from ) {
-			$meta_query_conditions[] = [
+			$meta_query_conditions[] = array(
 				'key'     => 'start',
 				'value'   => $date_from,
 				'compare' => '>=',
 				'type'    => 'DATE',
-			];
+			);
 		}
 
 		if ( $date_to ) {
-			$meta_query_conditions[] = [
+			$meta_query_conditions[] = array(
 				'key'     => 'start',
 				'value'   => $date_to,
 				'compare' => '<=',
 				'type'    => 'DATE',
-			];
+			);
 		}
 
-		$args['meta_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			'relation' => 'AND',
 			$meta_query_conditions,
-		];
+		);
 
 		return $args;
 	}
@@ -1005,7 +1088,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	 */
 	private function get_search_value(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Arguments used for filtering.
-		return isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		return isset( $_GET['s'] ) ? sensei_request_text( $_GET['s'] ) : '';
 	}
 }
 

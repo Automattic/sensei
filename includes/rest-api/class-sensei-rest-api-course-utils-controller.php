@@ -101,9 +101,22 @@ class Sensei_REST_API_Course_Utils_Controller extends \WP_REST_Controller {
 		$teacher             = $request->get_param( 'teacher' );
 		$module_custom_slugs = $request->get_param( 'custom_slugs' );
 
+		// Checked here, after the permission check, so the response does not reveal who can teach.
+		if ( ! $this->is_teacher_option( $teacher ) ) {
+			return new WP_REST_Response(
+				array(
+					'message' => 'Update Teacher Failed: Invalid teacher.',
+				),
+				WP_Http::BAD_REQUEST
+			);
+		}
+
 		// If a custom slug is of a module that belongs to another teacher from another course, don't process farther.
 		if ( isset( $module_custom_slugs ) ) {
 			$module_custom_slugs = json_decode( sanitize_text_field( wp_unslash( $module_custom_slugs ) ) );
+			if ( ! is_array( $module_custom_slugs ) ) {
+				$module_custom_slugs = array();
+			}
 			foreach ( $module_custom_slugs as $module_custom_slug ) {
 				$course_name = Sensei()->teacher::is_module_in_use_by_different_course_and_teacher( $module_custom_slug, $post_id, $teacher );
 				if ( $course_name ) {
@@ -137,16 +150,32 @@ class Sensei_REST_API_Course_Utils_Controller extends \WP_REST_Controller {
 	}
 
 	/**
+	 * Whether the teacher is one of the users the teacher dropdown offers.
+	 *
+	 * @param mixed $teacher The teacher user ID.
+	 * @return boolean
+	 */
+	private function is_teacher_option( $teacher ) {
+		$teacher_ids = array_map( 'intval', Sensei()->teacher->get_teachers_and_authors() );
+
+		return is_numeric( $teacher ) && in_array( (int) $teacher, $teacher_ids, true );
+	}
+
+	/**
 	 * Check if the current user has permission to edit the post.
 	 *
 	 * @param WP_REST_Request $request The request object.
 	 * @return boolean
 	 */
 	public function check_edit_permissions( WP_REST_Request $request ) {
-		$post_id = $request->get_param( 'post_id' );
-		$post    = get_post( $post_id );
+		$post      = get_post( $request->get_param( 'post_id' ) );
+		$post_type = $post ? get_post_type_object( $post->post_type ) : null;
 
-		$post_type = get_post_type_object( $post->post_type );
-		return current_user_can( $post_type->cap->edit_post, $post_id );
+		// Core also calls this for the `Allow` header on requests that failed validation.
+		if ( ! $post_type ) {
+			return false;
+		}
+
+		return current_user_can( $post_type->cap->edit_post, $post->ID );
 	}
 }

@@ -3,6 +3,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
 
+use Sensei\Internal\Services\Sensei_Pro_Upsell;
+
 /**
  * A settings API (wrapping the WordPress Settings API).
  *
@@ -216,8 +218,8 @@ class Sensei_Settings_API {
 		$image_path_desktop = Sensei()->assets->get_image( 'content-drip-promo-desktop.png' );
 		$image_path_mobile  = Sensei()->assets->get_image( 'content-drip-promo-mobile.png' );
 		$header             = __( 'Get Sensei Pro', 'sensei-lms' );
-		$text               = __( 'Keep students engaged and improve knowledge retention by setting a delivery schedule for course content.', 'sensei-lms' );
-		$url                = 'https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=settings_content_drip';
+		$text               = __( 'Release lessons on a schedule. For example, unlock a lesson one week after enrollment.', 'sensei-lms' );
+		$url                = Sensei_Pro_Upsell::get_sensei_pro_upsell_url( 'settings_content_drip' );
 		$button_text        = __( 'Upgrade to Sensei Pro', 'sensei-lms' );
 		$this->render_promo_banner( $image_path_desktop, $image_path_mobile, $header, $text, $url, $button_text );
 	}
@@ -234,8 +236,8 @@ class Sensei_Settings_API {
 		$image_path_mobile  = Sensei()->assets->get_image( 'purchase-sensei-pro-mobile.png' );
 		$header             = __( 'Get Sensei Pro', 'sensei-lms' );
 		$text               = __( 'Sell your courses using the most popular eCommerce platform on the web, WooCommerce.', 'sensei-lms' );
-		$url                = 'https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=settings_woocommerce';
-		$button_text        = __( 'Upgrade to Sensei Pro', 'sensei-lms' );
+		$url                = Sensei_Pro_Upsell::get_sensei_pro_upsell_url( 'settings_woocommerce' );
+		$button_text        = __( 'Sell with Sensei Pro', 'sensei-lms' );
 		$this->render_promo_banner( $image_path_desktop, $image_path_mobile, $header, $text, $url, $button_text );
 	}
 
@@ -344,10 +346,6 @@ class Sensei_Settings_API {
 					'name'  => esc_attr( $v['name'] ),
 					'class' => esc_attr( $classes ),
 				);
-
-				if ( ! empty( $v['badge'] ) ) {
-					$sections[ $k ]['badge'] = esc_html( $v['badge'] );
-				}
 			}
 
 			$count = 1;
@@ -357,9 +355,6 @@ class Sensei_Settings_API {
 				if ( isset( $v['class'] ) && ( '' !== $v['class'] ) ) {
 					$html .= ' class="' . esc_attr( $v['class'] ) . '"'; }
 				$html .= '>' . esc_html( $v['name'] );
-				if ( ! empty( $v['badge'] ) ) {
-					$html .= ' <span class="sensei-settings-tab__badge">' . $v['badge'] . '</span>';
-				}
 				$html .= '</a>';
 				if ( $count <= count( $sections ) ) {
 					$html .= ' | '; }

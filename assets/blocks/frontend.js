@@ -3,7 +3,6 @@
  */
 import '../js/sensei-modal';
 
-// eslint-disable-next-line @wordpress/no-global-event-listener
 window.addEventListener( 'load', () => {
 	if (
 		0 === document.querySelectorAll( '.sensei-collapsible__toggle' ).length
@@ -22,6 +21,11 @@ window.addEventListener( 'load', () => {
 		if ( ! content || ! toggleButton ) {
 			return;
 		}
+
+		content.toggleAttribute(
+			'inert',
+			content.classList.contains( 'sensei-collapsed' )
+		);
 
 		let originalHeight = content.offsetHeight + 'px';
 
@@ -42,6 +46,15 @@ window.addEventListener( 'load', () => {
 			const collapsed = content.classList.toggle( 'sensei-collapsed' );
 			toggleButton.classList.toggle( 'sensei-collapsed', collapsed );
 			toggleButton.setAttribute( 'aria-expanded', ! collapsed );
+
+			if (
+				collapsed &&
+				content.contains( content.ownerDocument.activeElement )
+			) {
+				toggleButton.focus();
+			}
+			// Exclude hidden links even when the transition is interrupted or disabled.
+			content.toggleAttribute( 'inert', collapsed );
 
 			if ( ! collapsed ) {
 				content.style.visibility = '';

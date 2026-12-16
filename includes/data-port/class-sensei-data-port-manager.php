@@ -115,11 +115,11 @@ class Sensei_Data_Port_Manager implements JsonSerializable {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['nonce'] ) ), 'sensei-home' ) ) {
+		if ( ! wp_verify_nonce( sensei_request_text( $_GET['nonce'] ), 'sensei-home' ) ) {
 			wp_die( esc_html__( 'Invalid request', 'sensei-lms' ) );
 		}
 
-		$job_id      = sanitize_text_field( wp_unslash( $_GET['job_id'] ) );
+		$job_id      = sensei_request_text( $_GET['job_id'] );
 		$job         = $this->get_job( $job_id );
 		$imported_id = $job->get_import_id( Sensei_Data_Port_Course_Schema::POST_TYPE, self::SAMPLE_COURSE_ID );
 
@@ -179,11 +179,12 @@ class Sensei_Data_Port_Manager implements JsonSerializable {
 		if ( ! $job_running ) {
 			set_transient( self::OPTION_RUNNING_JOB, true, 120 );
 			Sensei_Scheduler::instance()->run( $job );
+			// Persist now so the next action in the same AS claim sees fresh state.
+			$job->persist();
 			delete_transient( self::OPTION_RUNNING_JOB );
 		} else {
 			Sensei_Scheduler::instance()->schedule_job( $job );
 		}
-
 	}
 
 	/**

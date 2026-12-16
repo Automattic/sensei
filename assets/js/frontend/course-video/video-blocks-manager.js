@@ -6,11 +6,8 @@ import { doAction, applyFilters } from '@wordpress/hooks';
 /**
  * The Course Video Progression settings.
  */
-const {
-	courseVideoRequired,
-	courseVideoAutoComplete,
-	courseVideoAutoPause,
-} = window.sensei.courseVideoSettings;
+const { courseVideoRequired, courseVideoAutoComplete, courseVideoAutoPause } =
+	window.sensei.courseVideoSettings;
 
 /**
  * Map of videos.
@@ -154,7 +151,7 @@ const disableCompleteLessonButton = () => {
  * and from bubbling it up the DOM tree.
  *
  * @param {MouseEvent} event The click event.
- * @returns {false} Returns false always. This prevents event bubbling.
+ * @return {false} Returns false always. This prevents event bubbling.
  */
 const preventClick = ( event ) => {
 	event.preventDefault();
@@ -207,7 +204,6 @@ const submitCompleteLessonForm = () => {
  * to detect user navigating away and pause the videos.
  */
 if ( courseVideoAutoPause && document.hidden !== undefined ) {
-	// eslint-disable-next-line @wordpress/no-global-event-listener
 	document.addEventListener(
 		'visibilitychange',
 		() => {

@@ -1,30 +1,51 @@
-name: JS Linting and Tests
+name: Frontend Linting and Tests
 
 on:
     pull_request:
     workflow_call:
+        secrets:
+            SLACK_SENSEI_CHANNEL:
+                required: false
+            SLACK_WEBHOOK:
+                required: false
+
+concurrency:
+    group: js-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+    contents: read
 
 jobs:
     lint:
-        name: JS Linting
+        name: JS/CSS Linting
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  node-version: 18
-            - uses: actions/checkout@v4
-            - uses: actions/cache@v4
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+              with:
+                  node-version-file: '.nvmrc'
+            - name: Get Node.js version
+              id: node-version
+              run: echo "version=$(node -v)" >> $GITHUB_OUTPUT
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ~/.npm/
                   key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
-            - uses: actions/cache@v4
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              id: node-modules-cache
               with:
                   path: node_modules/
-                  key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json') }}
+                  key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.node-version.outputs.version }}-node-modules-${{ hashFiles('package-lock.json') }}
             - name: Install JS dependencies
+              if: steps.node-modules-cache.outputs.cache-hit != 'true'
               run: npm ci
             - name: Lint JS
               run: npm run lint-js
+            - name: Lint CSS
+              run: npm run lint-css
             - name: Lint TS e2e
               run: npm run lint-e2e
 
@@ -32,19 +53,26 @@ jobs:
         name: TypeScript Checking
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  node-version: 18
-            - uses: actions/checkout@v4
-            - uses: actions/cache@v4
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+              with:
+                  node-version-file: '.nvmrc'
+            - name: Get Node.js version
+              id: node-version
+              run: echo "version=$(node -v)" >> $GITHUB_OUTPUT
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ~/.npm/
                   key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
-            - uses: actions/cache@v4
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              id: node-modules-cache
               with:
                   path: node_modules/
-                  key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json') }}
+                  key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.node-version.outputs.version }}-node-modules-${{ hashFiles('package-lock.json') }}
             - name: Install JS dependencies
+              if: steps.node-modules-cache.outputs.cache-hit != 'true'
               run: npm ci
             - name: Lint JS
               run: npm run lint-types
@@ -53,28 +81,39 @@ jobs:
         name: JS Testing
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: 18
             # clone the repository
-            - uses: actions/checkout@v4
-            - uses: actions/cache@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+              with:
+                  node-version-file: '.nvmrc'
+            - name: Get Node.js version
+              id: node-version
+              run: echo "version=$(node -v)" >> $GITHUB_OUTPUT
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ~/.npm
                   key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
                   restore-keys: |
                       ${{ runner.os }}-node-
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              id: node-modules-cache
+              with:
+                  path: node_modules/
+                  key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.node-version.outputs.version }}-node-modules-${{ hashFiles('package-lock.json') }}
             - name: Install JS dependencies
+              if: steps.node-modules-cache.outputs.cache-hit != 'true'
               run: npm ci
             - name: Test JS
               env:
                   NODE_OPTIONS: "--max_old_space_size=4096"
               run: npm run test-js
             - name: Slack Notification on Failure
-              uses: rtCamp/action-slack-notify@v2
+              uses: rtCamp/action-slack-notify@06cc13f74fa8d4d2296c09455d91e9453e4025f4 # v2.4.1
               if: ${{ failure() && github.event_name == 'push' }}
               env:
-                SLACK_CHANNEL: ${{ secrets.SLACK_JANITORIAL_CHANNEL }}
+                SLACK_CHANNEL: ${{ secrets.SLACK_SENSEI_CHANNEL }}
                 SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
                 SLACK_TITLE: 'JS Testing'
                 SLACK_COLOR: 'error'

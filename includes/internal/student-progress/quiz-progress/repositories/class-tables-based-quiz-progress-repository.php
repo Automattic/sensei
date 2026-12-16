@@ -9,8 +9,12 @@ namespace Sensei\Internal\Student_Progress\Quiz_Progress\Repositories;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Sensei\Internal\Cache_Prefix;
+use Sensei\Internal\Persistence_Exception;
+use Sensei\Internal\Services\Progress_Storage_Settings;
 use Sensei\Internal\Student_Progress\Quiz_Progress\Models\Quiz_Progress_Interface;
 use Sensei\Internal\Student_Progress\Quiz_Progress\Models\Tables_Based_Quiz_Progress;
+use Sensei\Internal\Student_Progress\Progress_Start_Date;
 use wpdb;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,6 +29,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 4.16.1
  */
 class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_Interface {
+	use Cache_Prefix;
+
+	/**
+	 * Cache group for quiz progress.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @var string
+	 */
+	private const CACHE_GROUP = 'sensei_quiz_progress';
+
 	/**
 	 * WordPress database object.
 	 *
@@ -33,7 +48,7 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 	private $wpdb;
 
 	/**
-	 * Tables_Based_Course_Progress_Repository constructor.
+	 * Tables_Based_Quiz_Progress_Repository constructor.
 	 *
 	 * @internal
 	 *
@@ -48,11 +63,13 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 	 *
 	 * @internal
 	 *
-	 * @param int $quiz_id Quiz identifier.
-	 * @param int $user_id User identifier.
+	 * @param int  $quiz_id Quiz identifier.
+	 * @param int  $user_id User identifier.
+	 * @param bool $record_start Whether creation also records a start event.
+	 * @throws Persistence_Exception If the required insert fails.
 	 * @return Quiz_Progress_Interface
 	 */
-	public function create( int $quiz_id, int $user_id ): Quiz_Progress_Interface {
+	public function create( int $quiz_id, int $user_id, bool $record_start = true ): Quiz_Progress_Interface {
 		/**
 		 * Filter quiz id for quiz progress creation.
 		 *
@@ -67,7 +84,8 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 
 		$current_datetime = new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
 		$date_format      = 'Y-m-d H:i:s';
-		$this->wpdb->insert(
+
+		$result = $this->wpdb->insert(
 			$this->wpdb->prefix . 'sensei_lms_progress',
 			[
 				'post_id'        => $quiz_id,
@@ -75,7 +93,7 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 				'parent_post_id' => null,
 				'type'           => 'quiz',
 				'status'         => Quiz_Progress_Interface::STATUS_IN_PROGRESS,
-				'started_at'     => $current_datetime->format( $date_format ),
+				'started_at'     => $record_start ? $current_datetime->format( $date_format ) : null,
 				'completed_at'   => null,
 				'created_at'     => $current_datetime->format( $date_format ),
 				'updated_at'     => $current_datetime->format( $date_format ),
@@ -92,18 +110,29 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 				'%s',
 			]
 		);
-		$id = (int) $this->wpdb->insert_id;
 
-		return new Tables_Based_Quiz_Progress(
+		$id = (int) $this->wpdb->insert_id;
+		if ( false === $result || $id <= 0 ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception( 'quiz', 'tables', $quiz_id, $user_id, false === $result ? 'insert_failed' : 'invalid_insert_id' );
+		}
+
+		$progress = new Tables_Based_Quiz_Progress(
 			$id,
 			$quiz_id,
 			$user_id,
 			Quiz_Progress_Interface::STATUS_IN_PROGRESS,
-			$current_datetime,
+			$record_start ? $current_datetime : null,
 			null,
 			$current_datetime,
 			$current_datetime
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_set( self::get_prefixed_key( $this->get_cache_key( $quiz_id, $user_id ), self::CACHE_GROUP ), $progress, self::CACHE_GROUP );
+		}
+
+		return $progress;
 	}
 
 	/**
@@ -132,6 +161,15 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 		 */
 		$quiz_id = (int) apply_filters( 'sensei_quiz_progress_get_quiz_id', $quiz_id );
 
+		$cache_key = $this->get_cache_key( $quiz_id, $user_id );
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			$cached = wp_cache_get( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), self::CACHE_GROUP );
+			if ( false !== $cached ) {
+				return self::$cache_not_found === $cached ? null : $cached;
+			}
+		}
+
 		$table_name = $this->wpdb->prefix . 'sensei_lms_progress';
 		$query      = $this->wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -144,21 +182,31 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$row = $this->wpdb->get_row( $query );
 		if ( ! $row ) {
+			if ( Progress_Storage_Settings::is_cache_enabled() ) {
+				wp_cache_set( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), self::$cache_not_found, self::CACHE_GROUP );
+			}
+
 			return null;
 		}
 
 		$timezone = new DateTimeZone( 'UTC' );
 
-		return new Tables_Based_Quiz_Progress(
+		$progress = new Tables_Based_Quiz_Progress(
 			(int) $row->id,
 			(int) $row->post_id,
 			(int) $row->user_id,
 			$row->status,
-			new DateTimeImmutable( $row->started_at, $timezone ),
+			Progress_Start_Date::is_recorded( $row->started_at ) ? new DateTimeImmutable( $row->started_at, $timezone ) : null,
 			$row->completed_at ? new DateTimeImmutable( $row->completed_at, $timezone ) : null,
 			new DateTimeImmutable( $row->created_at, $timezone ),
 			new DateTimeImmutable( $row->updated_at, $timezone )
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_set( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), $progress, self::CACHE_GROUP );
+		}
+
+		return $progress;
 	}
 
 	/**
@@ -176,7 +224,7 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 		}
 
 		/**
-		 * Filter quiz id for quiz progress existence check.
+		 * Filter the quiz ID for a quiz progress we want to check.
 		 *
 		 * @hook sensei_quiz_progress_has_quiz_id
 		 *
@@ -189,17 +237,15 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 
 		$table_name = $this->wpdb->prefix . 'sensei_lms_progress';
 		$query      = $this->wpdb->prepare(
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			'SELECT COUNT(*) FROM ' . $table_name . ' WHERE post_id = %d AND user_id = %d AND type = %s',
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is safe.
+			"SELECT COUNT(*) FROM {$table_name} WHERE post_id = %d AND user_id = %d AND type = %s",
 			$quiz_id,
 			$user_id,
 			'quiz'
 		);
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$count = (int) $this->wpdb->get_var( $query );
-
-		return $count > 0;
+		return (int) $this->wpdb->get_var( $query ) > 0;
 	}
 
 	/**
@@ -208,6 +254,7 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 	 * @internal
 	 *
 	 * @param Quiz_Progress_Interface $quiz_progress Quiz progress.
+	 * @throws Persistence_Exception If the progress update fails.
 	 */
 	public function save( Quiz_Progress_Interface $quiz_progress ): void {
 		$this->assert_tables_based_quiz_progress( $quiz_progress );
@@ -216,12 +263,13 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 		$quiz_progress->set_updated_at( $updated_at );
 
 		$date_format = 'Y-m-d H:i:s';
-		$this->wpdb->update(
+		$result      = $this->wpdb->update(
 			$this->wpdb->prefix . 'sensei_lms_progress',
 			[
 				'status'       => $quiz_progress->get_status(),
-				'started_at'   => $quiz_progress->get_started_at() ? $quiz_progress->get_started_at()->format( $date_format ) : null,
-				'completed_at' => $quiz_progress->get_completed_at() ? $quiz_progress->get_completed_at()->format( $date_format ) : null,
+				// Table columns are stored in UTC.
+				'started_at'   => $quiz_progress->get_started_at() ? gmdate( $date_format, $quiz_progress->get_started_at()->getTimestamp() ) : null,
+				'completed_at' => $quiz_progress->get_completed_at() ? gmdate( $date_format, $quiz_progress->get_completed_at()->getTimestamp() ) : null,
 				'updated_at'   => $quiz_progress->get_updated_at()->format( $date_format ),
 			],
 			[
@@ -229,7 +277,7 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 			],
 			[
 				'%s',
-				'%s',
+				$quiz_progress->get_started_at() ? '%s' : null,
 				$quiz_progress->get_completed_at() ? '%s' : null,
 				'%s',
 			],
@@ -237,6 +285,14 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 				'%d',
 			]
 		);
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages contain safe diagnostics and are not rendered.
+			throw new Persistence_Exception( 'quiz', 'tables', $quiz_progress->get_quiz_id(), $quiz_progress->get_user_id(), 'update_failed', 'update' );
+		}
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_delete( self::get_prefixed_key( $this->get_cache_key( $quiz_progress->get_quiz_id(), $quiz_progress->get_user_id() ), self::CACHE_GROUP ), self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -245,21 +301,41 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 	 * @internal
 	 *
 	 * @param Quiz_Progress_Interface $quiz_progress Quiz progress.
+	 * @throws Persistence_Exception If required progress cannot be deleted.
 	 */
 	public function delete( Quiz_Progress_Interface $quiz_progress ): void {
-		$this->wpdb->delete(
+		$this->delete_for_student( $quiz_progress->get_quiz_id(), $quiz_progress->get_user_id() );
+	}
+
+	/**
+	 * Delete a student's quiz progress by identity.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @param int $user_id The student ID.
+	 * @throws Persistence_Exception If required progress cannot be deleted.
+	 */
+	public function delete_for_student( int $quiz_id, int $user_id ): void {
+		$result = $this->wpdb->delete(
 			$this->wpdb->prefix . 'sensei_lms_progress',
-			[
-				'post_id' => $quiz_progress->get_quiz_id(),
-				'user_id' => $quiz_progress->get_user_id(),
+			array(
+				'post_id' => $quiz_id,
+				'user_id' => $user_id,
 				'type'    => 'quiz',
-			],
-			[
-				'%d',
-				'%d',
-				'%s',
-			]
+			),
+			array( '%d', '%d', '%s' )
 		);
+
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception( 'quiz', 'tables', $quiz_id, $user_id, 'delete_failed', 'delete' );
+		}
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_delete( self::get_prefixed_key( $this->get_cache_key( $quiz_id, $user_id ), self::CACHE_GROUP ), self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -293,6 +369,10 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 				'%s',
 			]
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			self::invalidate_cache_group( self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -314,6 +394,10 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 				'%s',
 			]
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			self::invalidate_cache_group( self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -404,23 +488,48 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 			return array();
 		}
 
-		$timezone = new DateTimeZone( 'UTC' );
+		$timezone      = new DateTimeZone( 'UTC' );
+		$progresses    = array();
+		$cache_values  = array();
+		$cache_enabled = Progress_Storage_Settings::is_cache_enabled();
 
-		$course_progresses = array();
 		foreach ( $rows as $row ) {
-			$course_progresses[] = new Tables_Based_Quiz_Progress(
+			$progress = new Tables_Based_Quiz_Progress(
 				(int) $row->id,
 				(int) $row->post_id,
 				(int) $row->user_id,
 				$row->status,
-				$row->started_at ? new DateTimeImmutable( $row->started_at, $timezone ) : null,
+				Progress_Start_Date::is_recorded( $row->started_at ) ? new DateTimeImmutable( $row->started_at, $timezone ) : null,
 				$row->completed_at ? new DateTimeImmutable( $row->completed_at, $timezone ) : null,
 				new DateTimeImmutable( $row->created_at, $timezone ),
 				new DateTimeImmutable( $row->updated_at, $timezone )
 			);
+
+			$progresses[] = $progress;
+
+			if ( $cache_enabled ) {
+				$cache_values[ self::get_prefixed_key( $this->get_cache_key( (int) $row->post_id, (int) $row->user_id ), self::CACHE_GROUP ) ] = $progress;
+			}
 		}
 
-		return $course_progresses;
+		if ( ! empty( $cache_values ) ) {
+			wp_cache_set_multiple( $cache_values, self::CACHE_GROUP );
+		}
+
+		return $progresses;
+	}
+
+	/**
+	 * Get the cache key for a quiz progress.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @param int $user_id The user ID.
+	 * @return string The cache key.
+	 */
+	private function get_cache_key( int $quiz_id, int $user_id ): string {
+		return $quiz_id . '_' . $user_id;
 	}
 
 	/**

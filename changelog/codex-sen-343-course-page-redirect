@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix the login redirect loop when My Courses and Course Completed use the same page.

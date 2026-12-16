@@ -95,7 +95,6 @@ export const useDragging = ( {
 	);
 
 	useEffect( () => {
-		/* eslint-disable @wordpress/no-global-event-listener */
 		document.addEventListener( 'mouseup', onMouseUp );
 		document.addEventListener( 'touchend', onMouseUp );
 		document.addEventListener( 'mousemove', onMouseMove );
@@ -107,7 +106,6 @@ export const useDragging = ( {
 			document.removeEventListener( 'mousemove', onMouseMove );
 			document.removeEventListener( 'touchmove', onMouseMove );
 		};
-		/* eslint-enable */
 	}, [ onMouseUp, onMouseMove ] );
 
 	return {

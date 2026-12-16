@@ -3,6 +3,7 @@
 use Sensei\Admin\Content_Duplicators\Course_Lessons_Duplicator;
 use Sensei\Admin\Content_Duplicators\Lesson_Quiz_Duplicator;
 use Sensei\Admin\Content_Duplicators\Post_Duplicator;
+use Sensei\Internal\Services\Sensei_Pro_Upsell;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
@@ -80,8 +81,6 @@ class Sensei_Admin {
 
 		// Add notices to WP dashboard
 		add_action( 'admin_notices', array( $this, 'theme_compatibility_notices' ) );
-		// warn users in case admin_email is not a real WP_User
-		add_action( 'admin_notices', array( $this, 'notify_if_admin_email_not_real_admin_user' ) );
 
 		// remove a course from course order when trashed
 		add_action( 'transition_post_status', array( $this, 'remove_trashed_course_from_course_order' ) );
@@ -444,11 +443,35 @@ class Sensei_Admin {
 		// Event logging.
 		Sensei()->assets->enqueue( 'sensei-event-logging', 'js/admin/event-logging.js', [ 'jquery' ], true );
 
+		// Add global admin data.
+		$this->localize_admin_data();
+
 		if ( $this->has_custom_navigation( $screen ) ) {
 			Sensei()->assets->enqueue( 'sensei-admin-custom-navigation', 'js/admin/custom-navigation.js', [], true );
 		}
 
-		wp_localize_script( 'sensei-event-logging', 'sensei_event_logging', [ 'enabled' => Sensei_Usage_Tracking::get_instance()->get_tracking_enabled() ] );
+		wp_localize_script(
+			'sensei-event-logging',
+			'sensei_event_logging',
+			array(
+				'enabled' => Sensei_Usage_Tracking::get_instance()->get_tracking_enabled(),
+				'nonce'   => wp_create_nonce( 'sensei_log_event' ),
+			)
+		);
+	}
+
+	/**
+	 * Localize admin data that should be available on all admin pages.
+	 *
+	 * This method adds global data to the admin scripts, such as the upsell URL.
+	 */
+	private function localize_admin_data() {
+		$data = [
+			'upsellUrl'   => Sensei_Pro_Upsell::get_base_url(),
+			'checkoutUrl' => Sensei_Pro_Upsell::get_checkout_url(),
+		];
+
+		wp_localize_script( 'sensei-event-logging', 'sensei_admin', $data );
 	}
 
 	/**
@@ -627,7 +650,7 @@ class Sensei_Admin {
 			wp_die( esc_html( sprintf( __( 'Please supply a %1$s ID.', 'sensei-lms' ) ), $post_type ) );
 		}
 
-		$post_id = $_GET['post'];
+		$post_id = absint( $_GET['post'] );
 		$post    = get_post( $post_id );
 		if ( ! in_array( get_post_type( $post_id ), array( 'lesson', 'course' ), true ) ) {
 			wp_die( esc_html__( 'Invalid post type. Can duplicate only lessons and courses', 'sensei-lms' ) );
@@ -705,7 +728,7 @@ class Sensei_Admin {
 			);
 			$courses = get_posts( $args );
 
-			$selected       = isset( $_GET['lesson_course'] ) ? $_GET['lesson_course'] : '';
+			$selected       = isset( $_GET['lesson_course'] ) ? absint( $_GET['lesson_course'] ) : '';
 			$course_options = '';
 			foreach ( $courses as $course ) {
 				$course_options .= '<option value="' . esc_attr( $course->ID ) . '" ' . selected( $selected, $course->ID, false ) . '>' . esc_html( get_the_title( $course->ID ) ) . '</option>';
@@ -741,12 +764,10 @@ class Sensei_Admin {
 		global $typenow;
 
 		if ( is_admin() && 'lesson' == $typenow ) {
-			$lesson_course = isset( $_GET['lesson_course'] ) ? $_GET['lesson_course'] : '';
+			$lesson_course = isset( $_GET['lesson_course'] ) ? absint( $_GET['lesson_course'] ) : '';
 
 			if ( $lesson_course ) {
-				$request['meta_key']     = '_lesson_course';
-				$request['meta_value']   = $lesson_course;
-				$request['meta_compare'] = '=';
+				$request['sensei_course'] = $lesson_course;
 			}
 		}
 
@@ -800,7 +821,11 @@ class Sensei_Admin {
 
 		$type = $post->post_type;
 
-		if ( in_array( $type, array( 'lesson', 'course' ) ) ) {
+		if ( 'lesson' === $type ) {
+			foreach ( Sensei()->course_lessons_repository->get_lesson_ids_with_prerequisite( (int) $post_id ) as $lesson_id ) {
+				Sensei()->course_lessons_repository->delete_lesson_prerequisite( $lesson_id );
+			}
+		} elseif ( 'course' === $type ) {
 
 			$meta_key = '_' . $type . '_prerequisite';
 
@@ -1086,9 +1111,13 @@ class Sensei_Admin {
 	public function handle_order_courses() {
 		check_admin_referer( 'order_courses' );
 
+		if ( ! current_user_can( 'manage_sensei' ) ) {
+			wp_die( esc_html__( 'Insufficient permissions', 'sensei-lms' ) );
+		}
+
 		$ordered = null;
-		if ( isset( $_POST['course-order'] ) && 0 < strlen( $_POST['course-order'] ) ) {
-			$ordered = $this->save_course_order( esc_attr( $_POST['course-order'] ) );
+		if ( isset( $_POST['course-order'] ) && 0 < strlen( sensei_request_text( $_POST['course-order'] ) ) ) {
+			$ordered = $this->save_course_order( sensei_request_text( $_POST['course-order'] ) );
 		}
 
 		wp_redirect(
@@ -1121,7 +1150,7 @@ class Sensei_Admin {
 
 								$html = '';
 
-								if ( isset( $_GET['ordered'] ) && $_GET['ordered'] ) {
+								if ( isset( $_GET['ordered'] ) && '' !== $_GET['ordered'] ) {
 									$html .= '<div class="updated fade">' . "\n";
 									$html .= '<p>' . esc_html__( 'The course order has been saved.', 'sensei-lms' ) . '</p>' . "\n";
 									$html .= '</div>' . "\n";
@@ -1212,22 +1241,19 @@ class Sensei_Admin {
 	}
 
 	public function save_course_order( $order_string = '' ) {
-		global $wpdb;
 		$order = array();
 
 		$i = 1;
 		foreach ( explode( ',', $order_string ) as $course_id ) {
 			if ( $course_id ) {
-				$order[] = $course_id;
-
-				// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Performance improvement.
-				$wpdb->query(
-					$wpdb->prepare(
-						"UPDATE $wpdb->posts SET menu_order = %d WHERE ID = %d",
-						$i,
-						absint( $course_id )
-					)
+				$order[]     = $course_id;
+				$update_args = array(
+					'ID'         => absint( $course_id ),
+					'menu_order' => $i,
 				);
+
+				// If you face performance issues on Simple Sites, see https://github.com/Automattic/sensei/pull/7799.
+				wp_update_post( $update_args );
 
 				++$i;
 			}
@@ -1302,7 +1328,12 @@ class Sensei_Admin {
 	 * @return void
 	 */
 	public function lesson_order_screen() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nothing is modified.
+		$requested_course_id = isset( $_GET['course_id'] ) ? intval( $_GET['course_id'] ) : 0;
 
+		if ( $requested_course_id > 0 && ( 'course' !== get_post_type( $requested_course_id ) || ! Sensei_Course::can_current_user_edit_course( $requested_course_id ) ) ) {
+			wp_die( esc_html__( 'Insufficient permissions', 'sensei-lms' ) );
+		}
 		?>
 		<div id="<?php echo esc_attr( $this->lesson_order_page_slug ); ?>" class="wrap <?php echo esc_attr( $this->lesson_order_page_slug ); ?>">
 			<h1><?php esc_html_e( 'Order Lessons', 'sensei-lms' ); ?></h1>
@@ -1353,9 +1384,17 @@ class Sensei_Admin {
 			if ( isset( $_GET['course_id'] ) ) {
 				$course_id = intval( $_GET['course_id'] );
 				if ( $course_id > 0 ) {
+					// Include every course module so non-admin users do not submit a partial structure.
+					remove_filter( 'get_terms', array( Sensei()->modules, 'filter_module_terms' ), 20 );
+					remove_filter( 'get_object_terms', array( Sensei()->modules, 'filter_course_selected_terms' ), 20 );
+
 					$course_structure = $this->get_course_structure( $course_id );
-					$modules          = $this->get_course_structure( $course_structure, 'module' );
-					$has_lessons      = false;
+
+					add_filter( 'get_terms', array( Sensei()->modules, 'filter_module_terms' ), 20, 3 );
+					add_filter( 'get_object_terms', array( Sensei()->modules, 'filter_course_selected_terms' ), 20, 3 );
+
+					$modules     = $this->get_course_structure( $course_structure, 'module' );
+					$has_lessons = false;
 
 					// Form start.
 					$html .= '<form id="editgrouping" method="post" action="'
@@ -1476,11 +1515,17 @@ class Sensei_Admin {
 
 		if ( $course_id ) {
 			remove_filter( 'get_terms', array( Sensei()->modules, 'append_teacher_name_to_module' ), 70 );
+			// Ownership filters are for display only; saving a partial structure resets hidden modules.
+			remove_filter( 'get_terms', array( Sensei()->modules, 'filter_module_terms' ), 20 );
+			remove_filter( 'get_object_terms', array( Sensei()->modules, 'filter_course_selected_terms' ), 20 );
+
 			$course_structure = $this->get_course_structure( intval( $course_id ) );
+
+			// Restore the display-only filter early — it only appends teacher names and does not
+			// filter out terms, unlike the ownership filters which must remain off through save().
 			add_filter( 'get_terms', array( Sensei()->modules, 'append_teacher_name_to_module' ), 70, 3 );
 
-			$order = array_map( 'absint', explode( ',', $order_string ) );
-
+			$order            = array_map( 'absint', explode( ',', $order_string ) );
 			$course_structure = Sensei_Course_Structure::sort_structure( $course_structure, $order, 'lesson' );
 
 			// Sort module lessons.
@@ -1495,14 +1540,18 @@ class Sensei_Admin {
 					&& ! empty( $course_structure[ $key ]['lessons'] )
 				) {
 					// phpcs:ignore WordPress.Security.NonceVerification
-					$order = sanitize_text_field( wp_unslash( $_POST[ 'lesson-order-module-' . $module['id'] ] ) );
+					$order = sensei_request_text( $_POST[ 'lesson-order-module-' . $module['id'] ] );
 					$order = array_map( 'absint', explode( ',', $order ) );
 
 					$course_structure[ $key ]['lessons'] = Sensei_Course_Structure::sort_structure( $course_structure[ $key ]['lessons'], $order, 'lesson' );
 				}
 			}
 
-			if ( true === Sensei_Course_Structure::instance( $course_id )->save( $course_structure ) ) {
+			$save_result = Sensei_Course_Structure::instance( $course_id )->save( $course_structure );
+			add_filter( 'get_terms', array( Sensei()->modules, 'filter_module_terms' ), 20, 3 );
+			add_filter( 'get_object_terms', array( Sensei()->modules, 'filter_course_selected_terms' ), 20, 3 );
+
+			if ( true === $save_result ) {
 				return true;
 			}
 		}
@@ -1525,9 +1574,13 @@ class Sensei_Admin {
 	 * @return bool
 	 */
 	private function sync_lesson_order( array $lesson_ids, int $course_id ): bool {
-
 		remove_filter( 'get_terms', array( Sensei()->modules, 'append_teacher_name_to_module' ), 70 );
+		// Ownership filters are for display only; saving a partial structure resets hidden modules.
+		remove_filter( 'get_terms', array( Sensei()->modules, 'filter_module_terms' ), 20 );
+		remove_filter( 'get_object_terms', array( Sensei()->modules, 'filter_course_selected_terms' ), 20 );
+
 		$original_course_structure = $this->get_course_structure( $course_id );
+
 		add_filter( 'get_terms', array( Sensei()->modules, 'append_teacher_name_to_module' ), 70, 3 );
 
 		$lessons = [];
@@ -1567,6 +1620,8 @@ class Sensei_Admin {
 		// Save the new course structure.
 		$saved = Sensei_Course_Structure::instance( $course_id )
 			->save( $reordered_course_structure );
+		add_filter( 'get_terms', array( Sensei()->modules, 'filter_module_terms' ), 20, 3 );
+		add_filter( 'get_object_terms', array( Sensei()->modules, 'filter_course_selected_terms' ), 20, 3 );
 
 		return true === $saved;
 	}
@@ -1663,7 +1718,7 @@ class Sensei_Admin {
 	public function theme_compatibility_notices() {
 
 		if ( isset( $_GET['sensei_hide_notice'] ) ) {
-			switch ( esc_attr( $_GET['sensei_hide_notice'] ) ) {
+			switch ( sensei_request_text( $_GET['sensei_hide_notice'] ) ) {
 				case 'menu_settings':
 					add_user_meta( get_current_user_id(), 'sensei_hide_menu_settings_notice', true );
 					break;
@@ -1715,35 +1770,14 @@ class Sensei_Admin {
 		}
 	}
 
+	/**
+	 * Previously rendered a dashboard notice when the administration email did not
+	 * belong to an administrator user.
+	 *
+	 * @deprecated 4.26.3
+	 */
 	public function notify_if_admin_email_not_real_admin_user() {
-		$maybe_admin = get_user_by( 'email', get_bloginfo( 'admin_email' ) );
-
-		if ( false === $maybe_admin || false === user_can( $maybe_admin, 'manage_options' ) ) {
-			$general_settings_url         = '<a href="' . esc_url( admin_url( 'options-general.php' ) ) . '">' . esc_html__( 'Settings > General', 'sensei-lms' ) . '</a>';
-			$add_new_user_url             = '<a href="' . esc_url( admin_url( 'user-new.php' ) ) . '">' . esc_html__( 'add a new Administrator', 'sensei-lms' ) . '</a>';
-			$existing_administrators_link = '<a href="' . esc_url( admin_url( 'users.php?role=administrator' ) ) . '">' . esc_html__( 'existing Administrator', 'sensei-lms' ) . '</a>';
-			$current_setting              = get_bloginfo( 'admin_email' );
-
-			/*
-			 * translators: The %s placeholders are as follows:
-			 *
-			 * - A link to the General Settings page with the translated text "Settings > General".
-			 * - A link to add an admin user with the translated text "add a new Administrator".
-			 * - The current admin email address from the Settings.
-			 * - A link to view the existing admin users, with the translated text "existing Administrator".
-			 */
-			$warning = __( 'To prevent issues with Sensei LMS module names, your Email Address in %1$s should also belong to an Administrator user. You can either %2$s with the email address %3$s, or change that email address to match the email of an %4$s.', 'sensei-lms' );
-
-			?>
-			<div id="message" class="error sensei-message sensei-connect">
-				<p>
-					<strong>
-						<?php printf( esc_html( $warning ), wp_kses_post( $general_settings_url ), wp_kses_post( $add_new_user_url ), esc_html( $current_setting ), wp_kses_post( $existing_administrators_link ) ); ?>
-					</strong>
-				</p>
-			</div>
-			<?php
-		}
+		_deprecated_function( __METHOD__, '4.26.3' );
 	}
 
 	/**
@@ -1753,17 +1787,28 @@ class Sensei_Admin {
 	 * @access private
 	 */
 	public function ajax_log_event() {
-		// phpcs:disable WordPress.Security.NonceVerification
+		check_ajax_referer( 'sensei_log_event', 'nonce' );
+
+		if ( ! current_user_can( 'edit_courses' ) ) {
+			wp_die( '-1', 403 );
+		}
+
 		if ( ! isset( $_REQUEST['event_name'] ) ) {
 			wp_die();
 		}
 
-		$event_name = $_REQUEST['event_name'];
-		$properties = isset( $_REQUEST['properties'] ) ? $_REQUEST['properties'] : [];
+		$event_name = sensei_request_text( $_REQUEST['event_name'] );
+		// $_REQUEST['properties'] is a JSON string or array; string values are sanitized via sanitize_event_properties() after decoding below.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$properties = isset( $_REQUEST['properties'] ) ? wp_unslash( $_REQUEST['properties'] ) : array();
 
 		if ( is_string( $properties ) ) {
-			$properties = json_decode( stripslashes( $properties ), true );
+			$properties = json_decode( $properties, true );
 		}
+
+		// Sanitize string values only, preserving the JSON-decoded scalar types (int/float/bool/null)
+		// so logged event properties keep the same types and values they had before sanitization.
+		$properties = is_array( $properties ) ? $this->sanitize_event_properties( $properties ) : array();
 
 		// Set the source to js-event.
 		add_filter(
@@ -1774,7 +1819,29 @@ class Sensei_Admin {
 		);
 
 		sensei_log_event( $event_name, $properties );
-		// phpcs:enable WordPress.Security.NonceVerification
+	}
+
+	/**
+	 * Recursively sanitize the string values of an event property array.
+	 *
+	 * Non-string scalar values (int, float, bool, null) are returned untouched so the
+	 * logged event keeps the types produced by json_decode().
+	 *
+	 * @since 4.26.4
+	 *
+	 * @param array $properties Decoded event properties.
+	 * @return array The properties with their string values sanitized.
+	 */
+	private function sanitize_event_properties( array $properties ): array {
+		foreach ( $properties as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$properties[ $key ] = $this->sanitize_event_properties( $value );
+			} elseif ( is_string( $value ) ) {
+				$properties[ $key ] = sanitize_text_field( $value );
+			}
+		}
+
+		return $properties;
 	}
 
 	/**

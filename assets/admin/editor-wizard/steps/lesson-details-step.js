@@ -12,6 +12,7 @@ import { __ } from '@wordpress/i18n';
  */
 import LimitedTextControl from '../../../blocks/editor-components/limited-text-control';
 import detailsStepImage from '../../../images/details-step.png';
+import { removeRichTextAttributes } from '../../../shared/helpers/remove-rich-text-attributes';
 
 /**
  * Initial step for lesson creation wizard.
@@ -34,7 +35,9 @@ const LessonDetailsStep = ( { wizardData, setWizardData } ) => {
 		if ( lessonMeta && lessonMeta._initial_content ) {
 			setWizardData( {
 				...wizardData,
-				description: lessonMeta._initial_content,
+				description: removeRichTextAttributes(
+					lessonMeta._initial_content
+				),
 			} );
 		}
 	}, [ lessonMeta ] );
@@ -58,6 +61,7 @@ const LessonDetailsStep = ( { wizardData, setWizardData } ) => {
 						value={ lessonTitle }
 						onChange={ updateLessonTitle }
 						maxLength={ 40 }
+						autoFocus // eslint-disable-line jsx-a11y/no-autofocus
 					/>
 				</div>
 			</div>

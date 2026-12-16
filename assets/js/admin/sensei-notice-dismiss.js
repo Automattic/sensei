@@ -9,14 +9,15 @@ domReady( () => {
 	/**
 	 * Handle tasks present on the element if the element has the attribute "data-sensei-notice-tasks".
 	 *
-	 * @param  event The event to handle.
+	 * @param {Event} event The event to handle.
 	 */
 	const handleTasks = ( event ) => {
 		const { target } = event;
-		if ( ! target.dataset.senseiNoticeTasks ) {
+		const taskElement = target.closest( '[data-sensei-notice-tasks]' );
+		if ( ! taskElement ) {
 			return;
 		}
-		const tasks = JSON.parse( target.dataset.senseiNoticeTasks );
+		const tasks = JSON.parse( taskElement.dataset.senseiNoticeTasks );
 		if ( ! tasks ) {
 			return;
 		}
@@ -49,7 +50,7 @@ domReady( () => {
 	/**
 	 * Handle dismissing the notice by sending a request to the server.
 	 *
-	 * @param  element The DOM element of the container of the notice being dismissed.
+	 * @param {Element} element The DOM element of the container of the notice being dismissed.
 	 */
 	const handleDismiss = ( element ) => {
 		const formData = new FormData();

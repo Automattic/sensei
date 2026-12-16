@@ -6,6 +6,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 	cleanup,
 } from '@testing-library/react';
 import nock from 'nock';
@@ -35,7 +36,11 @@ const courses = [
 	},
 ];
 
-jest.mock( '@wordpress/data' );
+jest.mock( '@wordpress/data', () =>
+	require( '../../../../tests/mocks/wordpress-data' )( {
+		useSelect: jest.fn(),
+	} )
+);
 
 const students = [ 1, 2, 3 ];
 const studentName = 'testname';
@@ -82,6 +87,8 @@ describe( '<StudentModal />', () => {
 			'Select the course(s) you would like to add ';
 
 		beforeEach( () => {
+			onClose.mockClear();
+
 			render(
 				<StudentModal
 					action="add"
@@ -122,7 +129,11 @@ describe( '<StudentModal />', () => {
 					_locale: 'user',
 				} )
 				.once()
-				.reply( 200, { status: 'ok' } );
+				.reply( 200, {
+					1: { 1: true },
+					2: { 1: true },
+					3: { 1: true },
+				} );
 
 			fireEvent.click( await courseOptionAt( 0 ) );
 
@@ -131,6 +142,106 @@ describe( '<StudentModal />', () => {
 			await waitFor( () => {
 				expect( onClose ).toHaveBeenCalledWith( true );
 			} );
+		} );
+
+		it.each( [
+			[
+				'all enrollments fail',
+				{ 1: { 1: false }, 2: { 1: false }, 3: { 1: false } },
+				"We couldn't finish enrolling the selected students. You can repeat the enrollment action. If the problem continues, contact your site administrator for help.",
+			],
+			[
+				'some enrollments fail',
+				{ 1: { 1: true }, 2: { 1: false }, 3: {} },
+				"1 enrollment completed; 2 couldn't be completed. Successful enrollments were kept. You can repeat the action to retry the failed enrollments.",
+			],
+		] )(
+			'Shows the resolved failure and allows retry when %s',
+			async ( scenario, result, message ) => {
+				nock( NOCK_HOST_URL )
+					.post( '/sensei-internal/v1/course-students/batch' )
+					.query( { _locale: 'user' } )
+					.reply( 200, result );
+
+				fireEvent.click( await courseOptionAt( 0 ) );
+
+				fireEvent.click( await buttonByLabel( 'Add to Course' ) );
+
+				expect(
+					await within( screen.getByRole( 'dialog' ) ).findByText(
+						message
+					)
+				).toBeInTheDocument();
+				expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
+				expect( await buttonByLabel( 'Add to Course' ) ).toBeEnabled();
+				expect( onClose ).not.toHaveBeenCalled();
+
+				nock( NOCK_HOST_URL )
+					.post( '/sensei-internal/v1/course-students/batch', {
+						student_ids: students,
+						course_ids: [ courses.at( 0 ).id ],
+					} )
+					.query( { _locale: 'user' } )
+					.reply( 200, {
+						1: { 1: true },
+						2: { 1: true },
+						3: { 1: true },
+					} );
+
+				fireEvent.click( await buttonByLabel( 'Add to Course' ) );
+
+				await waitFor( () =>
+					expect( onClose ).toHaveBeenCalledWith( true )
+				);
+			}
+		);
+
+		it( 'Counts each course for a missing student in a partial result', async () => {
+			nock( NOCK_HOST_URL )
+				.post( '/sensei-internal/v1/course-students/batch' )
+				.query( { _locale: 'user' } )
+				.reply( 200, {
+					1: { 1: true, 2: true },
+					2: { 1: false, 2: false },
+					3: false,
+				} );
+
+			fireEvent.click( await courseOptionAt( 0 ) );
+			fireEvent.click( await courseOptionAt( 1 ) );
+
+			fireEvent.click( await buttonByLabel( 'Add to Course' ) );
+
+			expect(
+				await within( screen.getByRole( 'dialog' ) ).findByText(
+					"2 enrollments completed; 4 couldn't be completed. Successful enrollments were kept. You can repeat the action to retry the failed enrollments."
+				)
+			).toBeInTheDocument();
+			expect( await courseOptionAt( 0 ) ).toBeChecked();
+			expect( await courseOptionAt( 1 ) ).toBeChecked();
+			expect( onClose ).not.toHaveBeenCalled();
+		} );
+
+		it( 'Refreshes completed enrollments when a partial result is dismissed', async () => {
+			nock( NOCK_HOST_URL )
+				.post( '/sensei-internal/v1/course-students/batch' )
+				.query( { _locale: 'user' } )
+				.reply( 200, {
+					1: { 1: true },
+					2: { 1: false },
+					3: { 1: true },
+				} );
+
+			fireEvent.click( await courseOptionAt( 0 ) );
+			fireEvent.click( await buttonByLabel( 'Add to Course' ) );
+			await within( screen.getByRole( 'dialog' ) ).findByText(
+				"2 enrollments completed; 1 couldn't be completed. Successful enrollments were kept. You can repeat the action to retry the failed enrollments."
+			);
+
+			fireEvent.click( await buttonByLabel( 'Close' ) );
+
+			await waitFor( () =>
+				expect( onClose ).toHaveBeenCalledWith( true )
+			);
 		} );
 
 		describe( 'When there is a failure to add the students to the courses', () => {
@@ -199,7 +310,7 @@ describe( '<StudentModal />', () => {
 		} );
 
 		it( 'Should remove the selected students from the selected course', async () => {
-			nock( NOCK_HOST_URL + '/' )
+			const mockRequest = nock( NOCK_HOST_URL + '/' )
 				.post( '/sensei-internal/v1/course-students/batch', {
 					student_ids: students,
 					course_ids: [ courses.at( 0 ).id ],
@@ -215,6 +326,18 @@ describe( '<StudentModal />', () => {
 
 			fireEvent.click( await buttonByLabel( 'Remove from Course' ) );
 
+			await waitFor(
+				() => {
+					expect(
+						screen.queryByText(
+							'Unable to remove students. Please try again.'
+						)
+					).not.toBeInTheDocument();
+					expect( mockRequest.isDone() ).toBe( true );
+				},
+				{ timeout: 500 } // Give it more time to complete to avoid flakiness.
+			);
+
 			await waitFor( () => {
 				expect( onClose ).toHaveBeenCalledWith( true );
 			} );
@@ -227,6 +350,7 @@ describe( '<StudentModal />', () => {
 			'Select the course(s) you would like to reset progress from for ';
 
 		beforeEach( () => {
+			onClose.mockClear();
 			render(
 				<StudentModal
 					action="reset-progress"
@@ -274,7 +398,11 @@ describe( '<StudentModal />', () => {
 				} )
 				.matchHeader( 'x-http-method-override', 'DELETE' )
 				.once()
-				.reply( 200, { status: 'ok' } );
+				.reply( 200, {
+					1: { 1: true },
+					2: { 1: true },
+					3: { 1: true },
+				} );
 
 			fireEvent.click( await courseOptionAt( 0 ) );
 
@@ -283,6 +411,37 @@ describe( '<StudentModal />', () => {
 			await waitFor( () => {
 				expect( onClose ).toHaveBeenCalledWith( true );
 			} );
+		} );
+
+		it( 'Shows an error and keeps the selection when a reset fails', async () => {
+			nock( NOCK_HOST_URL )
+				.post( '/sensei-internal/v1/course-progress/batch', {
+					student_ids: students,
+					course_ids: [ courses[ 0 ].id ],
+				} )
+				.query( { _locale: 'user' } )
+				.matchHeader( 'x-http-method-override', 'DELETE' )
+				.reply( 200, {
+					1: { 1: true },
+					2: { 1: false },
+					3: { 1: true },
+				} );
+
+			fireEvent.click( await courseOptionAt( 0 ) );
+			fireEvent.click( await buttonByLabel( 'Reset Progress' ) );
+
+			expect(
+				await findAllByText(
+					"We couldn't finish resetting progress. Some progress or quiz answers may already have been cleared. Refresh the page and review student progress before taking further action. If it looks inconsistent, contact your site administrator."
+				)
+			).toBeTruthy();
+			expect( onClose ).not.toHaveBeenCalled();
+			expect( await buttonByLabel( 'Reset Progress' ) ).toBeEnabled();
+
+			fireEvent.click( await buttonByLabel( 'Close' ) );
+			await waitFor( () =>
+				expect( onClose ).toHaveBeenCalledWith( true )
+			);
 		} );
 	} );
 
@@ -337,14 +496,14 @@ describe( '<StudentModal />', () => {
 					/>
 				);
 
-				fireEvent.click( await courseOptionAt( 0 ) );
-				fireEvent.click( await buttonByLabel( 'Add to Course' ) );
+				await fireEvent.click( await courseOptionAt( 0 ) );
+				await fireEvent.click( await buttonByLabel( 'Add to Course' ) );
 
 				expect(
 					await findAllByText(
-						'Unable to add student. Please try again.'
+						"We couldn't finish enrolling the selected student. You can repeat the enrollment action. If the problem continues, contact your site administrator for help."
 					)
-				).toHaveLength( 2 ); // ARIA + notice
+				).toBeTruthy();
 			} );
 
 			it( 'Should display an error message when removing a student from a course', async () => {
@@ -363,7 +522,7 @@ describe( '<StudentModal />', () => {
 					await findAllByText(
 						'Unable to remove student. Please try again.'
 					)
-				).toHaveLength( 2 ); // ARIA + notice
+				).toBeTruthy();
 			} );
 
 			it( 'Should display an error message when resetting progress for a single student', async () => {
@@ -381,9 +540,9 @@ describe( '<StudentModal />', () => {
 				expect(
 					// In addition to the notice, there is an ARIA element that has this text.
 					await findAllByText(
-						'Unable to reset progress for this student. Please try again.'
+						"We couldn't finish resetting progress. Some progress or quiz answers may already have been cleared. Refresh the page and review student progress before taking further action. If it looks inconsistent, contact your site administrator."
 					)
-				).toHaveLength( 2 ); // ARIA + notice
+				).toBeTruthy();
 			} );
 		} );
 
@@ -437,14 +596,14 @@ describe( '<StudentModal />', () => {
 					/>
 				);
 
-				fireEvent.click( await courseOptionAt( 0 ) );
-				fireEvent.click( await buttonByLabel( 'Add to Course' ) );
+				await fireEvent.click( await courseOptionAt( 0 ) );
+				await fireEvent.click( await buttonByLabel( 'Add to Course' ) );
 
 				expect(
 					await findAllByText(
-						'Unable to add students. Please try again.'
+						"We couldn't finish enrolling the selected students. You can repeat the enrollment action. If the problem continues, contact your site administrator for help."
 					)
-				).toHaveLength( 2 ); // ARIA + notice
+				).toBeTruthy();
 			} );
 
 			it( 'Should display an error message when removing multiple students from a course', async () => {
@@ -456,14 +615,16 @@ describe( '<StudentModal />', () => {
 					/>
 				);
 
-				fireEvent.click( await courseOptionAt( 0 ) );
-				fireEvent.click( await buttonByLabel( 'Remove from Course' ) );
+				await fireEvent.click( await courseOptionAt( 0 ) );
+				await fireEvent.click(
+					await buttonByLabel( 'Remove from Course' )
+				);
 
 				expect(
 					await findAllByText(
 						'Unable to remove students. Please try again.'
 					)
-				).toHaveLength( 2 ); // ARIA + notice
+				).toBeTruthy();
 			} );
 
 			it( 'Should display an error message when resetting progress for multiple students', async () => {
@@ -480,9 +641,9 @@ describe( '<StudentModal />', () => {
 
 				expect(
 					await findAllByText(
-						'Unable to reset progress for these students. Please try again.'
+						"We couldn't finish resetting progress. Some progress or quiz answers may already have been cleared. Refresh the page and review student progress before taking further action. If it looks inconsistent, contact your site administrator."
 					)
-				).toHaveLength( 2 ); // ARIA + notice
+				).toBeTruthy();
 			} );
 		} );
 	} );

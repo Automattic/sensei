@@ -86,8 +86,10 @@ class Sensei_Grading_User_Quiz {
 	 * This view is shown when grading a quiz for a single user in admin under grading
 	 *
 	 * @since  1.3.0
+	 *
+	 * @param array $submitted_input Values from a failed grading request, if any.
 	 */
-	public function display() {
+	public function display( $submitted_input = array() ) {
 		// Get data for the user.
 		$questions = $this->build_data_array();
 
@@ -115,15 +117,8 @@ class Sensei_Grading_User_Quiz {
 			<div class="clear"></div><br/>
 			<?php
 
-			$lesson_status_id = Sensei_Utils::sensei_get_activity_value(
-				array(
-					'post_id' => $this->lesson_id,
-					'user_id' => $this->user_id,
-					'type'    => 'sensei_lesson_status',
-					'field'   => 'comment_ID',
-				)
-			);
-			$user_quiz_grade  = get_comment_meta( $lesson_status_id, 'grade', true );
+			$submission      = Sensei()->quiz_submission_repository->get( $this->quiz_id, $this->user_id );
+			$user_quiz_grade = $submission ? $submission->get_final_grade() : '';
 
 			foreach ( $questions as $question ) {
 				$question_id = $question->ID;
@@ -143,6 +138,12 @@ class Sensei_Grading_User_Quiz {
 				if ( ! $correct_feedback && ! $incorrect_feedback ) {
 					$custom_feedback = $question_answer_notes;
 				}
+				if ( isset( $submitted_input['questions_feedback'] )
+					&& is_array( $submitted_input['questions_feedback'] )
+					&& array_key_exists( $question_id, $submitted_input['questions_feedback'] ) ) {
+					$submitted_feedback = $submitted_input['questions_feedback'][ $question_id ];
+					$custom_feedback    = is_string( $submitted_feedback ) ? wp_kses_post( $submitted_feedback ) : '';
+				}
 
 				$question_grade_total = Sensei()->question->get_question_grade( $question_id );
 				$quiz_grade_total    += $question_grade_total;
@@ -155,8 +156,8 @@ class Sensei_Grading_User_Quiz {
 				switch ( $type ) {
 					case 'boolean':
 						$type_name           = __( 'True/False', 'sensei-lms' );
-						$right_answer        = ucfirst( $right_answer );
-						$user_answer_content = ucfirst( $user_answer_content );
+						$right_answer        = ucfirst( (string) $right_answer );
+						$user_answer_content = ucfirst( (string) $user_answer_content );
 						$grade_type          = 'auto-grade';
 						break;
 					case 'multiple-choice':
@@ -204,14 +205,14 @@ class Sensei_Grading_User_Quiz {
 						// Get uploaded file.
 						if ( $user_answer_content ) {
 							$attachment_id = $user_answer_content;
-							if ( 0 < intval( $attachment_id ) ) {
+							if ( Sensei_Quiz::is_file_uploaded_by_user( $attachment_id, $user_id ) ) {
 								$answer_media_url      = wp_get_attachment_url( $attachment_id );
 								$filename_raw          = basename( $answer_media_url );
 								$answer_media_filename = self::remove_hash_prefix( $filename_raw );
 
 								if ( $answer_media_url && $answer_media_filename ) {
 									// translators: Placeholder %1$s is a link to the submitted file.
-									$user_answer_content = sprintf( __( 'Submitted file: %1$s', 'sensei-lms' ), '<a href="' . esc_url( $answer_media_url ) . '" target="_blank">' . esc_html( $answer_media_filename ) . '</a>' );
+									$user_answer_content = sprintf( __( 'Submitted file: %1$s', 'sensei-lms' ), '<a href="' . esc_url( $answer_media_url ) . '" target="_blank" download>' . esc_html( $answer_media_filename ) . '</a>' );
 								}
 							}
 						} else {
@@ -267,7 +268,12 @@ class Sensei_Grading_User_Quiz {
 
 				$graded_class        = '';
 				$user_question_grade = Sensei()->quiz->get_user_question_grade( $lesson_id, $question_id, $user_id );
-				$graded_class        = 'ungraded';
+				$grade_field         = 'question_' . $question_id . '_grade';
+				if ( array_key_exists( $grade_field, $submitted_input ) && is_scalar( $submitted_input[ $grade_field ] ) ) {
+					$submitted_grade     = (string) $submitted_input[ $grade_field ];
+					$user_question_grade = '' === $submitted_grade ? false : absint( $submitted_grade );
+				}
+				$graded_class = 'ungraded';
 
 				// Question with no grade value associated with it.
 				if ( 0 === $question_grade_total ) {
@@ -276,19 +282,12 @@ class Sensei_Grading_User_Quiz {
 					$user_question_grade = 0;
 					$graded_count++;
 				} else {
-					$user_right = intval( $user_question_grade ) > 0;
-					// The user's grade will be 0 if they answered incorrectly.
-					// Don't set a grade for questions that are part of an auto-graded quiz, but that must be manually graded.
-					$user_wrong =
-						( 'manual' === $quiz_grade_type && 0 === $user_question_grade )
-						|| ( 'auto' === $quiz_grade_type && 'manual-grade' === $grade_type && 0 === $user_question_grade );
+					$graded_class = self::get_question_graded_class( $quiz_grade_type, $user_question_grade );
 
-					if ( $user_right ) {
-						$graded_class           = 'user_right';
+					if ( 'user_right' === $graded_class ) {
 						$user_quiz_grade_total += $user_question_grade;
 						$graded_count++;
-					} elseif ( $user_wrong ) {
-						$graded_class        = 'user_wrong';
+					} elseif ( 'user_wrong' === $graded_class ) {
 						$user_question_grade = 0;
 						$graded_count++;
 					}
@@ -305,7 +304,7 @@ class Sensei_Grading_User_Quiz {
 							<input type="hidden" class="question_total_grade" name="question_total_grade" value="<?php echo esc_attr( $question_grade_total ); ?>" />
 							<span class="grading-mark icon_right"><input type="radio" class="<?php echo esc_attr( 'question_' . $question_id . '_right_option' ); ?>" name="<?php echo esc_attr( 'question_' . $question_id ); ?>" value="right" <?php checked( $graded_class, 'user_right', true ); ?> /></span>
 							<span class="grading-mark icon_wrong"><input type="radio" class="<?php echo esc_attr( 'question_' . $question_id . '_wrong_option' ); ?>" name="<?php echo esc_attr( 'question_' . $question_id ); ?>" value="wrong" <?php checked( $graded_class, 'user_wrong', true ); ?> /></span>
-							<input type="number" class="question-grade" name="<?php echo esc_attr( 'question_' . $question_id . '_grade' ); ?>" id="<?php echo esc_attr( 'question_' . $question_id . '_grade' ); ?>" value="<?php echo esc_attr( $user_question_grade ); ?>" min="0" max="<?php echo esc_attr( $question_grade_total ); ?>" />
+							<input type="number" class="question-grade" name="<?php echo esc_attr( 'question_' . $question_id . '_grade' ); ?>" id="<?php echo esc_attr( 'question_' . $question_id . '_grade' ); ?>" value="<?php echo esc_attr( (string) $user_question_grade ); ?>" min="0" max="<?php echo esc_attr( $question_grade_total ); ?>" />
 							<span class="question-grade-total"><?php echo esc_html( $question_grade_total ); ?></span>
 						</div>
 					</div>
@@ -349,10 +348,14 @@ class Sensei_Grading_User_Quiz {
 							 */
 							$_user_answer = apply_filters( 'sensei_answer_text', $_user_answer );
 
-							$html = wp_kses_post( $_user_answer );
-							$html = '<html><head><title></title></head><body>' . $html . '</body></html>';
+							$html    = wp_kses_post( $_user_answer );
+							$html    = '<html><head><title></title></head><body>' . $html . '</body></html>';
+							$sandbox = 'allow-same-origin';
+							if ( 'file-upload' === $type ) {
+								$sandbox .= ' allow-popups allow-downloads';
+							}
 							?>
-							<iframe class="user-answer" srcdoc="<?php echo esc_attr( $html ); ?>" sandbox="allow-same-origin" height="auto"></iframe>
+							<iframe class="user-answer" srcdoc="<?php echo esc_attr( $html ); ?>" sandbox="<?php echo esc_attr( $sandbox ); ?>" height="auto"></iframe>
 							<?php
 						}
 						?>
@@ -400,14 +403,14 @@ class Sensei_Grading_User_Quiz {
 			}
 
 			?>
-			<input type="hidden" name="total_grade" id="total_grade" value="<?php echo esc_attr( $user_quiz_grade_total ); ?>" />
+			<input type="hidden" name="total_grade" id="total_grade" value="<?php echo esc_attr( (string) $user_quiz_grade_total ); ?>" />
 			<input type="hidden" name="total_questions" id="total_questions" value="<?php echo esc_attr( $count ); ?>" />
 			<input type="hidden" name="quiz_grade_total" id="quiz_grade_total" value="<?php echo esc_attr( $quiz_grade_total ); ?>" />
 			<input type="hidden" name="total_graded_questions" id="total_graded_questions" value="<?php echo esc_attr( $graded_count ); ?>" />
 			<input type="hidden" name="all_questions_graded" id="all_questions_graded" value="<?php echo esc_attr( $all_graded ); ?>" />
 			<div class="total_grade_display">
 				<span><?php esc_attr_e( 'Grade:', 'sensei-lms' ); ?></span>
-				<span class="total_grade_total"><?php echo esc_html( $user_quiz_grade_total ); ?></span> / <span class="quiz_grade_total"><?php echo esc_html( $quiz_grade_total ); ?></span> (<span class="total_grade_percent"><?php echo esc_html( $quiz_grade ); ?></span>%)
+				<span class="total_grade_total"><?php echo esc_html( (string) $user_quiz_grade_total ); ?></span> / <span class="quiz_grade_total"><?php echo esc_html( $quiz_grade_total ); ?></span> (<span class="total_grade_percent"><?php echo esc_html( $quiz_grade ); ?></span>%)
 			</div>
 			<div class="buttons">
 				<input type="submit" value="<?php esc_attr_e( 'Save', 'sensei-lms' ); ?>" class="grade-button button-primary" title="Saves grades as currently marked on this page" />
@@ -417,6 +420,31 @@ class Sensei_Grading_User_Quiz {
 			<div class="clear"></div>
 		</form>
 		<?php
+	}
+
+	/**
+	 * Determine the graded CSS class for a quiz question.
+	 *
+	 * Returns 'user_right' when the stored grade is positive, 'user_wrong' when a graded
+	 * quiz has recorded 0 points for the question, and 'ungraded' otherwise.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @param string $quiz_grade_type     Quiz grading mode: 'auto' or 'manual'.
+	 * @param mixed  $user_question_grade Stored grade value, or false if not yet graded.
+	 * @return string 'user_right', 'user_wrong', or 'ungraded'.
+	 */
+	private static function get_question_graded_class( $quiz_grade_type, $user_question_grade ) {
+		if ( intval( $user_question_grade ) > 0 ) {
+			return 'user_right';
+		}
+
+		$is_graded_quiz = 'manual' === $quiz_grade_type || 'auto' === $quiz_grade_type;
+		if ( $is_graded_quiz && 0 === $user_question_grade ) {
+			return 'user_wrong';
+		}
+
+		return 'ungraded';
 	}
 }
 

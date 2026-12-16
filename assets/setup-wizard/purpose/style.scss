@@ -1,6 +1,7 @@
-$checked-color: #000000;
+$checked-color: #000;
 
 .sensei-setup-wizard {
+
 	&__purpose-list {
 		list-style: none;
 		margin: 0 0 32px;
@@ -11,7 +12,7 @@ $checked-color: #000000;
 	&__purpose-item {
 		padding: 18px;
 		margin-bottom: 18px;
-		border: 1px solid #92A198;
+		border: 1px solid #92a198;
 		border-radius: 8px;
 		transition: 0.3s border-color;
 
@@ -31,7 +32,7 @@ $checked-color: #000000;
 			}
 		}
 
-		.components-checkbox-control__input[type=checkbox] {
+		.components-checkbox-control__input[type="checkbox"] {
 			border-color: #757575;
 			background-color: transparent;
 
@@ -44,12 +45,12 @@ $checked-color: #000000;
 
 	&__purpose-children {
 		display: block;
-		padding: 5px 0 0 36px;
+		padding: 5px 0 0 32px;
 		font-size: 14px;
 		opacity: 0.6;
 
 		@media (min-width: $small-screen-break) {
-			padding-left: 32px;
+			padding-left: 24px;
 		}
 	}
 

@@ -38,6 +38,36 @@ class Sensei_Export_Lessons_Tests extends WP_UnitTestCase {
 
 
 	/**
+	 * A non-empty job selection restricts the export to the chosen post IDs.
+	 */
+	public function testExport_JobSelectionPresent_ExportsOnlySelectedPosts() {
+		$included = $this->factory->lesson->create();
+		$this->factory->lesson->create();
+
+		$result = $this->export( array( 'lesson' => array( $included ) ) );
+		$rows   = array_values( array_filter( $result ) );
+
+		self::assertCount( 1, $rows, 'Only the selected lesson should be exported.' );
+		self::assertSame( strval( $included ), $rows[0]['id'], 'Exported lesson ID should match the selection.' );
+	}
+
+	/**
+	 * A lesson whose status is outside the supported set is exported as `draft`.
+	 */
+	public function testGetPostFields_LessonStatusUnsupported_ExportsAsDraft() {
+		$this->factory->lesson->create_and_get(
+			array(
+				'post_status' => 'future',
+				'post_date'   => '2099-01-01 00:00:00',
+			)
+		);
+
+		$result = $this->export();
+
+		self::assertSame( 'draft', $result[0]['status'] );
+	}
+
+	/**
 	 * Test that lesson details are exported correctly.
 	 */
 	public function testLessonContentExported() {
@@ -76,7 +106,7 @@ class Sensei_Export_Lessons_Tests extends WP_UnitTestCase {
 
 		$this->assertArraySubset(
 			[
-				'image' => 'http://example.org/wp-content/uploads/lesson-img.png',
+				'image' => wp_get_attachment_url( $thumbnail_id ),
 			],
 			$result[0]
 		);

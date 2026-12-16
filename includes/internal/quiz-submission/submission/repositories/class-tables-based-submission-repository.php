@@ -9,6 +9,11 @@ namespace Sensei\Internal\Quiz_Submission\Submission\Repositories;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Sensei\Internal\Cache_Prefix;
+use Sensei\Internal\Persistence_Exception;
+use Sensei\Internal\Quiz_Submission\Answer\Repositories\Tables_Based_Answer_Repository;
+use Sensei\Internal\Quiz_Submission\Grade\Repositories\Tables_Based_Grade_Repository;
+use Sensei\Internal\Services\Progress_Storage_Settings;
 use Sensei\Internal\Quiz_Submission\Submission\Models\Submission_Interface;
 use Sensei\Internal\Quiz_Submission\Submission\Models\Tables_Based_Submission;
 use wpdb;
@@ -25,6 +30,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 4.16.1
  */
 class Tables_Based_Submission_Repository implements Submission_Repository_Interface {
+	use Cache_Prefix;
+
+	/**
+	 * Cache group for quiz submissions.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @var string
+	 */
+	private const CACHE_GROUP = 'sensei_quiz_submissions';
+
 	/**
 	 * WordPress database object.
 	 *
@@ -53,8 +69,9 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 	 * @param float|null $final_grade The final grade.
 	 *
 	 * @return Submission_Interface The quiz submission.
+	 * @throws \Sensei\Internal\Persistence_Exception If required quiz data cannot be persisted.
 	 */
-	public function create( int $quiz_id, int $user_id, float $final_grade = null ): Submission_Interface {
+	public function create( int $quiz_id, int $user_id, ?float $final_grade = null ): Submission_Interface {
 		/**
 		 * Filters the quiz ID when quiz submission is created.
 		 *
@@ -65,12 +82,12 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 		 * @param {int} $quiz_id The quiz ID.
 		 * @return {int} The quiz ID.
 		 */
-		$quiz_id = apply_filters( 'sensei_quiz_submission_create_quiz_id', $quiz_id );
+		$quiz_id = (int) apply_filters( 'sensei_quiz_submission_create_quiz_id', $quiz_id );
 
 		$current_datetime = new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
 		$date_format      = 'Y-m-d H:i:s';
 
-		$this->wpdb->insert(
+		$result = $this->wpdb->insert(
 			$this->get_table_name(),
 			[
 				'quiz_id'     => $quiz_id,
@@ -88,7 +105,20 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 			]
 		);
 
-		return new Tables_Based_Submission(
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception(
+				'quiz_submission',
+				'tables',
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception context contains numeric IDs.
+				$quiz_id,
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception context contains numeric IDs.
+				$user_id,
+				'insert_failed'
+			);
+		}
+
+		$submission = new Tables_Based_Submission(
 			$this->wpdb->insert_id,
 			$quiz_id,
 			$user_id,
@@ -96,6 +126,12 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 			$current_datetime,
 			$current_datetime
 		);
+
+		if ( $this->wpdb->insert_id && Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_set( self::get_prefixed_key( $this->get_cache_key( $quiz_id, $user_id ), self::CACHE_GROUP ), $submission, self::CACHE_GROUP );
+		}
+
+		return $submission;
 	}
 
 	/**
@@ -108,8 +144,9 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 	 * @param float|null $final_grade The final grade.
 	 *
 	 * @return Submission_Interface The quiz submission.
+	 * @throws \Sensei\Internal\Persistence_Exception If required quiz data cannot be persisted.
 	 */
-	public function get_or_create( int $quiz_id, int $user_id, float $final_grade = null ): Submission_Interface {
+	public function get_or_create( int $quiz_id, int $user_id, ?float $final_grade = null ): Submission_Interface {
 		/**
 		 * Filters the quiz ID when quiz submission is created.
 		 *
@@ -120,7 +157,7 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 		 * @param {int} $quiz_id The quiz ID.
 		 * @return {int} The quiz ID.
 		 */
-		$quiz_id = apply_filters( 'sensei_quiz_submission_get_or_create_quiz_id', $quiz_id );
+		$quiz_id = (int) apply_filters( 'sensei_quiz_submission_get_or_create_quiz_id', $quiz_id );
 
 		$submission = $this->get( $quiz_id, $user_id );
 
@@ -152,7 +189,16 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 		 * @param {int} $quiz_id The quiz ID.
 		 * @return {int} The quiz ID.
 		 */
-		$quiz_id = apply_filters( 'sensei_quiz_submission_get_quiz_id', $quiz_id );
+		$quiz_id = (int) apply_filters( 'sensei_quiz_submission_get_quiz_id', $quiz_id );
+
+		$cache_key = $this->get_cache_key( $quiz_id, $user_id );
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			$cached = wp_cache_get( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), self::CACHE_GROUP );
+			if ( false !== $cached ) {
+				return self::$cache_not_found === $cached ? null : $cached;
+			}
+		}
 
 		$query = $this->wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -165,10 +211,14 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 		$row = $this->wpdb->get_row( $query );
 
 		if ( ! $row ) {
+			if ( Progress_Storage_Settings::is_cache_enabled() ) {
+				wp_cache_set( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), self::$cache_not_found, self::CACHE_GROUP );
+			}
+
 			return null;
 		}
 
-		return new Tables_Based_Submission(
+		$submission = new Tables_Based_Submission(
 			(int) $row->id,
 			(int) $row->quiz_id,
 			(int) $row->user_id,
@@ -176,6 +226,12 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 			new DateTimeImmutable( $row->created_at, new DateTimeZone( 'UTC' ) ),
 			new DateTimeImmutable( $row->updated_at, new DateTimeZone( 'UTC' ) )
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_set( self::get_prefixed_key( $cache_key, self::CACHE_GROUP ), $submission, self::CACHE_GROUP );
+		}
+
+		return $submission;
 	}
 
 	/**
@@ -205,7 +261,7 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 
 		$query = $this->wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			"SELECT question_id FROM {$quiz_answers_table} WHERE submission_id = %d",
+			"SELECT question_id FROM {$quiz_answers_table} WHERE submission_id = %d ORDER BY id ASC",
 			$submission_id
 		);
 
@@ -221,12 +277,13 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 	 * @internal
 	 *
 	 * @param Submission_Interface $submission The quiz submission.
+	 * @throws \Sensei\Internal\Persistence_Exception If required quiz data cannot be persisted.
 	 */
 	public function save( Submission_Interface $submission ): void {
 		$updated_at = new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
 		$submission->set_updated_at( $updated_at );
 
-		$this->wpdb->update(
+		$result = $this->wpdb->update(
 			$this->get_table_name(),
 			[
 				'final_grade' => $submission->get_final_grade(),
@@ -243,6 +300,15 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 				'%d',
 			]
 		);
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_delete( self::get_prefixed_key( $this->get_cache_key( $submission->get_quiz_id(), $submission->get_user_id() ), self::CACHE_GROUP ), self::CACHE_GROUP );
+		}
+
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception( 'quiz_submission', 'tables', $submission->get_quiz_id(), $submission->get_user_id(), 'update_failed', 'save' );
+		}
 	}
 
 	/**
@@ -251,9 +317,10 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 	 * @internal
 	 *
 	 * @param Submission_Interface $submission The quiz submission.
+	 * @throws Persistence_Exception If the submission row cannot be deleted.
 	 */
 	public function delete( Submission_Interface $submission ): void {
-		$this->wpdb->delete(
+		$result = $this->wpdb->delete(
 			$this->get_table_name(),
 			[
 				'quiz_id' => $submission->get_quiz_id(),
@@ -264,6 +331,73 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 				'%d',
 			]
 		);
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages contain safe diagnostics and are not rendered.
+			throw new Persistence_Exception( 'quiz_submission', 'tables', $submission->get_quiz_id(), $submission->get_user_id(), 'delete_failed', 'delete' );
+		}
+
+		if ( Progress_Storage_Settings::is_cache_enabled() ) {
+			wp_cache_delete( self::get_prefixed_key( $this->get_cache_key( $submission->get_quiz_id(), $submission->get_user_id() ), self::CACHE_GROUP ), self::CACHE_GROUP );
+		}
+	}
+
+	/**
+	 * Delete a student's submission and its grades and answers for one quiz.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @param int $user_id The student ID.
+	 * @throws Persistence_Exception If required data cannot be deleted.
+	 */
+	public function delete_for_student( int $quiz_id, int $user_id ): void {
+		$submission = $this->get( $quiz_id, $user_id );
+		if ( ! $submission ) {
+			return;
+		}
+
+		( new Tables_Based_Grade_Repository( $this->wpdb ) )->delete_all( $submission );
+		( new Tables_Based_Answer_Repository( $this->wpdb ) )->delete_all( $submission );
+		$this->delete( $submission );
+	}
+
+	/**
+	 * Delete every student's submission, grades, and answers for one quiz.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @throws Persistence_Exception If submissions cannot be read or required data cannot be deleted.
+	 */
+	public function delete_for_quiz( int $quiz_id ): void {
+		$query = $this->wpdb->prepare( 'SELECT user_id FROM %i WHERE quiz_id = %d', $this->get_table_name(), $quiz_id );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared with placeholders above.
+		$result = $this->wpdb->query( $query );
+		if ( false === $result ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Safe persistence diagnostics.
+			throw new Persistence_Exception( 'quiz_submission', 'tables', $quiz_id, 0, 'lookup_failed', 'delete' );
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Read the successful SELECT above without running another query.
+		$user_ids = $this->wpdb->get_col( null );
+		foreach ( $user_ids as $user_id ) {
+			$this->delete_for_student( $quiz_id, (int) $user_id );
+		}
+	}
+
+	/**
+	 * Get the cache key for a quiz submission.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @param int $quiz_id The quiz ID.
+	 * @param int $user_id The user ID.
+	 * @return string The cache key.
+	 */
+	private function get_cache_key( int $quiz_id, int $user_id ): string {
+		return $quiz_id . '_' . $user_id;
 	}
 
 	/**

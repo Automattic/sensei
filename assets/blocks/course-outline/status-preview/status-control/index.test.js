@@ -63,10 +63,10 @@ describe( '<StatusControl />', () => {
 				setStatus={ setStatusMock }
 			/>
 		);
-		userEvent.click( getByLabelText( 'Completed' ) );
-		expect( setStatusMock ).toBeCalledWith( Status.COMPLETED );
+		await userEvent.click( getByLabelText( 'Completed' ) );
+		expect( setStatusMock ).toHaveBeenCalledWith( Status.COMPLETED );
 
-		userEvent.click( getByLabelText( 'In Progress' ) );
-		expect( setStatusMock ).toBeCalledWith( Status.IN_PROGRESS );
+		await userEvent.click( getByLabelText( 'In Progress' ) );
+		expect( setStatusMock ).toHaveBeenCalledWith( Status.IN_PROGRESS );
 	} );
 } );

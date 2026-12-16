@@ -37,6 +37,35 @@ class Sensei_Export_Questions_Tests extends WP_UnitTestCase {
 	}
 
 
+	/**
+	 * A non-empty job selection restricts the export to the chosen post IDs.
+	 */
+	public function testExport_JobSelectionPresent_ExportsOnlySelectedPosts() {
+		$included = $this->factory->question->create();
+		$this->factory->question->create();
+
+		$result = $this->export( array( 'question' => array( $included ) ) );
+		$rows   = array_values( array_filter( $result ) );
+
+		self::assertCount( 1, $rows, 'Only the selected question should be exported.' );
+		self::assertSame( strval( $included ), $rows[0]['id'], 'Exported question ID should match the selection.' );
+	}
+
+	/**
+	 * A question whose status is outside the supported set is exported as `draft`.
+	 */
+	public function testGetPostFields_QuestionStatusUnsupported_ExportsAsDraft() {
+		global $wpdb;
+		$question_id = $this->factory->question->create();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Forcing an unsupported status directly is the most reliable way to set it up.
+		$wpdb->update( $wpdb->posts, array( 'post_status' => 'future' ), array( 'ID' => $question_id ) );
+		clean_post_cache( $question_id );
+
+		$result = $this->export();
+
+		self::assertSame( 'draft', $result[0]['status'] );
+	}
+
 	public function testQuestionDataExported() {
 
 		$this->factory->question->create(
@@ -72,7 +101,6 @@ class Sensei_Export_Questions_Tests extends WP_UnitTestCase {
 			],
 			$result[0]
 		);
-
 	}
 
 	public function testQuestionCategoriesExported() {
@@ -133,7 +161,7 @@ class Sensei_Export_Questions_Tests extends WP_UnitTestCase {
 
 		$this->assertArraySubset(
 			[
-				'media' => 'http://example.org/wp-content/uploads/question-img.jpg',
+				'media' => wp_get_attachment_url( $image_id ),
 			],
 			$result[0]
 		);
@@ -159,7 +187,7 @@ class Sensei_Export_Questions_Tests extends WP_UnitTestCase {
 
 		$this->assertArraySubset(
 			[
-				'media' => 'http://example.org/wp-content/uploads/question-sound.mp3',
+				'media' => wp_get_attachment_url( $image_id ),
 			],
 			$result[0]
 		);

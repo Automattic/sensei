@@ -6,7 +6,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 /**
  * WordPress dependencies
  */
-import { DOWN } from '@wordpress/keycodes';
 import { useSelect } from '@wordpress/data';
 
 /**
@@ -14,7 +13,11 @@ import { useSelect } from '@wordpress/data';
  */
 import { StudentActionMenu } from './index';
 
-jest.mock( '@wordpress/data' );
+jest.mock( '@wordpress/data', () =>
+	require( '../../../../tests/mocks/wordpress-data' )( {
+		useSelect: jest.fn(),
+	} )
+);
 
 const studentName = 'johndoe';
 const studentDisplayName = 'John Doe';
@@ -38,10 +41,7 @@ describe( '<StudentActionMenu />', () => {
 		const button = screen.getByRole( 'button' );
 
 		button.focus();
-		fireEvent.keyDown( button, {
-			keyCode: DOWN,
-			preventDefault: () => {},
-		} );
+		fireEvent.click( button );
 
 		// Click the "Add to Course" menu item.
 		const menuItem = screen.getByText( 'Add to Course' );
@@ -63,10 +63,7 @@ describe( '<StudentActionMenu />', () => {
 		const button = screen.getByRole( 'button' );
 
 		button.focus();
-		fireEvent.keyDown( button, {
-			keyCode: DOWN,
-			preventDefault: () => {},
-		} );
+		fireEvent.click( button );
 
 		// Click the "Remove from Course" menu item.
 		const menuItem = screen.getByText( 'Remove from Course' );
@@ -88,10 +85,7 @@ describe( '<StudentActionMenu />', () => {
 		const button = screen.getByRole( 'button' );
 
 		button.focus();
-		fireEvent.keyDown( button, {
-			keyCode: DOWN,
-			preventDefault: () => {},
-		} );
+		fireEvent.click( button );
 
 		// Click the "Reset Progress" menu item.
 		const menuItem = screen.getByText( 'Reset Progress' );
@@ -115,10 +109,7 @@ describe( '<StudentActionMenu />', () => {
 		const button = screen.getByRole( 'button' );
 
 		button.focus();
-		fireEvent.keyDown( button, {
-			keyCode: DOWN,
-			preventDefault: () => {},
-		} );
+		fireEvent.click( button );
 
 		// Click the "Grading" menu item.
 		const menuItem = screen.getByText( 'Grading' );
@@ -127,7 +118,7 @@ describe( '<StudentActionMenu />', () => {
 		windowSpy.mockImplementation( () => null );
 		fireEvent.click( menuItem );
 
-		expect( windowSpy ).toBeCalledWith(
+		expect( windowSpy ).toHaveBeenCalledWith(
 			`admin.php?page=sensei_grading&view=ungraded&s=${ studentName }`,
 			'_self'
 		);

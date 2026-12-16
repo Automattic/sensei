@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+use Sensei\Internal\Services\Sensei_Pro_Upsell;
+
 /**
  * Sensei Student Groups Landing Page.
  *
@@ -100,19 +102,16 @@ class Sensei_Groups_Landing_Page {
 			<span class="sensei-promo-groups__price-period"><?php esc_html_e( 'per year, 1 site', 'sensei-lms' ); ?></span>
 			</h3>
 			<div class="sensei-promo-groups__actions">
+				<?php
+				$plans_url = Sensei_Pro_Upsell::get_sensei_pro_upsell_url( 'groups' );
+				?>
 				<a
-				class="button button-primary sensei-promo-groups__primary-action"
-				href="<?php echo esc_url( 'https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=groups' ); ?>"
-				target="_blank"
+					class="button button-primary sensei-promo-groups__primary-action"
+					href="<?php echo esc_url( $plans_url ); ?>"
+					target="_blank"
 				>
-				<?php echo esc_html( __( 'Get Sensei Pro', 'sensei-lms' ) ); ?>
-			</a>
-			<a	class="sensei-promo-groups__secondary_action"
-				href="<?php echo esc_url( 'https://senseilms.com/sensei-pro/?utm_source=plugin_sensei&utm_medium=upsell&utm_campaign=groups#features' ); ?>"
-				target="_blank"
-			>
-				<?php echo esc_html( __( 'See all Sensei Pro Features', 'sensei-lms' ) ); ?>
-			</a>
+					<?php echo esc_html( __( 'Get Sensei Pro', 'sensei-lms' ) ); ?>
+				</a>
 			</div>
 		</div>
 			<picture>
