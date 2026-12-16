@@ -28,7 +28,7 @@ install: ## Install dependencies (requires Node 24.18+ and npm 11.16+)
 install-php: ## Install PHP dependencies via wp-env (requires: make up)
 	$(WP_ENV) run cli --env-cwd=wp-content/plugins/sensei composer install
 
-up: ## Start WordPress (NAME=label CLONE_FROM=id WP=6.8 PHP=8.3)
+up: ## Start WordPress (NAME=label CLONE_FROM=id WP=7.0 PHP=8.3)
 	$(check_node)
 	WP="$(WP)" PHP="$(PHP)" CLONE_FROM="$(CLONE_FROM)" SENSEI_ENV_NAME="$(NAME)" $(WP_ENV) start
 

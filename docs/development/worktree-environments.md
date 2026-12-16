@@ -168,7 +168,7 @@ replaced without deleting these plugin files or their database activation state.
 The development database configuration template lives outside downloaded core, and
 the cloned table prefix is saved in the environment's state.
 
-Later starts preserve data and do not clone again. `make up WP=6.8 PHP=8.3`
+Later starts preserve data and do not clone again. `make up WP=7.0 PHP=8.3`
 selects versions that persist for that environment; use `WP=latest` to return to
 current WordPress. `npm run wp-env -- start --update` refreshes wp-env sources.
 

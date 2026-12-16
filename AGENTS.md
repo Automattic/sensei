@@ -37,7 +37,7 @@ Apply them to code you add. Do not rewrite surrounding code to match.
 - `make up` boots the wp-env Docker stack; `make down` stops it; `make destroy` wipes containers and data for a clean slate.
 - `make shell` opens a shell inside the WordPress container; `make wp CMD="..."` runs wp-cli commands against it.
 - The primary checkout uses `sensei-lms`, preserving its existing database, uploads, plugins, and ports on first adoption. Linked worktrees have isolated WordPress data. New linked-worktree environments copy data from `sensei-lms` when present, otherwise from their repository's managed primary checkout. Run `make up` in the primary checkout first to provide a baseline for linked worktrees. If no source exists, start fresh; a selected source must be initialized and running. Use `NO_CLONE=1 make up` to opt out. Cloning leaves source data unchanged. New linked-worktree Docker names use readable branch/worktree labels plus stable IDs; optionally choose `NAME=label` on first startup. See `docs/development/worktree-environments.md` for `--clone-from` source selection and cleanup. Install additional plugins only in worktrees that need them.
-- Override WordPress or PHP with `make up WP=6.8 PHP=8.3`; selections persist for that environment.
+- Override WordPress or PHP with `make up WP=7.0 PHP=8.3`; selections persist for that environment.
 - Read actual URLs with `make env-status`; do not assume ports 8888/8889. Destroy environments before retiring a worktree, or preview orphans with `make env-prune`.
 
 ## Building
