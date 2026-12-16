@@ -5,6 +5,7 @@ namespace SenseiTest\Internal\Migration\Migrations;
 require_once SENSEI_TEST_FRAMEWORK_DIR . '/trait-sensei-progress-insert-failure-helpers.php';
 
 use Sensei\Internal\Migration\Migrations\Quiz_Migration;
+use Sensei\Internal\Migration\Migrations\Student_Progress_Migration;
 use Sensei\Internal\Quiz_Submission\Answer\Repositories\Tables_Based_Answer_Repository;
 use Sensei\Internal\Quiz_Submission\Grade\Repositories\Tables_Based_Grade_Repository;
 use Sensei\Internal\Quiz_Submission\Submission\Repositories\Tables_Based_Submission_Repository;
@@ -197,6 +198,44 @@ class Quiz_Migration_Test extends \WP_UnitTestCase {
 			'repeated metadata on source comment' => array( true, false, 50 ),
 			'duplicate comments in one batch'     => array( false, true, 50 ),
 			'duplicate comments across batches'   => array( false, true, 1 ),
+		);
+	}
+
+	/**
+	 * Saved quiz data can migrate even when the lesson comment's progress status is unknown.
+	 *
+	 * @covers \Sensei\Internal\Migration\Migrations\Quiz_Migration::run
+	 */
+	public function testRun_LessonTrashStatusWasUnknown_MigratesQuizSubmissionAndChildren(): void {
+		[ $user_id, $lesson_id, $quiz_id, $question_id, $answers, $grades, $feedback ] = $this->create_quiz_data();
+		wp_trash_post( $lesson_id );
+		delete_post_meta( $lesson_id, '_wp_trash_meta_comments_status' );
+
+		( new Student_Progress_Migration() )->run( false );
+		$this->migration->run( false );
+
+		self::assertSame(
+			array(
+				'submission' => array(
+					'quiz_id'     => $quiz_id,
+					'user_id'     => $user_id,
+					'final_grade' => 12.34,
+				),
+				'answers'    => array(
+					array(
+						'question_id' => $question_id,
+						'value'       => $answers[ $question_id ],
+					),
+				),
+				'grades'     => array(
+					array(
+						'question_id' => $question_id,
+						'points'      => $grades[ $question_id ],
+						'feedback'    => $feedback[ $question_id ],
+					),
+				),
+			),
+			$this->get_quiz_data( $quiz_id, $user_id )
 		);
 	}
 

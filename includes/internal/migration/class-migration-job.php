@@ -59,12 +59,14 @@ class Migration_Job {
 	 * @since 4.17.0
 	 */
 	public function run(): void {
+		// Queue workers can reuse the migration across batches in one process.
+		$this->migration->clear_errors();
 		$comments_processed = $this->migration->run( false );
 		$this->is_complete  = 0 === $comments_processed;
 	}
 
 	/**
-	 * Get job errors.
+	 * Get errors from the most recent job run.
 	 *
 	 * @internal
 	 *

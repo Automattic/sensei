@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+HPPS: Skip unverifiable trashed progress, limit error details, and continue validation despite invalid start dates.

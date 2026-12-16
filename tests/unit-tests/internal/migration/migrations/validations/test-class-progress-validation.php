@@ -575,6 +575,104 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * A malformed start date must be reported without hiding later progress errors.
+	 *
+	 * @dataProvider malformed_start_date_cases
+	 * @covers \Sensei\Internal\Migration\Validations\Progress_Validation::run
+	 */
+	public function testRun_SavedStartDateWasMalformed_ReportsDateAndLaterProgressErrors( string $saved_start ): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$course_id       = $this->factory->course->create();
+		$later_course_id = $this->factory->course->create();
+		$lesson_id       = $this->factory->lesson->create();
+		$student_id      = $this->factory->user->create();
+
+		$comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $course_id,
+				'user_id'          => $student_id,
+				'comment_type'     => 'sensei_course_status',
+				'comment_approved' => 'in-progress',
+			)
+		);
+		add_comment_meta( $comment_id, 'start', $saved_start );
+		( new Tables_Based_Course_Progress_Repository( $wpdb ) )->create( $course_id, $student_id, false );
+
+		foreach ( array(
+			$later_course_id => 'course',
+			$lesson_id       => 'lesson',
+		) as $post_id => $type ) {
+			wp_insert_comment(
+				array(
+					'comment_post_ID'  => $post_id,
+					'user_id'          => $student_id,
+					'comment_type'     => "sensei_{$type}_status",
+					'comment_approved' => 'in-progress',
+				)
+			);
+		}
+		$this->mask_migration_as_complete();
+		$validation = new Progress_Validation();
+
+		/* Act. */
+		$validation->run();
+
+		/* Assert. */
+		self::assertSame(
+			array(
+				array(
+					'Malformed progress start date in the comments store.',
+					array(
+						'course_id'  => $course_id,
+						'user_id'    => $student_id,
+						'comment_id' => $comment_id,
+						'started_at' => $saved_start,
+					),
+				),
+				array(
+					'Course tables based progress not found.',
+					array(
+						'course_id' => $later_course_id,
+						'user_id'   => $student_id,
+						'source'    => 'tables',
+					),
+				),
+				array(
+					'Lesson tables based progress not found.',
+					array(
+						'lesson_id' => $lesson_id,
+						'user_id'   => $student_id,
+						'source'    => 'tables',
+					),
+				),
+			),
+			array_map(
+				static function ( $error ): array {
+					return array( $error->get_message(), $error->get_data() );
+				},
+				$validation->get_errors()
+			),
+			'Report the original bad date and the later missing course and lesson records.'
+		);
+		self::assertSame( $saved_start, get_comment_meta( $comment_id, 'start', true ), 'Validation must preserve the stored start date.' );
+	}
+
+	/**
+	 * Saved starts that cannot identify a fixed historical date.
+	 *
+	 * @return array
+	 */
+	public static function malformed_start_date_cases(): array {
+		return array(
+			'unparseable'                 => array( 'unparseable date' ),
+			'relative to the current day' => array( 'yesterday' ),
+			'time without a date'         => array( '12:30:00' ),
+		);
+	}
+
+	/**
 	 * A saved completion must still expose a previously migrated incomplete copy.
 	 *
 	 * @covers \Sensei\Internal\Migration\Validations\Progress_Validation::inspect

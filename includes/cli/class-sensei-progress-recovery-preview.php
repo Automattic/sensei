@@ -158,17 +158,16 @@ class Sensei_Progress_Recovery_Preview {
 			'changes'  => array(),
 		);
 
-		if ( in_array( 'status', $inspection['ignored_fields'] ?? array(), true ) ) {
+		$error_messages = array_map(
+			static function ( Validation_Error $error ): string {
+				return $error->get_message();
+			},
+			$errors
+		);
+
+		if ( $errors && in_array( 'status', $inspection['ignored_fields'] ?? array(), true ) ) {
 			$result['status'] = 'unverifiable';
-			$result['review'] = implode(
-				' ',
-				array_map(
-					static function ( Validation_Error $error ): string {
-						return $error->get_message();
-					},
-					$errors
-				)
-			);
+			$result['review'] = implode( ' ', $error_messages );
 			return $result;
 		}
 
@@ -185,7 +184,7 @@ class Sensei_Progress_Recovery_Preview {
 			$result['status'] = 'ambiguous_missing';
 			$result['review'] = 'A missing copy may mean a failed copy or an intended deletion. Confirm whether to copy the surviving bundle or remove it; neither is established by this preview.';
 		} else {
-			$result['review'] = 'Confirm the intended values from external evidence before replacing either copy.';
+			$result['review'] = implode( ' ', $error_messages ) . ' Confirm the intended values from external evidence before replacing either copy.';
 		}
 
 		$withheld_fields = array();

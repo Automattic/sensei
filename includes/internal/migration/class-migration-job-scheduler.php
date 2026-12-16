@@ -46,6 +46,21 @@ class Migration_Job_Scheduler {
 	public const ERRORS_OPTION_NAME = 'sensei_lms_migration_job_errors';
 
 	/**
+	 * Legacy omitted-error counter, read when importing an existing sample.
+	 *
+	 * @since $$next-version$$
+	 * @var string
+	 */
+	public const OMITTED_ERRORS_OPTION_NAME = 'sensei_lms_migration_job_omitted_error_count';
+
+	/**
+	 * Maximum number of migration error details to retain.
+	 *
+	 * @var int
+	 */
+	private const MAX_STORED_ERRORS = 100;
+
+	/**
 	 * Migration job started option name.
 	 *
 	 * @var string
@@ -206,7 +221,7 @@ class Migration_Job_Scheduler {
 	}
 
 	/**
-	 * Get the unique migration errors.
+	 * Get the retained unique migration errors.
 	 *
 	 * @internal
 	 *
@@ -215,7 +230,48 @@ class Migration_Job_Scheduler {
 	 * @return array
 	 */
 	public function get_errors(): array {
-		return array_values( array_unique( (array) get_option( self::ERRORS_OPTION_NAME, array() ) ) );
+		return $this->get_error_summary()['errors'];
+	}
+
+	/**
+	 * Get the number of omitted migration error reports.
+	 *
+	 * @internal
+	 * @since $$next-version$$
+	 *
+	 * @return int Omitted reports, which can include repeated errors across retries.
+	 */
+	public function get_omitted_error_count(): int {
+		return $this->get_error_summary()['omitted'];
+	}
+
+	/**
+	 * Read a bounded view of the stored summary without changing migration state.
+	 *
+	 * @internal
+	 * @since $$next-version$$
+	 *
+	 * @return array{errors: array, omitted: int} Error details and omitted report count.
+	 */
+	public function get_error_summary(): array {
+		return $this->prepare_error_summary( array() );
+	}
+
+	/**
+	 * Combine stored and new reports into a bounded summary.
+	 *
+	 * @param array $new_errors Error reports from the current migration callback.
+	 * @return array{errors: array, omitted: int} Error details and omitted report count.
+	 */
+	private function prepare_error_summary( array $new_errors ): array {
+		$stored  = (array) get_option( self::ERRORS_OPTION_NAME, array() );
+		$errors  = array_values( array_unique( array_merge( (array) ( $stored['errors'] ?? $stored ), $new_errors ) ) );
+		$omitted = max( 0, (int) ( $stored['omitted'] ?? get_option( self::OMITTED_ERRORS_OPTION_NAME, 0 ) ) );
+
+		return array(
+			'errors'  => array_slice( $errors, 0, self::MAX_STORED_ERRORS ),
+			'omitted' => $omitted + max( 0, count( $errors ) - self::MAX_STORED_ERRORS ),
+		);
 	}
 
 	/**
@@ -346,8 +402,9 @@ class Migration_Job_Scheduler {
 
 		$job->run();
 
-		if ( $job->get_errors() ) {
-			$this->add_error( $job->get_errors() );
+		$errors = $job->get_errors();
+		if ( $errors ) {
+			$this->add_error( $errors );
 		}
 
 		if ( $job->is_complete() ) {
@@ -376,6 +433,7 @@ class Migration_Job_Scheduler {
 		delete_option( self::STARTED_OPTION_NAME );
 		delete_option( self::COMPLETED_OPTION_NAME );
 		delete_option( self::ERRORS_OPTION_NAME );
+		delete_option( self::OMITTED_ERRORS_OPTION_NAME );
 		delete_option( Quiz_Migration::LAST_COMMENT_ID_OPTION_NAME );
 		delete_option( Student_Progress_Migration::LAST_COMMENT_ID_OPTION_NAME );
 		delete_option( self::RETRY_COUNT_OPTION_NAME );
@@ -417,9 +475,8 @@ class Migration_Job_Scheduler {
 	 * @param array $errors The errors to add.
 	 */
 	private function add_error( array $errors ) {
-		$migration_errors = (array) get_option( self::ERRORS_OPTION_NAME, array() );
-		$migration_errors = array_values( array_unique( array_merge( $migration_errors, $errors ) ) );
-		update_option( self::ERRORS_OPTION_NAME, $migration_errors );
+		// Store the sample and its count together.
+		update_option( self::ERRORS_OPTION_NAME, $this->prepare_error_summary( $errors ), false );
 	}
 
 	/**
@@ -459,12 +516,12 @@ class Migration_Job_Scheduler {
 		$started   = get_option( self::STARTED_OPTION_NAME, 0 );
 		$completed = get_option( self::COMPLETED_OPTION_NAME, 0 );
 		$duration  = $completed - $started;
-		$errors    = $this->get_errors();
+		$summary   = $this->get_error_summary();
 		sensei_log_event(
 			'hpps_migration_complete',
 			array(
 				'duration' => $duration,
-				'errors'   => count( $errors ),
+				'errors'   => count( $summary['errors'] ) + $summary['omitted'],
 			)
 		);
 	}
