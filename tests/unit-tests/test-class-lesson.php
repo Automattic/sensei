@@ -1701,6 +1701,29 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'preview-label', $result );
 	}
 
+	/**
+	 * A VideoPress URL without a video path has no thumbnail to look up.
+	 *
+	 * @covers Sensei_Lesson::get_videopress_thumbnail
+	 */
+	public function testGetVideopressThumbnail_WhenUrlHasNoVideoPath_SkipsHttpRequest(): void {
+		$requests  = 0;
+		$intercept = static function () use ( &$requests ) {
+			++$requests;
+			return new WP_Error( 'unexpected_http_request' );
+		};
+		add_filter( 'pre_http_request', $intercept );
+
+		try {
+			$thumbnail = Sensei()->lesson->get_videopress_thumbnail( 'https://videopress.com' );
+		} finally {
+			remove_filter( 'pre_http_request', $intercept );
+		}
+
+		self::assertNull( $thumbnail, 'A URL without a video path has no thumbnail.' );
+		self::assertSame( 0, $requests, 'The thumbnail lookup should not make an HTTP request.' );
+	}
+
 	public function testTheLessonThumbnail_WhenCalled_OutputsThumbnail(): void {
 		/* Arrange */
 		$lesson_id = $this->factory->lesson->create();

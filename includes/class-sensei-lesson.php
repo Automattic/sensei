@@ -780,9 +780,11 @@ class Sensei_Lesson {
 	 * @return string|null String if image found, null if not.
 	 */
 	public function get_videopress_thumbnail( $url ) {
-		$url_parse = wp_parse_url( $url );
-		$re        = '/(?<=\/v\/).*/';
-		preg_match( $re, $url_parse['path'], $matches );
+		$path = wp_parse_url( $url, PHP_URL_PATH );
+		if ( ! is_string( $path ) || ! preg_match( '/(?<=\/v\/).+/', $path, $matches ) ) {
+			return null;
+		}
+
 		$data = wp_remote_get( 'https://public-api.wordpress.com/rest/v1.1/videos/' . $matches[0] . '/poster' );
 		if ( is_array( $data ) ) {
 			$body = json_decode( $data['body'] );
@@ -798,15 +800,15 @@ class Sensei_Lesson {
 	 * @return string The video thumbnail URL.
 	 */
 	private function get_featured_video_media_from_classic_editor( $url ) {
-		$url_parse = wp_parse_url( $url );
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
 
-		if ( false !== strpos( $url_parse['host'], 'youtube' ) ) {
+		if ( false !== strpos( $host, 'youtube' ) ) {
 			return $this->get_youtube_thumbnail( $url );
 		}
-		if ( false !== strpos( $url_parse['host'], 'vimeo' ) ) {
+		if ( false !== strpos( $host, 'vimeo' ) ) {
 			return $this->get_vimeo_thumbnail( $url );
 		}
-		if ( false !== strpos( $url_parse['host'], 'videopress' ) ) {
+		if ( false !== strpos( $host, 'videopress' ) ) {
 			return $this->get_videopress_thumbnail( $url );
 		}
 	}
