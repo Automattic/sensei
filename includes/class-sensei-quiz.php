@@ -278,8 +278,11 @@ class Sensei_Quiz {
 		}
 
 		// Get the lesson author id to be use late.
-		$saved_lesson         = get_post( $post_id );
-		$new_lesson_author_id = $saved_lesson->post_author;
+		$saved_lesson = get_post( $post_id );
+		if ( ! $saved_lesson ) {
+			return;
+		}
+		$new_lesson_author_id = (int) $saved_lesson->post_author;
 
 		// Get the lessons quiz.
 		$quiz_id = Sensei()->lesson->lesson_quizzes( $post_id );
@@ -1700,7 +1703,7 @@ class Sensei_Quiz {
 
 		$question = get_post( $question_id );
 
-		if ( has_blocks( $question->post_content ) ) {
+		if ( $question && has_blocks( $question->post_content ) ) {
 			$blocks = parse_blocks( $question->post_content );
 			foreach ( $blocks as $block ) {
 				if ( $block_name === $block['blockName'] ) {
@@ -1787,7 +1790,7 @@ class Sensei_Quiz {
 
 		$lesson = get_post( $lesson_id );
 
-		if ( is_singular( 'quiz' ) && ! $has_questions && isset( $_SERVER['REQUEST_URI'] ) && sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) !== "/lesson/$lesson->post_name" ) {
+		if ( $lesson && is_singular( 'quiz' ) && ! $has_questions && isset( $_SERVER['REQUEST_URI'] ) && sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) !== "/lesson/$lesson->post_name" ) {
 
 			wp_redirect( get_permalink( $lesson->ID ), 301 );
 			exit;
@@ -2023,7 +2026,7 @@ class Sensei_Quiz {
 				 * @param {string} $post_type The post type.
 				 * @return {string} Filtered title.
 				 */
-				echo wp_kses_post( apply_filters( 'sensei_single_title', get_the_title( get_post() ), get_post_type( get_the_ID() ) ) );
+				echo wp_kses_post( apply_filters( 'sensei_single_title', get_the_title(), get_post_type( get_the_ID() ) ) );
 				?>
 
 			 </h1>

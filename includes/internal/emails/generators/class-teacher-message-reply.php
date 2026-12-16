@@ -70,8 +70,13 @@ class Teacher_Message_Reply extends Email_Generators_Abstract {
 			return;
 		}
 
-		$recipient = stripslashes( get_userdata( $teacher_id )->user_email );
+		$teacher   = get_userdata( (int) $teacher_id );
 		$commenter = get_userdata( $comment->user_id );
+		if ( ! $teacher || ! $commenter ) {
+			return;
+		}
+
+		$recipient = stripslashes( $teacher->user_email );
 
 		$this->send_email_action(
 			[

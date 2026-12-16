@@ -818,7 +818,7 @@ class Sensei_Lesson {
 	 */
 	private function get_featured_video_media_from_blocks( int $post_id ): ?string {
 		$post   = get_post( $post_id );
-		$blocks = parse_blocks( $post->post_content );
+		$blocks = $post ? parse_blocks( $post->post_content ) : array();
 
 		if ( ! $blocks || 'sensei-lms/featured-video' !== $blocks[0]['blockName'] ) {
 			return null;
@@ -942,6 +942,11 @@ class Sensei_Lesson {
 			return false;
 		}
 
+		$lesson = get_post( $post_id );
+		if ( ! $lesson ) {
+			return false;
+		}
+
 		// Temporarily disable the filter
 		remove_action( 'save_post', array( $this, 'quiz_update' ) );
 		// Save the Quiz
@@ -949,9 +954,6 @@ class Sensei_Lesson {
 
 		// Sanitize and setup the post data
 		$_POST = stripslashes_deep( $_POST );
-
-		// Retrieve the update lesson.
-		$lesson = get_post( $post_id );
 
 		$post_title   = esc_html( $lesson->post_title );
 		$post_status  = esc_html( $lesson->post_status );
@@ -1575,7 +1577,7 @@ class Sensei_Lesson {
 							$question_media_url = wp_get_attachment_url( $question_media );
 							if ( $question_media_url ) {
 								$attachment           = get_post( $question_media );
-								$question_media_title = $attachment->post_title;
+								$question_media_title = $attachment->post_title ?? '';
 
 								if ( ! $question_media_title ) {
 									$question_media_filename = basename( $question_media_url );
@@ -1605,8 +1607,9 @@ class Sensei_Lesson {
 				$html .= '<tr>';
 				if ( $question_type != 'category' ) {
 					$question                = get_post( $question_id );
+					$question_title          = $question->post_title ?? '';
 					$html                   .= '<td class="table-count question-number question-count-column"><span class="number">' . esc_html( $question_counter ) . '</span></td>';
-					$html                   .= '<td>' . esc_html( $question->post_title ) . '</td>';
+					$html                   .= '<td>' . esc_html( $question_title ) . '</td>';
 					$html                   .= '<td class="question-grade-column">' . esc_html( (string) $question_grade ) . '</td>';
 					$question_types_filtered = ucwords( str_replace( array( 'boolean', 'multiple-choice', 'gap-fill', 'single-line', 'multi-line', 'file-upload' ), array( __( 'True/False', 'sensei-lms' ), __( 'Multiple Choice', 'sensei-lms' ), __( 'Gap Fill', 'sensei-lms' ), __( 'Single Line', 'sensei-lms' ), __( 'Multi Line', 'sensei-lms' ), __( 'File Upload', 'sensei-lms' ) ), $question_type ) );
 					$html                   .= '<td>' . esc_html( $question_types_filtered ) . '</td>';
@@ -1653,14 +1656,14 @@ class Sensei_Lesson {
 							// Question title
 							$html     .= '<div>';
 								$html .= '<label for="question_' . esc_attr( $question_counter ) . '">' . esc_html__( 'Question:', 'sensei-lms' ) . '</label> ';
-								$html .= '<input type="text" id="question_' . esc_attr( $question_counter ) . '" name="question" value="' . esc_attr( htmlspecialchars( $question->post_title ) ) . '" size="25" class="widefat" />';
+								$html .= '<input type="text" id="question_' . esc_attr( $question_counter ) . '" name="question" value="' . esc_attr( htmlspecialchars( $question->post_title ?? '' ) ) . '" size="25" class="widefat" />';
 							$html     .= '</div>';
 
 							// Question description
 							$html     .= '<div>';
 								$html .= '<label for="question_' . esc_attr( $question_counter ) . '_desc">' . esc_html__( 'Description:', 'sensei-lms' ) . '</label> ';
 							$html     .= '</div>';
-								$html .= '<textarea id="question_' . esc_attr( $question_counter ) . '_desc" name="question_description" class="widefat" rows="4">' . esc_textarea( $question->post_content ) . '</textarea>';
+								$html .= '<textarea id="question_' . esc_attr( $question_counter ) . '_desc" name="question_description" class="widefat" rows="4">' . esc_textarea( $question->post_content ?? '' ) . '</textarea>';
 
 							// Question grade
 							$html     .= '<div>';
@@ -2924,7 +2927,9 @@ class Sensei_Lesson {
 					$lesson_prerequisite_post = get_post( $lesson_prerequisite_id );
 					// translators: Placeholder is the item title/name.
 					echo '<a href="' . esc_url( get_edit_post_link( absint( $lesson_prerequisite_id ) ) ) . '" title="' . esc_attr( sprintf( __( 'Edit %s', 'sensei-lms' ), get_the_title( absint( $lesson_prerequisite_id ) ) ) ) . '">' . esc_html( get_the_title( absint( $lesson_prerequisite_id ) ) ) . '</a>';
-					_post_states( $lesson_prerequisite_post );
+					if ( $lesson_prerequisite_post ) {
+						_post_states( $lesson_prerequisite_post );
+					}
 				}
 				break;
 			default:
@@ -3920,7 +3925,7 @@ class Sensei_Lesson {
 				$questions = array();
 				foreach ( $selected_questions as $question_id ) {
 					$question = get_post( $question_id );
-					if ( ! isset( $question ) || ! isset( $question->ID ) || 'question' !== $question->post_type ) {
+					if ( ! $question || 'question' !== $question->post_type ) {
 						continue;
 					}
 					$questions[] = $question;
@@ -3952,7 +3957,7 @@ class Sensei_Lesson {
 						// If this is a multiple question then get the specified amount of questions from the specified category.
 						$question_cat    = (int) get_post_meta( $question->ID, 'category', true );
 						$question_number = (int) get_post_meta( $question->ID, 'number', true );
-						$quiz_author     = get_post( $quiz_id )->post_author;
+						$quiz_author     = (int) get_post_field( 'post_author', $quiz_id, 'raw' );
 
 						$qargs = array(
 							'post_type'        => 'question',
@@ -4709,7 +4714,8 @@ class Sensei_Lesson {
 			$lesson_complexity = $complexity_array[ $lesson_complexity ];
 
 		}
-		$user_info     = get_userdata( absint( get_post()->post_author ) );
+		$author_id     = absint( get_post_field( 'post_author', get_the_ID(), 'raw' ) );
+		$user_info     = get_userdata( $author_id );
 		$is_preview    = Sensei_Utils::is_preview_lesson( $lesson_id );
 		$preview_label = '';
 		if ( $is_preview && ! $is_user_taking_course ) {
@@ -4761,9 +4767,9 @@ class Sensei_Lesson {
 
 				}
 
-				if ( Sensei()->settings->get( 'lesson_author' ) ) {
+				if ( $user_info && Sensei()->settings->get( 'lesson_author' ) ) {
 
-					$meta_html .= '<span class="lesson-author">' . esc_html__( 'Author:', 'sensei-lms' ) . ' ' . '<a href="' . esc_url( get_author_posts_url( absint( get_post()->post_author ) ) ) . '" title="' . esc_attr( $user_info->display_name ) . '">' . esc_html( $user_info->display_name ) . '</a></span>';
+					$meta_html .= '<span class="lesson-author">' . esc_html__( 'Author:', 'sensei-lms' ) . ' <a href="' . esc_url( get_author_posts_url( $author_id ) ) . '" title="' . esc_attr( $user_info->display_name ) . '">' . esc_html( $user_info->display_name ) . '</a></span>';
 
 				}
 				if ( '' != $lesson_complexity ) {

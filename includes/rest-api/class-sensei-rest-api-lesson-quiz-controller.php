@@ -152,7 +152,12 @@ class Sensei_REST_API_Lesson_Quiz_Controller extends \WP_REST_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function save_quiz( WP_REST_Request $request ) {
-		$lesson  = get_post( (int) $request->get_param( 'lesson_id' ) );
+		$lesson_id = (int) $request->get_param( 'lesson_id' );
+		$lesson    = $lesson_id > 0 ? get_post( $lesson_id ) : null;
+		if ( ! $lesson ) {
+			return new WP_Error( 'sensei_lesson_quiz_missing_lesson', __( 'Lesson not found.', 'sensei-lms' ), array( 'status' => 404 ) );
+		}
+
 		$quiz_id = $this->saver->save( $lesson, (array) $request->get_json_params() );
 
 		if ( is_wp_error( $quiz_id ) ) {
@@ -163,8 +168,13 @@ class Sensei_REST_API_Lesson_Quiz_Controller extends \WP_REST_Controller {
 			return $quiz_id;
 		}
 
+		$quiz = get_post( $quiz_id );
+		if ( ! $quiz ) {
+			return new WP_Error( 'sensei_lesson_quiz_missing_quiz', __( 'Quiz not found.', 'sensei-lms' ), array( 'status' => 404 ) );
+		}
+
 		$response = new WP_REST_Response();
-		$response->set_data( $this->saver->get_quiz_data( get_post( $quiz_id ), $lesson ) );
+		$response->set_data( $this->saver->get_quiz_data( $quiz, $lesson ) );
 
 		return $response;
 	}
@@ -201,15 +211,20 @@ class Sensei_REST_API_Lesson_Quiz_Controller extends \WP_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function get_quiz( WP_REST_Request $request ): WP_REST_Response {
-		$lesson = get_post( (int) $request->get_param( 'lesson_id' ) );
-		$quiz   = Sensei()->lesson->lesson_quizzes( $lesson->ID );
+		$lesson_id = (int) $request->get_param( 'lesson_id' );
+		$lesson    = $lesson_id > 0 ? get_post( $lesson_id ) : null;
+		if ( ! $lesson ) {
+			return new WP_REST_Response( null, 404 );
+		}
 
+		$quiz_id = Sensei()->lesson->lesson_quizzes( $lesson->ID );
+		$quiz    = $quiz_id ? get_post( $quiz_id ) : null;
 		if ( ! $quiz ) {
 			return new WP_REST_Response( null, 204 );
 		}
 
 		$response = new WP_REST_Response();
-		$response->set_data( $this->saver->get_quiz_data( get_post( $quiz ), $lesson ) );
+		$response->set_data( $this->saver->get_quiz_data( $quiz, $lesson ) );
 
 		return $response;
 	}

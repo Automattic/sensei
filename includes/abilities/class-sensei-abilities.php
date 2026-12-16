@@ -1190,6 +1190,9 @@ class Sensei_Abilities {
 		}
 
 		$course = get_post( $course_id );
+		if ( ! $course ) {
+			return new WP_Error( 'sensei_course_not_found', __( 'Course not found.', 'sensei-lms' ) );
+		}
 
 		return array(
 			'id'        => $course->ID,
@@ -1453,7 +1456,11 @@ class Sensei_Abilities {
 			return $quiz_id;
 		}
 
-		$quiz_data = $saver->get_quiz_data( get_post( $quiz_id ), $lesson );
+		$quiz = get_post( $quiz_id );
+		if ( ! $quiz ) {
+			return new WP_Error( 'sensei_quiz_not_found', __( 'Quiz not found.', 'sensei-lms' ) );
+		}
+		$quiz_data = $saver->get_quiz_data( $quiz, $lesson );
 
 		return array(
 			'lesson'    => array(

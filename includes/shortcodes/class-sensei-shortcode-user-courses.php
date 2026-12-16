@@ -504,9 +504,10 @@ class Sensei_Shortcode_User_Courses implements Sensei_Shortcode_Interface {
 	 * @param integer $course_id
 	 */
 	public function attach_course_buttons( $course_id ) {
-
-		Sensei()->course->the_course_action_buttons( get_post( $course_id ) );
-
+		$course = get_post( $course_id );
+		if ( $course ) {
+			Sensei()->course->the_course_action_buttons( $course );
+		}
 	}
 
 	/**

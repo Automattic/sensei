@@ -194,6 +194,7 @@ class Email_Preview {
 
 		if ( ! $post || Email_Post_Type::POST_TYPE !== $post->post_type ) {
 			wp_die( esc_html__( 'Invalid request', 'sensei-lms' ) );
+			exit;
 		}
 
 		// phpcs:ignore WordPress.WP.Capabilities.Unknown

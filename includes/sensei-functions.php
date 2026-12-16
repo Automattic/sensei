@@ -72,7 +72,7 @@ function sensei_all_access( $user_id = null ) {
 		$course_id = Sensei_Utils::get_current_course();
 
 		if ( $course_id ) {
-			$teacher = (int) get_post( $course_id )->post_author;
+			$teacher = (int) get_post_field( 'post_author', $course_id, 'raw' );
 			$access  = $user_id === $teacher;
 		}
 	}
@@ -417,7 +417,7 @@ function sensei_user_login_url( string $redirect = '' ) {
 	$my_courses_page_id = Sensei()->settings->get_my_courses_page_id();
 	$page               = get_post( $my_courses_page_id );
 
-	if ( $my_courses_page_id && isset( $page->ID ) && 'page' == get_post_type( $page->ID ) ) {
+	if ( $my_courses_page_id && $page && 'page' === $page->post_type ) {
 		$my_courses_url = get_permalink( $page->ID );
 		if ( ! empty( $redirect ) ) {
 			$my_courses_url = add_query_arg( 'redirect_to', $redirect, $my_courses_url );
