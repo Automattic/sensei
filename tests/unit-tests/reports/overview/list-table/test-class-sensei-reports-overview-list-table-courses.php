@@ -152,6 +152,84 @@ class Sensei_Reports_Overview_List_Table_Courses_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Reopening the same report can use the recent grade header.
+	 *
+	 * @covers Sensei_Reports_Overview_List_Table_Courses::get_columns
+	 */
+	public function testGetColumns_RepeatedCourseSelectionGiven_ReusesAverageGrade(): void {
+		/* Arrange. */
+		list( $initial_table, $course ) = $this->create_graded_course_table( false );
+		$initial_table->get_columns();
+		$lesson_ids = Sensei()->course->course_lessons( $course->ID, 'any', 'ids' );
+		update_post_meta( $lesson_ids[0], '_quiz_has_questions', false );
+		$factory = new Sensei_Reports_Overview_List_Table_Factory();
+
+		/* Act. */
+		$columns = $factory->create( 'courses' )->get_columns();
+
+		/* Assert. */
+		self::assertSame( 'Average Grade (40%)', $columns['average_percent'] );
+	}
+
+	/**
+	 * A different course selection computes its own grade header.
+	 *
+	 * @covers Sensei_Reports_Overview_List_Table_Courses::get_columns
+	 */
+	public function testGetColumns_DifferentCourseSelectionGiven_ComputesItsOwnAverageGrade(): void {
+		/* Arrange. */
+		list( $initial_table ) = $this->create_graded_course_table( false );
+		$initial_table->get_columns();
+		$ungraded_course_id = $this->factory->course->create();
+		add_filter(
+			'sensei_analysis_overview_filter_courses',
+			static function ( $args ) use ( $ungraded_course_id ) {
+				$args['post__in'] = array( $ungraded_course_id );
+				return $args;
+			}
+		);
+		$factory = new Sensei_Reports_Overview_List_Table_Factory();
+
+		/* Act. */
+		$columns = $factory->create( 'courses' )->get_columns();
+
+		/* Assert. */
+		self::assertSame( 'Average Grade (0%)', $columns['average_percent'] );
+	}
+
+	/**
+	 * The same course selection can use different stored progress in another request.
+	 *
+	 * @covers Sensei_Reports_Overview_List_Table_Courses::get_columns
+	 */
+	public function testGetColumns_ProgressMappingChangedGiven_UsesMappedCourseGrade(): void {
+		/* Arrange. */
+		list( $initial_table, $course ) = $this->create_graded_course_table( false );
+		$initial_table->get_columns();
+		$ungraded_course_id = $this->factory->course->create();
+		add_filter(
+			'sensei_analysis_overview_filter_courses',
+			static function ( $args ) use ( $course ) {
+				$args['post__in'] = array( $course->ID );
+				return $args;
+			}
+		);
+		add_filter(
+			'sensei_course_progress_get_course_id',
+			static function ( $course_id ) use ( $course, $ungraded_course_id ) {
+				return $course_id === $course->ID ? $ungraded_course_id : $course_id;
+			}
+		);
+		$factory = new Sensei_Reports_Overview_List_Table_Factory();
+
+		/* Act. */
+		$columns = $factory->create( 'courses' )->get_columns();
+
+		/* Assert. */
+		self::assertSame( 'Average Grade (0%)', $columns['average_percent'] );
+	}
+
+	/**
 	 * Courses without quiz questions omit historical grades consistently from rows and the header.
 	 *
 	 * @covers Sensei_Reports_Overview_List_Table_Courses::generate_report
@@ -167,6 +245,28 @@ class Sensei_Reports_Overview_List_Table_Courses_Test extends WP_UnitTestCase {
 
 		self::assertSame( 'Average Grade (0%)', $columns['average_percent'], 'The header should omit courses whose rows have no eligible quiz.' );
 		self::assertSame( 'N/A', $csv[1]['average_percent'], 'The course row should preserve its no-quiz result despite historical grades.' );
+	}
+
+	/**
+	 * An export calculates its header using the latest grades, just like its rows.
+	 *
+	 * @covers Sensei_Reports_Overview_List_Table_Courses::generate_report
+	 * @covers Sensei_Reports_Overview_List_Table_Courses::get_columns
+	 */
+	public function testGenerateReport_CachedReportGradeGiven_ExportsCurrentGrade(): void {
+		/* Arrange. */
+		list( $initial_table, $course ) = $this->create_graded_course_table( false );
+		$initial_table->get_columns();
+		$lesson_ids = Sensei()->course->course_lessons( $course->ID, 'any', 'ids' );
+		update_post_meta( $lesson_ids[0], '_quiz_has_questions', false );
+		$factory = new Sensei_Reports_Overview_List_Table_Factory();
+
+		/* Act. */
+		$csv = $factory->create( 'courses' )->generate_report();
+
+		/* Assert. */
+		self::assertContains( 'Average Grade (0%)', $csv[0] );
+		self::assertSame( 'N/A', $csv[1]['average_percent'] );
 	}
 
 	/**
@@ -612,12 +712,14 @@ class Sensei_Reports_Overview_List_Table_Courses_Test extends WP_UnitTestCase {
 			Sensei()->quiz_answer_repository->create( $submission, $question, 'Answer' );
 		}
 		$requested = $translated ? $this->factory->course->create() : $course;
-		add_filter(
-			'sensei_course_progress_get_course_id',
-			static function ( $id ) use ( $course, $requested ) {
-				return $requested === $id ? $course : $id;
-			}
-		);
+		if ( $translated ) {
+			add_filter(
+				'sensei_course_progress_get_course_id',
+				static function ( $id ) use ( $course, $requested ) {
+					return $requested === $id ? $course : $id;
+				}
+			);
+		}
 		// Model the current-language query restriction that hides the original lessons.
 		add_filter(
 			'posts_where',

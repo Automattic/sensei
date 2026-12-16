@@ -1,4 +1,4 @@
 Significance: patch
 Type: fixed
 
-Add caching to expensive query
+Speed up repeat loads of the Courses report by caching its overall average grade for five minutes.

@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Sensei\Internal\Services\Progress_Aggregation_Service_Interface;
 use Sensei\Internal\Services\Utils;
+use Sensei\WPML\Course_Progress;
+use Sensei\WPML\Lesson_Progress;
 
 /**
  * Courses overview list table class.
@@ -150,7 +152,7 @@ class Sensei_Reports_Overview_List_Table_Courses extends Sensei_Reports_Overview
 			'average_percent'    => sprintf(
 			// translators: Placeholder value is the average grade of all courses.
 				__( 'Average Grade (%s%%)', 'sensei-lms' ),
-				esc_html( ceil( $this->reports_overview_service_courses->get_courses_average_grade( $all_course_ids ) ) )
+				esc_html( $this->get_average_grade_for_header( $all_course_ids ) )
 			),
 			'days_to_completion' => sprintf(
 			// translators: Placeholder value is average days to completion.
@@ -185,6 +187,68 @@ class Sensei_Reports_Overview_List_Table_Courses extends Sensei_Reports_Overview
 		$this->columns = $columns;
 
 		return $this->columns;
+	}
+
+	/**
+	 * Get the rounded overall grade for the courses matched by the report.
+	 *
+	 * @param int[] $course_ids Report course IDs.
+	 * @return float
+	 */
+	private function get_average_grade_for_header( array $course_ids ): float {
+		if ( $this->csv_output || empty( $course_ids ) || $this->has_dynamic_progress_mapping() ) {
+			return ceil( $this->reports_overview_service_courses->get_courses_average_grade( $course_ids ) );
+		}
+
+		$sorted_ids = array_unique( array_map( 'intval', $course_ids ) );
+		sort( $sorted_ids, SORT_NUMERIC );
+
+		$backend   = Sensei()->progress_storage_configuration->get_read_backend();
+		$cache_key = 'sensei_report_average_grade_' . $backend . '_' . md5( implode( ',', $sorted_ids ) );
+		$cached    = get_transient( $cache_key );
+		if ( false !== $cached ) {
+			return (float) $cached;
+		}
+
+		$average_grade = ceil( $this->reports_overview_service_courses->get_courses_average_grade( $course_ids ) );
+
+		// An empty result or a failed query also produces zero.
+		if ( 0.0 !== $average_grade ) {
+			set_transient( $cache_key, $average_grade, 5 * MINUTE_IN_SECONDS );
+		}
+
+		return $average_grade;
+	}
+
+	/**
+	 * Check whether progress IDs can vary by language or request.
+	 *
+	 * @return bool
+	 */
+	private function has_dynamic_progress_mapping(): bool {
+		global $wp_filter;
+
+		if ( has_filter( 'wpml_object_id' ) ) {
+			return true;
+		}
+
+		// Sensei registers these WPML callbacks even when WPML is inactive.
+		$default_mappers = array(
+			'sensei_course_progress_get_course_id' => array( Course_Progress::class, 'translate_course_id' ),
+			'sensei_lesson_progress_get_lesson_id' => array( Lesson_Progress::class, 'translate_lesson_id' ),
+		);
+		foreach ( $default_mappers as $hook => list( $class, $method ) ) {
+			foreach ( $wp_filter[ $hook ]->callbacks ?? array() as $callbacks ) {
+				foreach ( $callbacks as $registered ) {
+					$callback = $registered['function'];
+					if ( ! is_array( $callback ) || ! is_object( $callback[0] ) || get_class( $callback[0] ) !== $class || $callback[1] !== $method ) {
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**
