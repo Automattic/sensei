@@ -1014,7 +1014,15 @@ class Sensei_Settings extends Sensei_Settings_API {
 	 * @return array
 	 */
 	private function pages_array() {
-		if ( ! is_admin() ) {
+		global $pagenow;
+
+		if ( ! is_admin() || 'admin.php' !== $pagenow ) {
+			return array();
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only settings page routing.
+		$page = sensei_request_text( $_GET['page'] ?? '' );
+		if ( $this->page_slug !== $page || ! current_user_can( 'manage_sensei' ) ) {
 			return [];
 		}
 
