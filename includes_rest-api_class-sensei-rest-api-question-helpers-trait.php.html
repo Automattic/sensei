@@ -542,7 +542,7 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 		$mimetype       = get_post_mime_type( $question_media_id );
 		$attachment     = get_post( $question_media_id );
 
-		if ( $mimetype || null !== $attachment ) {
+		if ( $mimetype &amp;&amp; $attachment ) {
 			$mimetype_array = explode( '/', $mimetype );
 
 			if ( ! empty( $mimetype_array[0] ) ) {

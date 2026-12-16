@@ -449,6 +449,9 @@ class Sensei_Teacher {
 	 */
 	public function save_teacher( $course_id, $new_teacher ) {
 		$post = get_post( $course_id );
+		if ( ! $post ) {
+			return;
+		}
 
 		// get the current teacher/author
 		$current_teacher = absint( $post->post_author );
@@ -968,8 +971,12 @@ AND comments.comment_type = 'sensei_course_status'";
 		// if not remove it from the list of comments to be returned
 		foreach ( $comments as $key => $comment ) {
 			$lesson    = get_post( $comment->comment_post_ID );
-			$course_id = Sensei()->lesson->get_course_id( $lesson->ID );
-			$course    = get_post( $course_id );
+			$course_id = $lesson ? Sensei()->lesson->get_course_id( $lesson->ID ) : false;
+			$course    = $course_id ? get_post( $course_id ) : null;
+			if ( ! $course ) {
+				unset( $comments[ $key ] );
+				continue;
+			}
 			/**
 			 * Allows to change the list of teacher IDs with grading access allowed for a given course ID.
 			 *
@@ -982,7 +989,7 @@ AND comments.comment_type = 'sensei_course_status'";
 			 * @return {int[]} Filtered list of user IDs with access granted.
 			 */
 			$allowed_user_ids = apply_filters( 'sensei_grading_allowed_user_ids', [ intval( $course->post_author ) ], $course_id );
-			if ( ! isset( $course->post_author ) || ! in_array( intval( get_current_user_id() ), $allowed_user_ids, true ) ) {
+			if ( ! in_array( intval( get_current_user_id() ), $allowed_user_ids, true ) ) {
 				// remove this as the teacher should see this.
 				unset( $comments[ $key ] );
 			}
@@ -1172,9 +1179,13 @@ AND comments.comment_type = 'sensei_course_status'";
 
 		// setting up the data needed by the email template
 		global $sensei_email_data;
+		$course = get_post( $course_id );
+		if ( ! $course ) {
+			return false;
+		}
+
 		$template  = 'admin-teacher-new-course-created';
-		$course    = get_post( $course_id );
-		$teacher   = new WP_User( $course->post_author );
+		$teacher   = new WP_User( (int) $course->post_author );
 		$recipient = get_option( 'admin_email', true );
 
 		// don't send if the course is created by admin
@@ -1450,8 +1461,7 @@ AND comments.comment_type = 'sensei_course_status'";
 			return;
 		}
 
-		$course  = get_post( $course_id );
-		$teacher = get_userdata( $course->post_author );
+		$teacher = get_userdata( (int) get_post_field( 'post_author', $course_id, 'raw' ) );
 
 		if ( ! $teacher ) {
 			return;
@@ -1701,6 +1711,9 @@ AND comments.comment_type = 'sensei_course_status'";
 		}
 
 		$course = get_post( $course_id );
+		if ( ! $course ) {
+			return $data;
+		}
 
 		$data['post_author'] = $course->post_author;
 

@@ -806,9 +806,12 @@ class Sensei_Question {
 			if ( $mimetype ) {
 				$mimetype_array = explode( '/', $mimetype );
 				if ( isset( $mimetype_array[0] ) &amp;&amp; $mimetype_array[0] ) {
-					$question_media_type        = $mimetype_array[0];
-					$question_media_url         = wp_get_attachment_url( $question_media );
-					$attachment                 = get_post( $question_media );
+					$question_media_type = $mimetype_array[0];
+					$question_media_url  = wp_get_attachment_url( $question_media );
+					$attachment          = get_post( $question_media );
+					if ( ! $attachment ) {
+						return $question_media_link;
+					}
 					$question_media_title       = $attachment->post_title;
 					$question_media_description = $attachment->post_content;
 					switch ( $question_media_type ) {
@@ -1308,7 +1311,7 @@ class Sensei_Question {
 		$data                           = [];
 		$data['ID']                     = $question_id;
 		$data['title']                  = get_the_title( $question_id );
-		$data['content']                = get_post( $question_id )->post_content;
+		$data['content']                = get_post_field( 'post_content', $question_id, 'raw' );
 		$data['quiz_id']                = $quiz_id;
 		$data['lesson_id']              = Sensei()->quiz->get_lesson_id( $quiz_id );
 		$data['type']                   = Sensei()->question->get_question_type( $question_id );

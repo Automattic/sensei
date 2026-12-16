@@ -103,7 +103,7 @@ class Sensei_Email_Teacher_New_Course_Assignment {
 		$course_edit_link = admin_url( 'post.php?post=' . $course_id . '&amp;action=edit' );
 
 		// Course name
-		$course = get_post( $course_id );
+		$course_name = get_post_field( 'post_title', $course_id, 'raw' );
 		// Construct data array
 		$sensei_email_data = apply_filters(
 			'sensei_email_data',
@@ -112,7 +112,7 @@ class Sensei_Email_Teacher_New_Course_Assignment {
 				'heading'          => $this->heading,
 				'teacher_id'       => $teacher_id,
 				'course_id'        => $course_id,
-				'course_name'      => $course->post_title,
+				'course_name'      => $course_name,
 				'course_edit_link' => $course_edit_link,
 			),
 			$this->template

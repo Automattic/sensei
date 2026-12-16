@@ -77,6 +77,9 @@ if ( ! class_exists( 'Sensei_Email_Teacher_New_Message', false ) ) :
 			global  $sensei_email_data;
 
 			$this->message = get_post( $message_id );
+			if ( ! $this->message ) {
+				return;
+			}
 
 			$learner_username = get_post_meta( $message_id, '_sender', true );
 			$this->learner    = get_user_by( 'login', $learner_username );

@@ -197,8 +197,9 @@ class Sensei_Core_Modules {
 		}
 
 		$course = get_post( $object_id );
-
-		self::update_module_teacher_meta( $tt_id, $course->post_author );
+		if ( $course ) {
+			self::update_module_teacher_meta( $tt_id, (int) $course->post_author );
+		}
 	}
 
 	/**
@@ -416,7 +417,7 @@ class Sensei_Core_Modules {
 			$html .= '&lt;select id="lesson-module-options" name="' . esc_attr( $input_name ) . '" class="widefat" style="width: 100%">' . "\n";
 			$html .= '&lt;option value="">' . esc_html__( 'None', 'sensei-lms' ) . '&lt;/option>';
 			foreach ( $modules as $module ) {
-				$html .= '&lt;option value="' . esc_attr( absint( $module->term_id ) ) . '"' . selected( $module->term_id, $current_module_id, false ) . '>' . esc_html( $module->name ) . '&lt;/option>' . "\n";
+				$html .= '&lt;option value="' . esc_attr( (string) absint( $module->term_id ) ) . '"' . selected( $module->term_id, $current_module_id, false ) . '>' . esc_html( $module->name ) . '&lt;/option>' . "\n";
 			}
 			$html .= '&lt;/select>' . "\n";
 		} else {
@@ -517,13 +518,13 @@ class Sensei_Core_Modules {
 		$post = get_post( $post_id );
 
 		// Verify post type and nonce
-		if ( ( get_post_type( $post ) != 'lesson' ) || ! isset( $_POST[ 'woo_lesson_' . $this->taxonomy . '_nonce' ] )
+		if ( ! $post || 'lesson' !== $post->post_type || ! isset( $_POST[ 'woo_lesson_' . $this->taxonomy . '_nonce' ] )
 			|| ! wp_verify_nonce( sensei_request_text( $_POST[ 'woo_lesson_' . $this->taxonomy . '_nonce' ] ), plugin_basename( $this->file ) ) ) {
 			return $post_id;
 		}
 
 		// Check if user has permissions to edit lessons
-		$post_type = get_post_type_object( $post->post_type );
+		$post_type = get_post_type_object( 'lesson' );
 		if ( ! current_user_can( $post_type->cap->edit_post, $post_id ) ) {
 			return $post_id;
 		}
@@ -2629,10 +2630,10 @@ class Sensei_Core_Modules {
 		check_ajax_referer( 'get_lesson_module_metabox_nonce', 'security' );
 
 		if ( isset( $_GET['lesson_id'] ) &amp;&amp; isset( $_GET['course_id'] ) ) {
-			$this->output_lesson_module_metabox(
-				get_post( (int) $_GET['lesson_id'] ),
-				(int) $_GET['course_id']
-			);
+			$lesson = get_post( (int) $_GET['lesson_id'] );
+			if ( $lesson ) {
+				$this->output_lesson_module_metabox( $lesson, (int) $_GET['course_id'] );
+			}
 		}
 
 		wp_die(); // This is required to terminate immediately and return a proper response.
