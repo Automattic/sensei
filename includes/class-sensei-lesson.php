@@ -551,7 +551,7 @@ class Sensei_Lesson {
 					$lesson_status
 				);
 
-				$in_module_lessons = array_merge( $in_module_lessons, $module_lessons_query->posts );
+				$in_module_lessons = array_merge( $in_module_lessons, $module_lessons_query->posts ?? array() );
 			}
 
 			$lessons = array_merge( $in_module_lessons, $lessons );
@@ -3727,7 +3727,7 @@ class Sensei_Lesson {
 
 		$lessons_query = new WP_Query( $post_args );
 
-		return count( $lessons_query->posts );
+		return count( $lessons_query->posts ?? array() );
 	}
 
 

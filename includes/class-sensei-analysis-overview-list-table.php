@@ -882,7 +882,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 
 		$this->total_items = $courses_query->found_posts;
 
-		return $courses_query->posts;
+		return $courses_query->posts ?? array();
 
 	}
 
@@ -934,7 +934,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 		$lessons_query = new WP_Query( $lessons_args );
 		remove_filter( 'posts_clauses', [ $this, 'add_days_to_complete_to_lessons_query' ] );
 		$this->total_items = $lessons_query->found_posts;
-		return $lessons_query->posts;
+		return $lessons_query->posts ?? array();
 	}
 
 	/**

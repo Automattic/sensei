@@ -1332,7 +1332,7 @@ class Sensei_Course {
 
 			$learner_manager = Sensei_Learner::instance();
 
-			return $learner_manager->get_enrolled_courses_query( get_current_user_id(), $base_query )->posts;
+			return $learner_manager->get_enrolled_courses_query( get_current_user_id(), $base_query )->posts ?? array();
 		}
 
 		$results_array = [];
@@ -1629,7 +1629,7 @@ class Sensei_Course {
 		 */
 		$courses_query = new WP_Query( apply_filters( 'sensei_course_count', $post_args ) );
 
-		return count( $courses_query->posts );
+		return count( $courses_query->posts ?? array() );
 	}
 
 
@@ -1666,7 +1666,7 @@ class Sensei_Course {
 		$query_args['sensei_course'] = (int) $course_id;
 
 		$query_results = new WP_Query( $query_args );
-		$lessons       = $query_results->posts;
+		$lessons       = $query_results->posts ?? array();
 
 		// re order the lessons. This could not be done via the OR meta query as there may be lessons
 		// with the course order for a different course and this should not be included. It could also not
@@ -1943,7 +1943,7 @@ class Sensei_Course {
 				'posts_per_page' => $per_page,
 			];
 			$active_courses_query = $learner_manager->get_enrolled_active_courses_query( $user->ID, $active_query_args );
-			$active_courses       = $active_courses_query->posts;
+			$active_courses       = $active_courses_query->posts ?? array();
 			$active_count         = $active_courses_query->found_posts;
 
 			$completed_query_args    = [
@@ -1952,7 +1952,7 @@ class Sensei_Course {
 				'posts_per_page' => $per_page,
 			];
 			$completed_courses_query = $learner_manager->get_enrolled_completed_courses_query( $user->ID, $completed_query_args );
-			$completed_courses       = $completed_courses_query->posts;
+			$completed_courses       = $completed_courses_query->posts ?? array();
 			$completed_count         = $completed_courses_query->found_posts;
 
 			foreach ( $active_courses as $course_item ) {

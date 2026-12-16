@@ -43,7 +43,7 @@ class Email_Page_Template_Repository {
 
 		$query = new \WP_Query( $wp_query_args );
 
-		if ( $query->post_count > 0 ) {
+		if ( isset( $query->posts[0] ) ) {
 			return $this->build_from_post( $query->posts[0], $identifier );
 		}
 

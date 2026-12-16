@@ -770,7 +770,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		$courses_query = new WP_Query( apply_filters( 'sensei_learners_filter_courses', $course_args ) );
 
 		$this->total_items = $courses_query->found_posts;
-		return $courses_query->posts;
+		return $courses_query->posts ?? array();
 	}
 
 	/**
@@ -843,7 +843,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		$lessons_query = new WP_Query( $lesson_args );
 
 		$this->total_items = $lessons_query->found_posts;
-		return $lessons_query->posts;
+		return $lessons_query->posts ?? array();
 	}
 
 	/**

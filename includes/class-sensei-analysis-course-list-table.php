@@ -824,7 +824,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		$lessons_query     = new WP_Query( $lessons_args );
 		$this->total_items = $lessons_query->found_posts;
 
-		return $lessons_query->posts;
+		return $lessons_query->posts ?? array();
 	}
 
 	/**

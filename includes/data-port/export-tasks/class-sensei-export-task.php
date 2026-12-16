@@ -113,7 +113,7 @@ abstract class Sensei_Export_Task extends Sensei_Data_Port_Task implements Sense
 	 * @throws Exception Caught exception when empty file is passed in tests.
 	 */
 	public function run() {
-		$posts = $this->query->posts;
+		$posts = $this->query->posts ?? array();
 		$job   = $this->get_job();
 
 		try {

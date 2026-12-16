@@ -840,7 +840,7 @@ class Sensei_Abilities {
 		$query = new WP_Query( $args );
 
 		$items = array();
-		foreach ( $query->posts as $post ) {
+		foreach ( ( $query->posts ?? array() ) as $post ) {
 			if ( ! $post instanceof WP_Post ) {
 				continue;
 			}
@@ -910,7 +910,7 @@ class Sensei_Abilities {
 		$query = new WP_Query( $args );
 
 		$items = array();
-		foreach ( $query->posts as $post ) {
+		foreach ( ( $query->posts ?? array() ) as $post ) {
 			if ( ! $post instanceof WP_Post ) {
 				continue;
 			}

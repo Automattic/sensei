@@ -317,7 +317,14 @@ class Sensei_Course_Structure {
 	private function get_module_lessons( int $module_term_id, $lesson_post_status ): array {
 		$lessons_query = Sensei()->modules->get_lessons_query( $this->course_id, $module_term_id, $lesson_post_status );
 
-		return $lessons_query instanceof WP_Query ? $lessons_query->posts : [];
+		/**
+		 * The module query requests full post objects.
+		 *
+		 * @var WP_Post[] $lessons
+		 */
+		$lessons = $lessons_query instanceof WP_Query ? ( $lessons_query->posts ?? array() ) : array();
+
+		return $lessons;
 	}
 
 	/**

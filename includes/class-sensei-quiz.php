@@ -2453,7 +2453,7 @@ class Sensei_Quiz {
 
 		$questions_query = new WP_Query( $question_query_args );
 
-		$posts = $questions_query->posts;
+		$posts = $questions_query->posts ?? array();
 
 		if ( is_preview() || ! $filter_incomplete_questions ) {
 			return $posts;

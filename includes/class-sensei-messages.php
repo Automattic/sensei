@@ -759,7 +759,7 @@ class Sensei_Messages {
 	 * @param  integer $sender_id   ID of sender
 	 * @param  integer $receiver_id ID of receiver
 	 * @param  string  $message     Message content
-	 * @param  string  $post_id     ID of post related to message
+	 * @param  int|string $post_id  ID of post related to message.
 	 * @return mixed                Message ID on success, boolean false on failure
 	 */
 	public function save_new_message_post( $sender_id = 0, $receiver_id = 0, $message = '', $post_id = 0 ) {
