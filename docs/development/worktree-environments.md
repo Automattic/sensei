@@ -168,9 +168,11 @@ replaced without deleting these plugin files or their database activation state.
 The development database configuration template lives outside downloaded core, and
 the cloned table prefix is saved in the environment's state.
 
-Later starts preserve data and do not clone again. `make up WP=7.0 PHP=8.3`
-selects versions that persist for that environment; use `WP=latest` to return to
-current WordPress. `npm run wp-env -- start --update` refreshes wp-env sources.
+Later starts preserve data and do not clone again. `make up WP=min PHP=8.3`
+uses the minimum WordPress version declared in `sensei-lms.php`. The environment
+remembers the selection and reads the header on each start. You can also specify
+an explicit WordPress version or use `WP=latest` for current WordPress.
+`npm run wp-env -- start --update` refreshes wp-env sources.
 
 ## Clone from another environment
 

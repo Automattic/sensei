@@ -707,9 +707,14 @@ test( 'configuration selects requested WordPress and PHP versions without changi
 		core: null,
 		plugins: [ '.' ],
 	} );
+	fs.writeFileSync(
+		path.join( worktree, 'sensei-lms.php' ),
+		'<?php\n/**\n * Requires at least: 6.7\n */\n'
+	);
 	const state = record( worktree );
 	const cases = [
 		[ 'latest', null ],
+		[ 'min', 'WordPress/WordPress#6.7-branch' ],
 		[ '6.8', 'WordPress/WordPress#6.8-branch' ],
 		[ '6.8.3', 'https://wordpress.org/wordpress-6.8.3.zip' ],
 		[ '7.0-beta1', 'https://wordpress.org/wordpress-7.0-beta1.zip' ],
