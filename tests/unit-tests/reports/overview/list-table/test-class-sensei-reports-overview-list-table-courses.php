@@ -252,17 +252,18 @@ class Sensei_Reports_Overview_List_Table_Courses_Test extends WP_UnitTestCase {
 	 *
 	 * @covers Sensei_Reports_Overview_List_Table_Courses::generate_report
 	 * @covers Sensei_Reports_Overview_List_Table_Courses::get_columns
+	 * @dataProvider csv_grade_header_table_modes
 	 */
-	public function testGenerateReport_CachedReportGradeGiven_ExportsCurrentGrade(): void {
+	public function testGenerateReport_CachedReportGradeGiven_ExportsCurrentGrade( bool $reuse_table ): void {
 		/* Arrange. */
 		list( $initial_table, $course ) = $this->create_graded_course_table( false );
 		$initial_table->get_columns();
 		$lesson_ids = Sensei()->course->course_lessons( $course->ID, 'any', 'ids' );
 		update_post_meta( $lesson_ids[0], '_quiz_has_questions', false );
-		$factory = new Sensei_Reports_Overview_List_Table_Factory();
+		$table = $reuse_table ? $initial_table : ( new Sensei_Reports_Overview_List_Table_Factory() )->create( 'courses' );
 
 		/* Act. */
-		$csv = $factory->create( 'courses' )->generate_report();
+		$csv = $table->generate_report();
 
 		/* Assert. */
 		self::assertContains( 'Average Grade (0%)', $csv[0] );
@@ -671,6 +672,13 @@ class Sensei_Reports_Overview_List_Table_Courses_Test extends WP_UnitTestCase {
 			'fractional' => array( array( 123 => 20.125 ), '20.13%' ),
 			'zero grade' => array( array( 123 => 0.0 ), '0%' ),
 			'no grades'  => array( array(), 'N/A' ),
+		);
+	}
+
+	public static function csv_grade_header_table_modes(): array {
+		return array(
+			'fresh report table'  => array( false ),
+			'reused report table' => array( true ),
 		);
 	}
 

@@ -95,6 +95,19 @@ class Sensei_Reports_Overview_List_Table_Courses extends Sensei_Reports_Overview
 	}
 
 	/**
+	 * Generate the CSV with fresh column totals.
+	 *
+	 * @since $$next-version$$
+	 * @return array The CSV headers and rows.
+	 */
+	public function generate_report() {
+		// The screen's grade header may have been cached before exporting.
+		$this->columns = array();
+
+		return parent::generate_report();
+	}
+
+	/**
 	 * Prime the per-course aggregate caches before generating CSV report rows.
 	 *
 	 * @param array $items The courses that will be exported.
