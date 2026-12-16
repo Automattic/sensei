@@ -42,6 +42,9 @@ export default class PostType {
 
 	async addQueryLoop( blockName: string ): Promise< QueryLoop > {
 		await this.addBlock( blockName );
+		await this.page
+			.getByRole( 'button', { name: 'Close Block Inserter' } )
+			.click();
 
 		return new QueryLoop(
 			this.page
