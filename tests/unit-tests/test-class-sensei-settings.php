@@ -418,6 +418,57 @@ class Sensei_Settings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Populate the page selectors on the Settings screen.
+	 *
+	 * @covers Sensei_Settings::init_fields
+	 */
+	public function testInitFields_SettingsPageGiven_LoadsPageOptions() {
+		/* Arrange. */
+		$settings = clone Sensei()->settings;
+		$page_id  = self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		/* Act. */
+		$this->onSettingsPage( $settings, array( $settings, 'init_fields' ) );
+
+		/* Assert. */
+		foreach ( array( 'course_page', 'my_course_page', 'course_completed_page' ) as $field ) {
+			$this->assertArrayHasKey( $page_id, $settings->fields[ $field ]['options'] );
+		}
+	}
+
+	/**
+	 * Run a callback under the Settings form's admin request context.
+	 *
+	 * @param Sensei_Settings $settings Settings instance for the request.
+	 * @param callable        $callback Action to perform on the Settings page.
+	 * @return void
+	 */
+	private function onSettingsPage( $settings, $callback ) {
+		global $current_screen, $pagenow;
+		$original_screen = $current_screen;
+		$original_script = $pagenow;
+		$original_user   = get_current_user_id();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preserve simulated request data for the surrounding tests.
+		$original_get = $_GET;
+
+		$settings->page_slug = 'sensei-settings';
+		$_GET['page']        = $settings->page_slug;
+		set_current_screen( 'sensei_page_sensei-settings' );
+		$pagenow = 'admin.php';
+		$user    = wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$user->add_cap( 'manage_sensei' );
+
+		try {
+			$callback();
+		} finally {
+			wp_set_current_user( $original_user );
+			$_GET           = $original_get;
+			$pagenow        = $original_script;
+			$current_screen = $original_screen;
+		}
+	}
+
+	/**
 	 * Simulate Sensei settings update request.
 	 */
 	private function simulateSettingsRequest() {
