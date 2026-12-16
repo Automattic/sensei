@@ -988,7 +988,7 @@ class Sensei_Settings extends Sensei_Settings_API {
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only settings page routing.
-		$page = sanitize_text_field( wp_unslash( $_GET['page'] ?? '' ) );
+		$page = sensei_request_text( $_GET['page'] ?? '' );
 		if ( $this->page_slug !== $page || ! current_user_can( 'manage_sensei' ) ) {
 			return [];
 		}
