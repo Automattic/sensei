@@ -108,7 +108,7 @@ class Sensei_Reports_Overview_Data_Provider_Courses implements Sensei_Reports_Ov
 
 		$this->last_total_items = $courses_query->found_posts;
 
-		return $courses_query->posts;
+		return $courses_query->posts ?? array();
 	}
 
 	/**

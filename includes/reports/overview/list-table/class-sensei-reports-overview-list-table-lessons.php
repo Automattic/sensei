@@ -54,7 +54,7 @@ class Sensei_Reports_Overview_List_Table_Lessons extends Sensei_Reports_Overview
 	/**
 	 * Define the columns that are going to be used in the table
 	 *
-	 * @return array The array of columns to use with the table
+	 * @return array<string, string> The array of columns to use with the table
 	 */
 	public function get_columns() {
 		if ( $this->columns ) {
@@ -134,7 +134,7 @@ class Sensei_Reports_Overview_List_Table_Lessons extends Sensei_Reports_Overview
 	/**
 	 * Define the columns that are going to be used in the table
 	 *
-	 * @return array The array of columns to use with the table
+	 * @return array<string, array<int, bool|string>|string> The array of columns to use with the table
 	 */
 	public function get_sortable_columns() {
 		$columns = array(

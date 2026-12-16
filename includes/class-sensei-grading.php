@@ -718,7 +718,7 @@ class Sensei_Grading {
 		$html .= '<option value="">' . __( 'Select a course', 'sensei-lms' ) . '</option>';
 		if ( $courses ) {
 			foreach ( $courses as $course_id ) {
-				$html .= '<option value="' . esc_attr( absint( $course_id ) ) . '" ' . selected( $course_id, $selected_course_id, false ) . '>' . esc_html( get_the_title( $course_id ) ) . '</option>' . "\n";
+				$html .= '<option value="' . esc_attr( (string) absint( $course_id ) ) . '" ' . selected( $course_id, $selected_course_id, false ) . '>' . esc_html( get_the_title( $course_id ) ) . '</option>' . "\n";
 			}
 		}
 
@@ -858,7 +858,7 @@ class Sensei_Grading {
 			$html .= '<option value="">' . esc_html__( 'Select a lesson', 'sensei-lms' ) . '</option>';
 			if ( $lessons ) {
 				foreach ( $lessons as $lesson_id ) {
-					$html .= '<option value="' . esc_attr( absint( $lesson_id ) ) . '" ' . selected( $lesson_id, $selected_lesson_id, false ) . '>' . esc_html( get_the_title( $lesson_id ) ) . '</option>' . "\n";
+					$html .= '<option value="' . esc_attr( (string) absint( $lesson_id ) ) . '" ' . selected( $lesson_id, $selected_lesson_id, false ) . '>' . esc_html( get_the_title( $lesson_id ) ) . '</option>' . "\n";
 				}
 			}
 		}
@@ -931,7 +931,7 @@ class Sensei_Grading {
 
 				if ( isset( $_POST[ 'question_' . $question_id . '_grade' ] ) ) {
 
-					$question_grade = absint( wp_unslash( $_POST[ 'question_' . $question_id . '_grade' ] ) ) ?? 0;
+					$question_grade = absint( wp_unslash( $_POST[ 'question_' . $question_id . '_grade' ] ) );
 
 					// add data to the array that will, after the loop, be stored on the lesson status
 					$all_question_grades[ $question_id ] = $question_grade;

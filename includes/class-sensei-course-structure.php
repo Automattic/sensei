@@ -163,7 +163,7 @@ class Sensei_Course_Structure {
 	 */
 	private function is_course_teacher_module( WP_Term $module_term, WP_User $module_author ): bool {
 		return has_term( (int) $module_term->term_id, 'module', $this->course_id )
-			&& (int) get_post_field( 'post_author', $this->course_id ) === (int) $module_author->ID;
+			&& (int) get_post_field( 'post_author', $this->course_id, 'raw' ) === (int) $module_author->ID;
 	}
 
 	/**
@@ -317,7 +317,14 @@ class Sensei_Course_Structure {
 	private function get_module_lessons( int $module_term_id, $lesson_post_status ): array {
 		$lessons_query = Sensei()->modules->get_lessons_query( $this->course_id, $module_term_id, $lesson_post_status );
 
-		return $lessons_query instanceof WP_Query ? $lessons_query->posts : [];
+		/**
+		 * The module query requests full post objects.
+		 *
+		 * @var WP_Post[] $lessons
+		 */
+		$lessons = $lessons_query instanceof WP_Query ? ( $lessons_query->posts ?? array() ) : array();
+
+		return $lessons;
 	}
 
 	/**
@@ -456,7 +463,10 @@ class Sensei_Course_Structure {
 			}
 		}
 
-		Sensei_Core_Modules::update_module_teacher_meta( $module_id, get_post( $this->course_id )->post_author );
+		$author = (int) get_post_field( 'post_author', $this->course_id, 'raw' );
+		if ( $author > 0 ) {
+			Sensei_Core_Modules::update_module_teacher_meta( $module_id, $author );
+		}
 
 		return [
 			$module_id,
@@ -611,7 +621,7 @@ class Sensei_Course_Structure {
 	 * @return string Slug.
 	 */
 	private function get_module_slug( $title ) {
-		$teacher_user_id = get_post( $this->course_id )->post_author;
+		$teacher_user_id = (int) get_post_field( 'post_author', $this->course_id, 'raw' );
 
 		return user_can( $teacher_user_id, 'manage_options' )
 			? sanitize_title( $title )
@@ -756,6 +766,9 @@ class Sensei_Course_Structure {
 	 */
 	private function create_quiz( int $lesson_id ) {
 		$lesson = get_post( $lesson_id );
+		if ( ! $lesson ) {
+			return false;
+		}
 
 		$post_args = [
 			'post_content' => '',
@@ -813,6 +826,10 @@ class Sensei_Course_Structure {
 	 */
 	private function update_lesson( array $item ) {
 		$lesson = get_post( $item['id'] );
+		if ( ! $lesson ) {
+			return false;
+		}
+
 		if ( $lesson->post_title !== $item['title'] ) {
 			$post_args = [
 				'ID'         => $lesson->ID,
@@ -1211,7 +1228,7 @@ class Sensei_Course_Structure {
 			$existing_module = get_term_by( 'slug', $default_slug, 'module' );
 		}
 
-		$author = get_post( $this->course_id )->post_author;
+		$author = (int) get_post_field( 'post_author', $this->course_id, 'raw' );
 		// If not found, try to find module for this teacher using term-meta.
 		if ( ! $existing_module && ! user_can( $author, 'manage_options' ) ) {
 			$modules = get_terms(

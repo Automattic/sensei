@@ -81,7 +81,7 @@ class Sensei_Course_Video_Settings {
 	 * @return string
 	 */
 	public function enable_youtube_api( $html, $url ): string {
-		$host = wp_parse_url( $url, PHP_URL_HOST );
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
 
 		// Skip if it's not a YouTube embed.
 		if ( strpos( $host, 'youtu.be' ) === false && strpos( $host, 'youtube.com' ) === false ) {

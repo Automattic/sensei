@@ -132,6 +132,9 @@ class Sensei_Course_Results {
 		if ( $course_id > 0 ) {
 
 			$course = get_post( $course_id );
+			if ( ! $course ) {
+				return $permalink;
+			}
 
 			if ( get_option( 'permalink_structure' ) ) {
 				$permalink = trailingslashit( get_home_url() ) . $this->courses_url_base . '/' . $course->post_name . '/results/';

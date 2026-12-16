@@ -400,6 +400,9 @@ class Sensei_Templates {
 		if ( is_numeric( $post ) ) {
 			$post = get_post( $post );
 		}
+		if ( ! $post ) {
+			return;
+		}
 
 		/**
 		 * Filter the template html tag for the title

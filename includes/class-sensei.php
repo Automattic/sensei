@@ -1661,7 +1661,7 @@ class Sensei_Main {
 
 				if ( 'lesson' === $post_type ) {
 					$course_id = Sensei()->lesson->get_course_id( get_the_ID() );
-					$classes[] = 'course-id-' . $course_id;
+					$classes[] = 'course-id-' . (string) $course_id;
 				}
 
 				if ( 'quiz' === $post_type ) {
@@ -1669,7 +1669,7 @@ class Sensei_Main {
 					$classes[] = 'lesson-id-' . $lesson_id;
 
 					$course_id = Sensei()->lesson->get_course_id( $lesson_id );
-					$classes[] = 'course-id-' . $course_id;
+					$classes[] = 'course-id-' . (string) $course_id;
 				}
 			}
 

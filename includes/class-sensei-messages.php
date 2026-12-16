@@ -391,8 +391,7 @@ class Sensei_Messages {
 
 		if ( isset( $message_posttype ) && $message_posttype ) {
 
-			$course      = get_post( get_post_meta( $post->ID, '_post', true ) );
-			$course_name = $course->post_title;
+			$course_name = get_post_field( 'post_title', get_post_meta( $post->ID, '_post', true ), 'raw' );
 
 			switch ( $message_posttype ) {
 				case 'course':
@@ -565,7 +564,7 @@ class Sensei_Messages {
 				$html .= '<textarea name="contact_message" placeholder="' . esc_attr__( 'Enter your private message.', 'sensei-lms' ) . '"></textarea>';
 			$html     .= '</p>';
 			$html     .= '<p class="form-row">';
-				$html .= '<input type="hidden" name="post_id" value="' . esc_attr( absint( $post->ID ) ) . '" />';
+				$html .= '<input type="hidden" name="post_id" value="' . esc_attr( (string) absint( $post->ID ) ) . '" />';
 				$html .= wp_nonce_field( self::NONCE_ACTION_NAME, self::NONCE_FIELD_NAME, true, false );
 				$html .= '<input type="submit" class="send_message" value="' . esc_attr__( 'Send Message', 'sensei-lms' ) . '" />';
 			$html     .= '</p>';
@@ -590,8 +589,7 @@ class Sensei_Messages {
 		$current_user = wp_get_current_user();
 
 		// Only a user enrolled in the related course may message the teacher.
-		// This also rejects a post_id that does not resolve to a post at all.
-		if ( ! $this->can_current_user_send_message_about( $post ) ) {
+		if ( ! $post || ! $this->can_current_user_send_message_about( $post ) ) {
 			return;
 		}
 
@@ -599,7 +597,7 @@ class Sensei_Messages {
 			? ''
 			: sensei_request_text( $_POST['contact_message'] );
 
-		$this->save_new_message_post( $current_user->ID, $post->post_author, $message, $post->ID );
+		$this->save_new_message_post( $current_user->ID, (int) $post->post_author, $message, $post->ID );
 	}
 
 	/**
@@ -649,7 +647,7 @@ class Sensei_Messages {
 		// Get message post object.
 		$message = get_post( (int) $comment->comment_post_ID );
 
-		if ( $message->post_type != $this->post_type ) {
+		if ( ! $message || $message->post_type !== $this->post_type ) {
 			return;
 		}
 
@@ -692,7 +690,7 @@ class Sensei_Messages {
 	public function message_rest_insert( WP_Comment $comment, WP_REST_Request $request, bool $creating ) {
 		$message = get_post( $comment->comment_post_ID );
 
-		if ( $message->post_type !== $this->post_type ) {
+		if ( ! $message || $message->post_type !== $this->post_type ) {
 			return;
 		}
 
@@ -744,7 +742,7 @@ class Sensei_Messages {
 	public function stop_wp_comment_emails( $emails, $comment_id ) {
 
 		$comment = get_comment( $comment_id );
-		if ( isset( $comment->comment_post_ID ) &&
+		if ( $comment &&
 			'sensei_message' == get_post_type( $comment->comment_post_ID ) ) {
 
 			// empty the emails array to ensure no emails are sent for this comment
@@ -758,10 +756,10 @@ class Sensei_Messages {
 	/**
 	 * Save new message post
 	 *
-	 * @param  integer $sender_id   ID of sender
-	 * @param  integer $receiver_id ID of receiver
-	 * @param  string  $message     Message content
-	 * @param  string  $post_id     ID of post related to message
+	 * @param  integer    $sender_id   ID of sender
+	 * @param  integer    $receiver_id ID of receiver
+	 * @param  string     $message     Message content
+	 * @param  int|string $post_id  ID of post related to message.
 	 * @return mixed                Message ID on success, boolean false on failure
 	 */
 	public function save_new_message_post( $sender_id = 0, $receiver_id = 0, $message = '', $post_id = 0 ) {
@@ -769,6 +767,10 @@ class Sensei_Messages {
 		$message_id = false;
 
 		if ( $sender_id && $receiver_id && $message && $post_id ) {
+			$post = get_post( $post_id );
+			if ( ! $post ) {
+				return false;
+			}
 
 			$title = wp_trim_words( $message, 8, '...' );
 
@@ -798,7 +800,6 @@ class Sensei_Messages {
 				add_post_meta( $message_id, '_receiver', $receiver->user_login );
 
 				// Add lesson/course ID to message meta
-				$post = get_post( $post_id );
 				add_post_meta( $message_id, '_posttype', $post->post_type );
 				add_post_meta( $message_id, '_post', $post->ID );
 

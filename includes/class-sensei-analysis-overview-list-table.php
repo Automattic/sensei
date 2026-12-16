@@ -44,7 +44,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, string> $columns, the array of columns to use with the table
 	 */
 	function get_columns() {
 		if ( $this->columns ) {
@@ -206,7 +206,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, array<int, bool|string>|string> $columns, the array of columns to use with the table
 	 */
 	function get_sortable_columns() {
 
@@ -882,7 +882,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 
 		$this->total_items = $courses_query->found_posts;
 
-		return $courses_query->posts;
+		return $courses_query->posts ?? array();
 
 	}
 
@@ -934,7 +934,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 		$lessons_query = new WP_Query( $lessons_args );
 		remove_filter( 'posts_clauses', [ $this, 'add_days_to_complete_to_lessons_query' ] );
 		$this->total_items = $lessons_query->found_posts;
-		return $lessons_query->posts;
+		return $lessons_query->posts ?? array();
 	}
 
 	/**

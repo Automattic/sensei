@@ -116,11 +116,11 @@ class Sensei_Course_List_Student_Course_Filter extends Sensei_Course_List_Filter
 		switch ( $selected_option ) {
 			case 'active':
 				$courses_query       = $learner_manager->get_enrolled_active_courses_query( $user_id, $args );
-				$included_course_ids = $courses_query->posts;
+				$included_course_ids = $courses_query->posts ?? array();
 				break;
 			case 'completed':
 				$courses_query       = $learner_manager->get_enrolled_completed_courses_query( $user_id, $args );
-				$included_course_ids = $courses_query->posts;
+				$included_course_ids = $courses_query->posts ?? array();
 				break;
 		}
 

@@ -585,6 +585,9 @@ class Sensei_Admin {
 	private function get_duplicate_link( $post_id = 0, $with_lessons = false ) {
 
 		$post = get_post( $post_id );
+		if ( ! $post ) {
+			return '';
+		}
 
 		$action = 'duplicate_' . $post->post_type;
 
@@ -676,7 +679,7 @@ class Sensei_Admin {
 			wp_die( esc_html__( 'Insufficient permissions', 'sensei-lms' ) );
 		}
 
-		if ( ! is_wp_error( $post ) ) {
+		if ( $post ) {
 
 			$post_duplicator = new Post_Duplicator();
 			$new_post        = $post_duplicator->duplicate( $post );
@@ -1190,7 +1193,7 @@ class Sensei_Admin {
 											$title .= ' (Draft)';
 										}
 
-										$html .= '<li class="course"><span rel="' . esc_attr( $course->ID ) . '" style="width: 100%;"> ' . esc_html( $title ) . '</span></li>' . "\n";
+										$html .= '<li class="course"><span rel="' . esc_attr( (string) $course->ID ) . '" style="width: 100%;"> ' . esc_html( $title ) . '</span></li>' . "\n";
 									}
 									$html .= '</ul>' . "\n";
 

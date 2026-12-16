@@ -166,7 +166,7 @@ class Sensei_Usage_Tracking_Data {
 		$question_counts    = array();
 		$published_quiz_ids = array();
 
-		foreach ( $query->posts as $lesson_id ) {
+		foreach ( ( $query->posts ?? array() ) as $lesson_id ) {
 			$course_id = Sensei()->lesson->get_course_id( $lesson_id );
 			if ( empty( $course_id ) || 'publish' !== get_post_status( $lesson_id ) || 'publish' !== get_post_status( $course_id ) ) {
 				continue;
@@ -287,7 +287,7 @@ class Sensei_Usage_Tracking_Data {
 			)
 		);
 
-		return count( $multiple_question_query->posts );
+		return count( $multiple_question_query->posts ?? array() );
 	}
 
 	/**
@@ -797,7 +797,7 @@ class Sensei_Usage_Tracking_Data {
 				'fields'         => 'ids',
 			)
 		);
-		$courses     = $query->posts;
+		$courses     = $query->posts ?? array();
 
 		foreach ( $courses as $course ) {
 			// Get modules for this course.
@@ -833,8 +833,8 @@ class Sensei_Usage_Tracking_Data {
 				'fields'         => 'ids',
 			)
 		);
-		$courses       = $query->posts;
-		$total_courses = is_array( $courses ) ? count( $courses ) : 0;
+		$courses       = $query->posts ?? array();
+		$total_courses = count( $courses );
 
 		for ( $i = 0; $i < $total_courses; $i++ ) {
 			// Get modules for this course.
@@ -881,7 +881,7 @@ class Sensei_Usage_Tracking_Data {
 				'fields'         => 'ids',
 			)
 		);
-		$questions = $query->posts;
+		$questions = $query->posts ?? array();
 
 		foreach ( $questions as $question ) {
 			$question_type = Sensei()->question->get_question_type( $question );
@@ -943,7 +943,7 @@ class Sensei_Usage_Tracking_Data {
 				),
 			)
 		);
-		$questions = $query->posts;
+		$questions = $query->posts ?? array();
 
 		foreach ( $questions as $question ) {
 			$question_type = Sensei()->question->get_question_type( $question );

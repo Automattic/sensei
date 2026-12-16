@@ -139,7 +139,7 @@ class Email_Repository {
 			]
 		);
 
-		if ( 0 === $query->post_count ) {
+		if ( empty( $query->posts ) ) {
 			return false;
 		}
 
@@ -171,11 +171,8 @@ class Email_Repository {
 			]
 		);
 
-		if ( 0 === $query->post_count ) {
-			return null;
-		}
-
-		return $query->posts[0];
+		$post = $query->posts[0] ?? null;
+		return $post instanceof \WP_Post ? $post : null;
 	}
 
 	/**

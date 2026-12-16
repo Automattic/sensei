@@ -99,7 +99,7 @@ class Sensei_Reports_Overview_List_Table_Students extends Sensei_Reports_Overvie
 	/**
 	 * Define the columns that are going to be used in the table
 	 *
-	 * @return array The array of columns to use with the table
+	 * @return array<string, string> The array of columns to use with the table
 	 */
 	public function get_columns() {
 
@@ -166,7 +166,7 @@ class Sensei_Reports_Overview_List_Table_Students extends Sensei_Reports_Overvie
 	/**
 	 * Define the columns that are going to be used in the table
 	 *
-	 * @return array The array of columns to use with the table
+	 * @return array<string, array<int, bool|string>|string> The array of columns to use with the table
 	 */
 	public function get_sortable_columns() {
 		$columns = array(

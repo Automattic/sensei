@@ -643,7 +643,7 @@ class Sensei_Course_Theme {
 		$text_domain = $theme->get( 'TextDomain' );
 
 		if ( ! empty( $text_domain ) ) {
-			$classes[] = 'sensei-' . $theme->get( 'TextDomain' );
+			$classes[] = 'sensei-' . $text_domain;
 		}
 
 		return $classes;

@@ -600,7 +600,7 @@ class Sensei_Setup_Wizard {
 			delete_transient( $wccom_installing_transient );
 
 			// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.NoExplicitVersion -- Inline script.
-			wp_register_script( 'sensei-close-window', '', [], false, false );
+			wp_register_script( 'sensei-close-window', false, array(), false, false );
 			wp_enqueue_script( 'sensei-close-window' );
 			wp_add_inline_script( 'sensei-close-window', ' window.close() ' );
 		}

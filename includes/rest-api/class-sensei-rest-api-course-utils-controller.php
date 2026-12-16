@@ -172,7 +172,7 @@ class Sensei_REST_API_Course_Utils_Controller extends \WP_REST_Controller {
 		$post_type = $post ? get_post_type_object( $post->post_type ) : null;
 
 		// Core also calls this for the `Allow` header on requests that failed validation.
-		if ( ! $post_type ) {
+		if ( ! $post || ! $post_type ) {
 			return false;
 		}
 

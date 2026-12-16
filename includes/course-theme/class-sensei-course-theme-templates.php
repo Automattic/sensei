@@ -317,7 +317,7 @@ class Sensei_Course_Theme_Templates {
 		$templates = $this->remove_registered_placeholders( $templates );
 
 		// Remove the default lesson template for course theme.
-		$templates = $this->filter_single_lesson_template_in_learning_mode( $templates, wp_get_theme()->get( 'Name' ) );
+		$templates = $this->filter_single_lesson_template_in_learning_mode( $templates, (string) wp_get_theme()->get( 'Name' ) );
 
 		$course_theme_templates = $this->get_block_templates();
 		$extra_templates        = array_values( $course_theme_templates );

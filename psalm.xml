@@ -5,6 +5,7 @@
 	findUnusedBaselineEntry="false"
 	findUnusedCode="false"
 	memoizeMethodCallResults="true"
+	usePhpDocMethodsWithoutMagicCall="true"
  >
 	<projectFiles>
 		<file name="sensei-lms.php" />
@@ -21,6 +22,8 @@
 	<stubs>
 		<file name="sensei-lms.php" />
 		<file name="includes/template-functions.php" />
+		<file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php" />
+		<file name="config/psalm/wordpress.phpstub" />
 	</stubs>
 	<issueHandlers>
 		<InternalClass errorLevel="suppress" />

@@ -84,7 +84,7 @@ class Student_Message_Reply extends Email_Generators_Abstract {
 			return;
 		}
 
-		$teacher = get_userdata( $teacher_id );
+		$teacher = get_userdata( (int) $teacher_id );
 
 		$message_sender_login = get_post_meta( $message->ID, '_sender', true );
 		$message_sender_user  = get_user_by( 'login', $message_sender_login );
