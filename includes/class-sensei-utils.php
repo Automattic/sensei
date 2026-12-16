@@ -2536,11 +2536,11 @@ class Sensei_Utils {
 	 *    @type string $value the value saved in the database
 	 *    @type string $option what the user will see in the list of items
 	 * }
-	 * @param array    $attributes{
+	 * @param array      $attributes{
 	 *   @type string $attribute  type such name or id etc.
 	 *  @type string $value
 	 * }
-	 * @param bool     $enable_none_option
+	 * @param bool       $enable_none_option
 	 *
 	 * @return string $drop_down_element
 	 */

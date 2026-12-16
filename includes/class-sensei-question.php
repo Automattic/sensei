@@ -773,9 +773,9 @@ class Sensei_Question {
 			if ( $mimetype ) {
 				$mimetype_array = explode( '/', $mimetype );
 				if ( isset( $mimetype_array[0] ) && $mimetype_array[0] ) {
-					$question_media_type        = $mimetype_array[0];
-					$question_media_url         = wp_get_attachment_url( $question_media );
-					$attachment                 = get_post( $question_media );
+					$question_media_type = $mimetype_array[0];
+					$question_media_url  = wp_get_attachment_url( $question_media );
+					$attachment          = get_post( $question_media );
 					if ( ! $attachment ) {
 						return $question_media_link;
 					}

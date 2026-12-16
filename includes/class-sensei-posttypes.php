@@ -309,7 +309,7 @@ class Sensei_PostTypes {
 	 *
 	 * @access private
 	 *
-	 * @param bool    $is_password_protected Filtered value for if this is a password protected post.
+	 * @param bool         $is_password_protected Filtered value for if this is a password protected post.
 	 * @param WP_Post|null $post             Post object, or null when the post no longer exists.
 	 *
 	 * @return bool
