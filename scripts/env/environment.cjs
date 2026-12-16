@@ -190,6 +190,23 @@ function coreSource( version ) {
 	}
 	throw new Error( `Invalid WordPress version: ${ version }` );
 }
+
+function minimumWordPressVersion( worktree ) {
+	const plugin = fs.readFileSync(
+		path.join( worktree, 'sensei-lms.php' ),
+		'utf8'
+	);
+	const header = plugin.match(
+		/^[ \t]*\*[ \t]*Requires at least:[ \t]*(\d+\.\d+(?:\.\d+)?)[ \t]*\r?$/m
+	);
+	if ( ! header ) {
+		throw new Error(
+			'Could not read the minimum WordPress version from sensei-lms.php.'
+		);
+	}
+	return header[ 1 ];
+}
+
 function configuration( state, configured ) {
 	const config = registry.readJSON(
 		path.join( state.worktree, '.wp-env.json' )
@@ -225,7 +242,11 @@ function configuration( state, configured ) {
 	config.testsPort = state.testsPort;
 	config.autoPort = false;
 	if ( state.wp ) {
-		config.core = coreSource( state.wp );
+		const version =
+			state.wp === 'min'
+				? minimumWordPressVersion( state.worktree )
+				: state.wp;
+		config.core = coreSource( version );
 	} else if ( state.adoptedFrom ) {
 		config.core = state.adoptedFrom.core;
 	}

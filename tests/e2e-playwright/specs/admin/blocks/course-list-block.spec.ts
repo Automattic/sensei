@@ -52,12 +52,7 @@ describe( 'Courses List Block', () => {
 		} );
 	} );
 
-	/**
-	 * This test is failing because the course list block patterns are now not working on WordPress 6.9. A fix was merged but not released yet.
-	 *
-	 * @see https://github.com/Automattic/sensei/issues/7873
-	 */
-	test.fixme( 'it should render a list of courses', async ( { page } ) => {
+	test( 'it should render a list of courses', async ( { page } ) => {
 		const postTypePage = new PostType( page, 'page' );
 
 		await postTypePage.goToPostTypeCreationPage();
@@ -78,13 +73,11 @@ describe( 'Courses List Block', () => {
 		}
 
 		// It is possible to have more courses created by other test.
-		const buttonsCount = await page
+		const buttonsCount = await published
 			.locator( `text='Start Course'` )
 			.count();
 
-		await expect(
-			buttonsCount >= courses.length,
-			'renders a start button by course'
-		).toEqual( true );
+		expect( buttonsCount, 'renders a start button by course' )
+			.toBeGreaterThanOrEqual( courses.length );
 	} );
 } );
