@@ -109,7 +109,7 @@ class Sensei_Block_Contact_Teacher {
 				<label>' . esc_html__( 'Contact your teacher', 'sensei-lms' ) . '</label>
 				<textarea rows="5" name="contact_message" required placeholder="' . esc_attr__( 'Enter your message', 'sensei-lms' ) . '"></textarea>
 
-				<input type="hidden" name="post_id" value="' . esc_attr( absint( $post->ID ) ) . '" />
+				<input type="hidden" name="post_id" value="' . esc_attr( (string) absint( $post->ID ) ) . '" />
 				' . $nonce . '
 				' . $wp_rest_nonce . '
 				<p class="sensei-contact-teacher-form__actions">

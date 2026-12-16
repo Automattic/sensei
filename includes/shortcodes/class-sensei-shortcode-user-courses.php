@@ -39,7 +39,7 @@ class Sensei_Shortcode_User_Courses implements Sensei_Shortcode_Interface {
 	protected $query;
 
 	/**
-	 * @var string number of items to show on the current page
+	 * @var int Number of items to show on the current page.
 	 */
 	protected $number;
 

@@ -2531,7 +2531,7 @@ class Sensei_Utils {
 	 *
 	 * @since 1.8.0
 	 *
-	 * @param string   $selected_value
+	 * @param string|int $selected_value The value of the selected option.
 	 * @param $options{
 	 *    @type string $value the value saved in the database
 	 *    @type string $option what the user will see in the list of items

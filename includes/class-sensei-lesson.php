@@ -487,7 +487,7 @@ class Sensei_Lesson {
 			$html .= '<select id="lesson-prerequisite-options" name="' . esc_attr( $input_name ) . '" class="chosen_select widefat" style="width: 100%">' . "\n";
 			$html .= '<option value="">' . esc_html__( 'None', 'sensei-lms' ) . '</option>';
 			foreach ( $posts_array as $post_item ) {
-				$html .= '<option value="' . esc_attr( absint( $post_item->ID ) ) . '"' . selected( $post_item->ID, $selected_prerequisite, false ) . '>' . esc_html( $post_item->post_title ) . '</option>' . "\n";
+				$html .= '<option value="' . esc_attr( (string) absint( $post_item->ID ) ) . '"' . selected( $post_item->ID, $selected_prerequisite, false ) . '>' . esc_html( $post_item->post_title ) . '</option>' . "\n";
 			}
 			$html .= '</select>' . "\n";
 		} elseif ( ! $course_id ) {
@@ -3909,7 +3909,7 @@ class Sensei_Lesson {
 
 			// Skip the saved question list while restoring a failed form; it may be incomplete.
 			$submission         = null === $unsaved_question_ids && $quiz_id && $user_id
-				? Sensei()->quiz_submission_repository->get( (int) $quiz_id, (int) $user_id )
+				? Sensei()->quiz_submission_repository->get( (int) $quiz_id, $user_id )
 				: null;
 			$selected_questions = $submission
 				? Sensei()->quiz_submission_repository->get_question_ids( $submission->get_id() )
@@ -4270,7 +4270,7 @@ class Sensei_Lesson {
 	 * @access public
 	 *
 	 * @param int $lesson_id
-	 * @return string|bool $course_id Course ID or false if nothing is found.
+	 * @return string|false Course ID or false if nothing is found.
 	 */
 	public function get_course_id( $lesson_id ) {
 

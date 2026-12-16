@@ -96,7 +96,7 @@ class Sensei_Assets {
 	/**
 	 * Enqueue a registered script.
 	 *
-	 * @param string $handle Unique name of the script.
+	 * @param non-empty-string $handle Unique name of the script.
 	 */
 	public function enqueue_script( $handle ) {
 		wp_enqueue_script( $handle );

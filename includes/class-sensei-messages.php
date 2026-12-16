@@ -565,7 +565,7 @@ class Sensei_Messages {
 				$html .= '<textarea name="contact_message" placeholder="' . esc_attr__( 'Enter your private message.', 'sensei-lms' ) . '"></textarea>';
 			$html     .= '</p>';
 			$html     .= '<p class="form-row">';
-				$html .= '<input type="hidden" name="post_id" value="' . esc_attr( absint( $post->ID ) ) . '" />';
+				$html .= '<input type="hidden" name="post_id" value="' . esc_attr( (string) absint( $post->ID ) ) . '" />';
 				$html .= wp_nonce_field( self::NONCE_ACTION_NAME, self::NONCE_FIELD_NAME, true, false );
 				$html .= '<input type="submit" class="send_message" value="' . esc_attr__( 'Send Message', 'sensei-lms' ) . '" />';
 			$html     .= '</p>';

@@ -49,7 +49,7 @@ class Email_List_Table extends Sensei_List_Table {
 	 *
 	 * @internal
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function get_columns() {
 		$columns = [
@@ -276,7 +276,7 @@ class Email_List_Table extends Sensei_List_Table {
 	/**
 	 * Get the bulk actions that are available for the table.
 	 *
-	 * @return array
+	 * @return array<string, array<string, string>|string>
 	 */
 	public function get_bulk_actions() {
 		return [

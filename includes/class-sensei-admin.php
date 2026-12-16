@@ -1190,7 +1190,7 @@ class Sensei_Admin {
 											$title .= ' (Draft)';
 										}
 
-										$html .= '<li class="course"><span rel="' . esc_attr( $course->ID ) . '" style="width: 100%;"> ' . esc_html( $title ) . '</span></li>' . "\n";
+										$html .= '<li class="course"><span rel="' . esc_attr( (string) $course->ID ) . '" style="width: 100%;"> ' . esc_html( $title ) . '</span></li>' . "\n";
 									}
 									$html .= '</ul>' . "\n";
 

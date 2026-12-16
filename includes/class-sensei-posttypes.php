@@ -310,7 +310,7 @@ class Sensei_PostTypes {
 	 * @access private
 	 *
 	 * @param bool    $is_password_protected Filtered value for if this is a password protected post.
-	 * @param WP_Post $post                  Post object.
+	 * @param WP_Post|null $post             Post object, or null when the post no longer exists.
 	 *
 	 * @return bool
 	 */
@@ -1547,7 +1547,7 @@ class Sensei_PostTypes {
 	 *
 	 * @since 2.1.0
 	 *
-	 * @param string $post_id The post ID.
+	 * @param int $post_id The post ID.
 	 */
 	private function mark_post_already_published( $post_id ) {
 		add_post_meta( $post_id, '_sensei_already_published', true, true );

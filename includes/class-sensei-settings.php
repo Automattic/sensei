@@ -990,7 +990,7 @@ class Sensei_Settings extends Sensei_Settings_API {
 		$pages_dropdown = wp_dropdown_pages(
 			array(
 				'echo'         => 0,
-				'hierarchical' => 1,
+				'hierarchical' => true,
 				'sort_column'  => 'post_title',
 				'sort_order'   => 'ASC',
 			)
