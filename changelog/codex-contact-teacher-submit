@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix a JavaScript error when sending a message from the Contact Teacher form on a course page.
