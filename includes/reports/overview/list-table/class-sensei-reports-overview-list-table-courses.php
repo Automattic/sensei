@@ -21,6 +21,13 @@ use Sensei\WPML\Lesson_Progress;
  */
 class Sensei_Reports_Overview_List_Table_Courses extends Sensei_Reports_Overview_List_Table_Abstract {
 	/**
+	 * How long to cache the average grade header, in seconds.
+	 *
+	 * @var int
+	 */
+	private const AVERAGE_GRADE_CACHE_TTL = 300;
+
+	/**
 	 * Sensei reports courses service.
 	 *
 	 * @var Sensei_Reports_Overview_Service_Courses
@@ -152,7 +159,7 @@ class Sensei_Reports_Overview_List_Table_Courses extends Sensei_Reports_Overview
 			'average_percent'    => sprintf(
 			// translators: Placeholder value is the average grade of all courses.
 				__( 'Average Grade (%s%%)', 'sensei-lms' ),
-				esc_html( $this->get_average_grade_for_header( $all_course_ids ) )
+				esc_html( (string) $this->get_average_grade_for_header( $all_course_ids ) )
 			),
 			'days_to_completion' => sprintf(
 			// translators: Placeholder value is average days to completion.
@@ -214,7 +221,7 @@ class Sensei_Reports_Overview_List_Table_Courses extends Sensei_Reports_Overview
 
 		// An empty result or a failed query also produces zero.
 		if ( 0.0 !== $average_grade ) {
-			set_transient( $cache_key, $average_grade, 5 * MINUTE_IN_SECONDS );
+			set_transient( $cache_key, $average_grade, self::AVERAGE_GRADE_CACHE_TTL );
 		}
 
 		return $average_grade;
