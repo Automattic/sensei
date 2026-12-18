@@ -11,6 +11,7 @@ const {
 	wordpressConfig,
 } = require( './site-urls.cjs' );
 const { stream } = require( './stream.cjs' );
+const origins = require( './origin.cjs' );
 
 const toolRoot = path.resolve( __dirname, '../..' );
 function run( executable, args, options = {} ) {
@@ -218,6 +219,7 @@ function configuration( state, configured ) {
 		'plugins',
 		'tests-plugins',
 		'exchange',
+		'tests-exchange',
 		'mu-plugins',
 	] ) {
 		fs.mkdirSync( path.join( dir, name ), {
@@ -281,6 +283,10 @@ function configuration( state, configured ) {
 			mappings: {
 				'wp-content/uploads': path.join( dir, 'tests-uploads' ),
 				'wp-content/plugins': path.join( dir, 'tests-plugins' ),
+				'../../../sensei-tests-private': path.join(
+					dir,
+					'tests-exchange'
+				),
 			},
 		},
 	};
@@ -366,6 +372,46 @@ function wp( state, args, capture = true ) {
 		],
 		capture
 	);
+}
+function siteCommand( state, args, tests = false ) {
+	return compose(
+		state,
+		[
+			'exec',
+			'-T',
+			tests ? 'tests-cli' : 'cli',
+			'wp',
+			'--skip-plugins',
+			'--skip-themes',
+			...args,
+		],
+		true
+	);
+}
+async function urlStatus( state, tests = false ) {
+	const wordpress = JSON.parse(
+		await siteCommand( state, [ 'eval', origins.wordpressUrls ], tests )
+	);
+	return origins.urlStatus(
+		siteUrls( state )[ tests ? 'tests' : 'development' ],
+		wordpress
+	);
+}
+async function checkUrls( state, tests = false ) {
+	const status = await urlStatus( state, tests );
+	origins.assertUrls( status.expected, status );
+	await origins.checkRedirects( status.expected );
+	return status;
+}
+async function migrateUrls( state, options ) {
+	return registry.lock( state.id, async () => {
+		const status = await urlStatus( state, options.tests );
+		const results = [];
+		for ( const command of origins.migrationPlan( status, options ) ) {
+			results.push( await siteCommand( state, command, options.tests ) );
+		}
+		return results.join( '\n' );
+	} );
 }
 async function initialize( state, configured, pluginSlugs ) {
 	const exchange = path.join( registry.directory( state.id ), 'exchange' );
@@ -641,6 +687,9 @@ module.exports = {
 	childEnvironment,
 	wpEnv,
 	wp,
+	urlStatus,
+	checkUrls,
+	migrateUrls,
 	compose,
 	streamDatabase,
 	start,

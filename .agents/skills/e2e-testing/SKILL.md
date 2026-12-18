@@ -66,11 +66,10 @@ Heuristics:
 
 ```bash
 make env-status
-DEVELOPMENT_URL=http://localhost:9000 # Replace with the development URL reported above.
-curl -sI "$DEVELOPMENT_URL" | head -1
+make env-check
 ```
 
-If empty, run `make up` and wait ~30–60s on a warm Docker daemon (longer on a cold start).
+If the selected environment is stopped, run `make up`, then repeat `make env-check`. Use its isolated development origin for every browser URL. A URL mismatch requires the explicit backed-up migration described in `docs/development/worktree-environments.md`; do not log in at plain localhost or clear unrelated browser cookies to work around it.
 
 ### 3. Seed enough test data
 
