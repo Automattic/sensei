@@ -60,6 +60,26 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Trashing a course through REST clears it as a prerequisite of other courses.
+	 *
+	 * @covers Sensei_Course::clear_prerequisite_references
+	 */
+	public function testClearPrerequisiteReferences_CourseTrashedViaRest_RemovesDependentCoursePrerequisite(): void {
+		/* Arrange. */
+		$this->login_as_admin();
+		$prerequisite_id = $this->factory->course->create();
+		$course_id       = $this->factory->course->create();
+		update_post_meta( $course_id, '_course_prerequisite', $prerequisite_id );
+
+		/* Act. */
+		$response = rest_do_request( new WP_REST_Request( 'DELETE', '/wp/v2/courses/' . $prerequisite_id ) );
+
+		/* Assert. */
+		self::assertSame( 200, $response->get_status(), 'The REST request should succeed.' );
+		self::assertFalse( metadata_exists( 'post', $course_id, '_course_prerequisite' ), 'The dependent course should no longer require the trashed course.' );
+	}
+
+	/**
 	 * This tests Sensei_Courses::get_all_courses
 	 *
 	 * @since 1.8.0

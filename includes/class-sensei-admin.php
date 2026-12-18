@@ -75,8 +75,7 @@ class Sensei_Admin {
 		// Add Sensei items to 'at a glance' widget
 		add_filter( 'dashboard_glance_items', array( $this, 'glance_items' ), 10, 1 );
 
-		// Handle course and lesson deletions
-		add_action( 'trash_course', array( $this, 'delete_content' ), 10, 2 );
+		// Handle lesson deletions.
 		add_action( 'trash_lesson', array( $this, 'delete_content' ), 10, 2 );
 
 		// Add notices to WP dashboard
@@ -814,7 +813,9 @@ class Sensei_Admin {
 	}
 
 	/**
-	 * Process lesson and course deletion
+	 * Clear prerequisite references when a lesson or course is trashed.
+	 *
+	 * @since $$next-version$$ Passing a course is deprecated. Use Sensei_Course::clear_prerequisite_references() instead.
 	 *
 	 * @param  integer $post_id Post ID
 	 * @param  object  $post    Post object
@@ -829,22 +830,13 @@ class Sensei_Admin {
 				Sensei()->course_lessons_repository->delete_lesson_prerequisite( $lesson_id );
 			}
 		} elseif ( 'course' === $type ) {
-
-			$meta_key = '_' . $type . '_prerequisite';
-
-			$args = array(
-				'post_type'      => $type,
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
-				'meta_key'       => $meta_key,
-				'meta_value'     => $post_id,
+			_deprecated_argument(
+				__METHOD__,
+				'$$next-version$$',
+				'For courses, use Sensei()->course->clear_prerequisite_references( $course_id ) instead.'
 			);
 
-			$posts = get_posts( $args );
-
-			foreach ( $posts as $post ) {
-				delete_post_meta( $post->ID, $meta_key );
-			}
+			Sensei()->course->clear_prerequisite_references( (int) $post_id );
 		}
 	}
 
