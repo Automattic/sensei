@@ -130,6 +130,22 @@ class Sensei_MailPoetMockAPI_Test {
 	}
 
 	/**
+	 * Mock updateList method.
+	 */
+	public function updateList( $data ) {
+		foreach ( $this->lists as $index => $existing_list ) {
+			if ( (string) $existing_list['id'] === (string) $data['id'] ) {
+				$this->lists[ $index ]['name']        = $data['name'];
+				$this->lists[ $index ]['description'] = $data['description'];
+
+				return $this->lists[ $index ];
+			}
+		}
+
+		return array();
+	}
+
+	/**
 	 * Mock getSubscriber method.
 	 */
 	public function getSubscriber( $email ) {
