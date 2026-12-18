@@ -98,6 +98,8 @@ class Sensei_Course {
 		add_action( 'init', [ $this, 'set_up_meta_fields' ] );
 		add_action( 'rest_api_init', [ $this, 'add_author_support' ] );
 
+		add_action( 'trash_course', array( $this, 'clear_prerequisite_references' ) );
+
 		// Admin actions
 		if ( is_admin() ) {
 			// Metabox functions
@@ -216,6 +218,33 @@ class Sensei_Course {
 	 */
 	public static function can_current_user_edit_course( $course_id ) {
 		return current_user_can( get_post_type_object( 'course' )->cap->edit_post, $course_id );
+	}
+
+	/**
+	 * Remove a trashed course from the prerequisites of other courses.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param int $course_id Trashed course ID.
+	 * @return void
+	 */
+	public function clear_prerequisite_references( int $course_id ): void {
+		$dependent_ids = get_posts(
+			array(
+				'post_type'      => 'course',
+				'post_status'    => 'any',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				// phpcs:disable WordPress.DB.SlowDBQuery -- Prerequisites are stored only in post meta. This lookup runs when a course is trashed.
+				'meta_key'       => '_course_prerequisite',
+				'meta_value'     => $course_id,
+				// phpcs:enable WordPress.DB.SlowDBQuery
+			)
+		);
+
+		foreach ( $dependent_ids as $dependent_id ) {
+			delete_post_meta( $dependent_id, '_course_prerequisite', $course_id );
+		}
 	}
 
 	/**
