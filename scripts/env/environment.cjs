@@ -5,6 +5,7 @@ const registry = require( './registry.cjs' );
 const cloning = require( './clone.cjs' );
 const storage = require( './storage.cjs' );
 const primary = require( './primary.cjs' );
+const credentials = require( './credentials.cjs' );
 const {
 	isolatedUrls,
 	siteUrls,
@@ -95,7 +96,7 @@ function selectForDestroy( id ) {
 	}
 	return state;
 }
-function settingsFor() {
+function settingsFor( state ) {
 	const settings = process.env.CI
 		? {}
 		: registry.readJSON(
@@ -116,7 +117,9 @@ function settingsFor() {
 
 	return {
 		theme: settings.theme,
-		adminPassword: settings.adminPassword || 'password',
+		adminPassword: state
+			? credentials.record( state, false, true ).password
+			: undefined,
 	};
 }
 
@@ -229,6 +232,10 @@ function configuration( state, configured ) {
 		path.join( __dirname, 'local-guard.php' ),
 		path.join( dir, 'mu-plugins', 'sensei-local-guard.php' )
 	);
+	fs.copyFileSync(
+		path.join( __dirname, 'private-admin.php' ),
+		path.join( dir, 'mu-plugins', 'sensei-private-admin.php' )
+	);
 	// Fix the plugin mount name even when the checkout directory has another name.
 	config.plugins = [];
 	if ( configured.theme || state.adoptedFrom?.theme ) {
@@ -281,6 +288,11 @@ function configuration( state, configured ) {
 			mappings: {
 				'wp-content/uploads': path.join( dir, 'tests-uploads' ),
 				'wp-content/plugins': path.join( dir, 'tests-plugins' ),
+				'wp-content/mu-plugins/sensei-private-admin.php': path.join(
+					dir,
+					'mu-plugins',
+					'sensei-private-admin.php'
+				),
 			},
 		},
 	};
@@ -465,7 +477,7 @@ async function start( args, retry = false ) {
 		}
 		await storage.prepare( state, { run } );
 		primary.preserveUploads( state );
-		const configured = settingsFor();
+		const configured = settingsFor( state );
 
 		if ( process.env.WP ) {
 			state.wp = process.env.WP;

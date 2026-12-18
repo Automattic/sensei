@@ -9,7 +9,7 @@ A short, fixed pass over the flows that block users when they break. It is not s
 
 ## Before starting
 
-1. The site must be running (`make up`). Get its URL with `make env-status`. New development sites use `admin` / `password`.
+1. The site must be running (`make up`). Get its URL with `make env-status`. Run `make env-credentials` for the private admin credential file; read it privately and keep its password out of chat and reports.
 2. Run `npm run build:assets`. It deletes `assets/dist` before building, so if it fails, run `npm ci` and build again before going on.
 3. Browser tools are required. If there are none, stop and say so.
 4. Activate the Course theme in **Appearance > Themes** if it is not active, and note the change in the report.

@@ -2,12 +2,14 @@
 const { siteUrls } = require( './env/site-urls.cjs' );
 const registry = require( './env/registry.cjs' );
 const environment = require( './env/environment.cjs' );
+const credentials = require( './env/credentials.cjs' );
+const privateCredentials = require( './env/private-credentials.cjs' );
 
 async function main( args ) {
 	const command = args.shift();
 	if ( ! command || [ 'help', '--help' ].includes( command ) ) {
 		console.log(
-			'Usage: node scripts/sensei-env.cjs start|stop|status|list|destroy|prune|migrate|retry|exec|run|logs|reset tests\nstart options: --name NAME, --clone-from ID|sensei-lms, --no-clone\ndestroy --id ID: remove an exact non-primary environment without its checkout\nmigrate [--from ORIGINAL_HOME]: preserve existing IDs when upgrading a registry\nSee docs/development/worktree-environments.md.'
+			'Usage: node scripts/sensei-env.cjs start|stop|status|list|destroy|prune|migrate|retry|exec|run|logs|reset tests|credentials status|ensure [--id ID] [--tests]\nstart options: --name NAME, --clone-from ID|sensei-lms, --no-clone\ndestroy --id ID: remove an exact non-primary environment without its checkout\nmigrate [--from ORIGINAL_HOME]: preserve existing IDs when upgrading a registry\nSee docs/development/worktree-environments.md.'
 		);
 		return;
 	}
@@ -16,6 +18,41 @@ async function main( args ) {
 			throw new Error( 'Usage: migrate [--from ORIGINAL_HOME]' );
 		}
 		return registry.lock( 'ports', () => registry.migrate( args[ 1 ] ) );
+	}
+	if ( command === 'credentials' ) {
+		const action = args.shift() || 'status';
+		let id;
+		let tests = false;
+		while ( args.length ) {
+			const option = args.shift();
+			if ( option === '--tests' ) {
+				tests = true;
+			} else if ( option === '--id' && args.length ) {
+				id = args.shift();
+			} else {
+				throw new Error(
+					'Usage: credentials status|ensure [--id ID] [--tests]'
+				);
+			}
+		}
+		const selected = id
+			? registry.records().find( ( item ) => item.id === id )
+			: environment.current();
+		if ( ! selected ) {
+			throw new Error( 'No matching managed environment.' );
+		}
+		if ( ! [ 'status', 'ensure' ].includes( action ) ) {
+			throw new Error( 'Use credentials status or ensure.' );
+		}
+		return registry.lock( selected.id, () => {
+			const result =
+				action === 'ensure'
+					? credentials.ensure( selected, tests )
+					: privateCredentials.info(
+							credentials.record( selected, tests )
+					  );
+			process.stdout.write( JSON.stringify( result ) + '\n' );
+		} );
 	}
 	if ( command === 'destroy' && args.length ) {
 		if ( args.length !== 2 || args[ 0 ] !== '--id' ) {
@@ -67,7 +104,12 @@ async function main( args ) {
 		);
 	}
 	if ( command === 'start' ) {
-		return environment.start( args );
+		await environment.start( args );
+		const selected = environment.current();
+		return registry.lock( selected.id, () => {
+			credentials.ensure( selected );
+			credentials.ensure( selected, true );
+		} );
 	}
 	const state = environment.current();
 	if ( ! state ) {
@@ -82,7 +124,11 @@ async function main( args ) {
 		return environment.list( [ state ] );
 	}
 	if ( command === 'retry' ) {
-		return environment.retryInitialization( state );
+		await environment.retryInitialization( state );
+		return registry.lock( state.id, () => {
+			credentials.ensure( state );
+			credentials.ensure( state, true );
+		} );
 	}
 
 	if ( command === 'exec' && ! state.initialized ) {
@@ -142,6 +188,7 @@ async function main( args ) {
 			[ 'exec', '-T', 'tests-cli', 'wp', 'plugin', 'activate', 'sensei' ],
 			true
 		);
+		credentials.ensure( state, true );
 	}
 }
 if ( require.main === module ) {

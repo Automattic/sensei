@@ -1,6 +1,6 @@
 import { Browser } from '@playwright/test';
 import { User } from './api';
-import fs from 'fs/promises';
+import { saveBrowserState } from '../../../scripts/env/private-credentials.cjs';
 import { login, getContextByRole } from './context';
 import { TEST_URL } from './environment';
 
@@ -28,14 +28,11 @@ export type UserPreference = {
 	};
 };
 
-export const createUserPreference = async (
-	browser: Browser,
-	user: User
-): Promise< UserPreference > => {
+export const createUserPreference = async ( browser: Browser, user: User ): Promise< UserPreference > => {
 	const page = await browser.newPage();
 	const userPage = await login( page, user );
 	const path = getContextByRole( user.username );
-	const initialState = await userPage.request.storageState( { path } );
+	const initialState = saveBrowserState( path, await userPage.request.storageState() );
 
 	return {
 		path,
@@ -44,9 +41,7 @@ export const createUserPreference = async (
 	};
 };
 
-export const setDefaultPreferences = async (
-	userPreference: UserPreference
-): Promise< void > => {
+export const setDefaultPreferences = async ( userPreference: UserPreference ): Promise< void > => {
 	const skipValues = {
 		'core/edit-post': { welcomeGuide: false },
 		'core/edit-page': { welcomeGuide: false },
@@ -68,5 +63,5 @@ export const setDefaultPreferences = async (
 		],
 	};
 
-	await fs.writeFile( userPreference.path, JSON.stringify( updated ) );
+	saveBrowserState( userPreference.path, updated );
 };

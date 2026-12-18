@@ -38,7 +38,7 @@ An issue number or URL (e.g. `1234` or `https://github.com/Automattic/sensei/iss
 
 ## Environment
 
-Reproduce in a browser through the **e2e-testing** skill (`.agents/skills/e2e-testing/SKILL.md`). Run `make up` (wp-env at `http://localhost:8888`, admin `admin`/`password`); Docker must be running first (`AGENTS.md` has the steps). Chrome DevTools MCP drives the browser by default; `take_snapshot` and `evaluate_script` are its tools, and another browser tool's equivalents work the same way. Run wp-cli with `make wp CMD="..."` and PHPUnit with `make test-php-filter FILTER="<TestClass>"`.
+Reproduce in a browser through the **e2e-testing** skill (`.agents/skills/e2e-testing/SKILL.md`). Run `make up`, get the selected URL with `make env-status`, and read the private credential file location from `make env-credentials`; never print its password. Docker must be running first (`AGENTS.md` has the steps). Chrome DevTools MCP drives the browser by default; `take_snapshot` and `evaluate_script` are its tools, and another browser tool's equivalents work the same way. Run wp-cli with `make wp CMD="..."` and PHPUnit with `make test-php-filter FILTER="<TestClass>"`.
 
 Never claim a browser reproduction you didn't run, and never present a code-level trace as a browser reproduction. If no browser is available (or the environment didn't come up), say so, fall back to a code-level trace labelled as such, and give the staff member manual steps.
 
