@@ -39,8 +39,8 @@ const config = {
 		/* Base URL to use in actions like `await page.goto('/')`. */
 		baseURL: testURL,
 
-		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-		trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
+		// Traces include session cookies and must not enter shared failure artifacts.
+		trace: 'off',
 		screenshot: 'only-on-failure',
 		video: 'on-first-retry',
 		viewport: { width: 1280, height: 1200 },

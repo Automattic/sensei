@@ -232,6 +232,10 @@ function configuration( state, configured ) {
 		path.join( __dirname, 'local-guard.php' ),
 		path.join( dir, 'mu-plugins', 'sensei-local-guard.php' )
 	);
+	fs.copyFileSync(
+		path.join( __dirname, 'private-admin.php' ),
+		path.join( dir, 'mu-plugins', 'sensei-private-admin.php' )
+	);
 	// Fix the plugin mount name even when the checkout directory has another name.
 	config.plugins = [];
 	if ( configured.theme || state.adoptedFrom?.theme ) {
@@ -284,6 +288,11 @@ function configuration( state, configured ) {
 			mappings: {
 				'wp-content/uploads': path.join( dir, 'tests-uploads' ),
 				'wp-content/plugins': path.join( dir, 'tests-plugins' ),
+				'wp-content/mu-plugins/sensei-private-admin.php': path.join(
+					dir,
+					'mu-plugins',
+					'sensei-private-admin.php'
+				),
 			},
 		},
 	};

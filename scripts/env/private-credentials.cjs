@@ -45,6 +45,10 @@ function write( file, value, exclusive = false ) {
 		fs.closeSync( directoryFd );
 	}
 }
+function saveBrowserState( file, state ) {
+	write( file, state );
+	return state;
+}
 function load( directory, identity, username = 'admin', create = false ) {
 	const file = path.join( directory, 'credentials.json' );
 	if ( create ) {
@@ -154,11 +158,14 @@ $c = json_decode(stream_get_contents(STDIN), true);
 if (!is_array($c) || !preg_match('/^[a-f0-9]{64}$/', $c['password'] ?? '')) WP_CLI::error('Invalid private credential input.');
 $u = get_user_by('login', $c['username']);
 if (!$u) WP_CLI::error('Requested local account does not exist.');
-if (wp_check_password($c['password'], $u->user_pass, $u->ID)) { echo 'credential-ready'; return; }
-if (empty($c['fixture']) && !wp_check_password('password', $u->user_pass, $u->ID) && !wp_check_password('wordpress', $u->user_pass, $u->ID)) { echo 'credential-custom'; return; }
+$bootstrap = get_user_meta($u->ID, '_sensei_env_bootstrap_password', true);
+$pending = is_string($bootstrap) && $bootstrap !== '' && hash_equals($bootstrap, $u->user_pass);
+if (wp_check_password($c['password'], $u->user_pass, $u->ID)) { delete_user_meta($u->ID, '_sensei_env_bootstrap_password'); echo 'credential-ready'; return; }
+if (empty($c['fixture']) && !$pending && !wp_check_password('password', $u->user_pass, $u->ID) && !wp_check_password('wordpress', $u->user_pass, $u->ID)) { delete_user_meta($u->ID, '_sensei_env_bootstrap_password'); echo 'credential-custom'; return; }
 wp_set_password($c['password'], $u->ID);
 $updated = get_user_by('id', $u->ID);
 if (!$updated || !wp_check_password($c['password'], $updated->user_pass, $updated->ID)) WP_CLI::error('Local password update could not be verified.');
+delete_user_meta($u->ID, '_sensei_env_bootstrap_password');
 echo 'credential-ready';
 `;
 function apply(
@@ -210,4 +217,12 @@ function apply(
 	}
 	return ready;
 }
-module.exports = { load, passwordFor, info, containerFor, verifyMount, apply };
+module.exports = {
+	load,
+	passwordFor,
+	info,
+	containerFor,
+	verifyMount,
+	apply,
+	saveBrowserState,
+};

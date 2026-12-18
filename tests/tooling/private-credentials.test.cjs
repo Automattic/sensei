@@ -114,3 +114,34 @@ test( 'concurrent processes retain one complete credential record', async () => 
 		fs.rmSync( directory, { recursive: true, force: true } );
 	}
 } );
+
+test( 'saved browser sessions keep private permissions when created and replaced', () => {
+	/* Arrange. */
+	temporary( ( directory ) => {
+		const file = path.join( directory, 'auth', 'admin.json' );
+		const state = {
+			cookies: [ { name: 'fixture', value: 'dummy-session' } ],
+			origins: [],
+		};
+		for ( const existing of [ false, true ] ) {
+			if ( existing ) {
+				fs.chmodSync( path.dirname( file ), 0o755 );
+				fs.chmodSync( file, 0o644 );
+			}
+
+			/* Act. */
+			credentials.saveBrowserState( file, state );
+
+			/* Assert. */
+			assert.deepEqual(
+				JSON.parse( fs.readFileSync( file, 'utf8' ) ),
+				state
+			);
+			assert.equal( fs.statSync( file ).mode % 0o1000, 0o600 );
+			assert.equal(
+				fs.statSync( path.dirname( file ) ).mode % 0o1000,
+				0o700
+			);
+		}
+	} );
+} );
