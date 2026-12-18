@@ -19,6 +19,7 @@ import {
 } from '@e2e/helpers/preferences';
 import { GLOBAL_USERS } from '@e2e/factories/users';
 import { createAdminContext } from '@e2e/helpers/context';
+import { setTestPassword } from '../../../scripts/env/credentials.cjs';
 
 export default async (): Promise< void > => {
 	cleanDatabase();
@@ -82,11 +83,11 @@ async function setupUser( user: User ) {
 		user.username,
 		user.email,
 		user.roles?.length ? `--role=${ user.roles.join( ',' ) }` : '',
-		`--user_pass=${ user.password }`,
 		'--porcelain',
 	].join( ' ' );
 
 	await cliAsync( command );
+	setTestPassword( user.username );
 
 	const response = await cliAsync(
 		`wp user get ${ user.username } --format=json`

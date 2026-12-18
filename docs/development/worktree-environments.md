@@ -110,10 +110,10 @@ adopted primary keeps its existing ports, such as 8888/8889. CI starts at 8888/8
 and ignores private settings. Saved ports are reused; a conflict fails rather
 than silently changing URLs.
 
-Newly initialized development sites use `admin` / `password`, unless a private
-password is set. An adopted primary retains its existing accounts and passwords.
-The test database is separate: development data is never cloned into it, and
-automated tests supply their own fixtures.
+Newly initialized development sites use a strong private admin password.
+Run `make env-credentials` for its file location. An adopted site with a custom
+password retains that password. The test database remains separate: development
+data is never cloned into it, and automated tests supply their own fixtures.
 
 ## Automatic cloning
 
@@ -229,11 +229,26 @@ primary project remains `sensei-lms` and cannot be shared across registries. The
 private settings, ownership records, generated configurations, runtime files,
 and uploads.
 
-An optional `settings.json` can set `adminPassword` for first initialization or an
-absolute `theme` directory named `course`. Omit these settings for normal use.
-Course is downloaded from WordPress.org by default; an adopted primary keeps its
-existing local Course directory unless a private theme setting overrides it.
-Changing `adminPassword` does not reset accounts on later starts or on adoption.
+An optional `settings.json` can set an absolute `theme` directory named `course`.
+Admin passwords are generated once per environment/site and retained privately;
+the old global `adminPassword` setting is no longer used. Existing custom account
+passwords are preserved. Course is downloaded from WordPress.org by default;
+an adopted primary keeps its existing local Course directory unless overridden.
+
+`make env-credentials` reports the private file location and whether its admin
+password has been applied. It never prints the password. Files are mode 0600 in
+private 0700 directories outside the checkout and web root. Browser automation
+reads the file privately. Do not commit, print or copy passwords into reports.
+`make env-credentials-update` replaces only known default admin passwords in the
+running development/test sites, without starting or rebuilding anything. Custom
+passwords remain untouched (`ready: false` means the file is not a working login).
+To update an exact registered environment from another checkout, use
+`node scripts/sensei-env.cjs credentials ensure --id ID` and add `--tests` for its
+test site. Stop and resolve any checkout-mount mismatch rather than guessing.
+Password rotation can require signing in again. On later starts, passwords that
+already match the private record stay unchanged. Test database resets reapply the
+same private test password, and E2E account creation uses private role passwords.
+
 
 For new environments, initialization replaces source URLs using
 serialization-aware search/replace,

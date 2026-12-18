@@ -9,7 +9,7 @@ This skill verifies that a change actually behaves correctly from a user's persp
 
 ## Prerequisites
 
-- `make up` is running. Get its URL from `make env-status`. Newly initialized development sites use `admin` / `password` unless a private password is set; an adopted primary retains its existing login details.
+- `make up` is running. Get its URL from `make env-status`. Run `make env-credentials` for the private admin credential file location. Read it privately for browser login; never include its password in chat, reports or screenshots. Existing custom passwords stay unchanged.
 - Verify that the active theme is `course` before frontend checks. New sites use the WordPress.org release pinned in `.wp-env.json`; an adopted primary retains its existing theme and activation state. If a change requires Course, activate it only in the isolated test environment.
 - Browser tools are available, such as Chrome DevTools MCP or the harness's browser automation tools. Read their usage instructions before driving the browser. If none are available, report that agent-driven browser verification is unavailable and provide manual steps.
 - For PHP changes that touch built assets, run `npm run build:assets` first. For changes that affect the scoped vendor tree, run `make build`.

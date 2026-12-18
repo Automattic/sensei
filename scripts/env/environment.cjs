@@ -5,6 +5,7 @@ const registry = require( './registry.cjs' );
 const cloning = require( './clone.cjs' );
 const storage = require( './storage.cjs' );
 const primary = require( './primary.cjs' );
+const credentials = require( './credentials.cjs' );
 const {
 	isolatedUrls,
 	siteUrls,
@@ -95,7 +96,7 @@ function selectForDestroy( id ) {
 	}
 	return state;
 }
-function settingsFor() {
+function settingsFor( state ) {
 	const settings = process.env.CI
 		? {}
 		: registry.readJSON(
@@ -116,7 +117,9 @@ function settingsFor() {
 
 	return {
 		theme: settings.theme,
-		adminPassword: settings.adminPassword || 'password',
+		adminPassword: state
+			? credentials.record( state, false, true ).password
+			: undefined,
 	};
 }
 
@@ -465,7 +468,7 @@ async function start( args, retry = false ) {
 		}
 		await storage.prepare( state, { run } );
 		primary.preserveUploads( state );
-		const configured = settingsFor();
+		const configured = settingsFor( state );
 
 		if ( process.env.WP ) {
 			state.wp = process.env.WP;
