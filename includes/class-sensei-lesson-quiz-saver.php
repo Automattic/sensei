@@ -350,6 +350,11 @@ class Sensei_Lesson_Quiz_Saver {
 
 		if ( isset( $quiz_options['random_question_order'] ) ) {
 			$meta_input['_random_question_order'] = true === $quiz_options['random_question_order'] ? 'yes' : 'no';
+
+			// The editor only offers the number of questions with a random question order, so clear a hidden value.
+			if ( true !== $quiz_options['random_question_order'] ) {
+				$meta_input['_show_questions'] = '';
+			}
 		}
 
 		foreach ( self::TRISTATE_OPTIONS as $option ) {
