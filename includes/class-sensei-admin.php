@@ -784,9 +784,16 @@ class Sensei_Admin {
 	 */
 	public function glance_items( $items = array() ) {
 
-		$types = array( 'course', 'lesson', 'question' );
+		$types = array(
+			/* translators: %s: Number of published courses. */
+			'course'   => _n_noop( '%s Course', '%s Courses', 'sensei-lms' ),
+			/* translators: %s: Number of published lessons. */
+			'lesson'   => _n_noop( '%s Lesson', '%s Lessons', 'sensei-lms' ),
+			/* translators: %s: Number of published questions. */
+			'question' => _n_noop( '%s Question', '%s Questions', 'sensei-lms' ),
+		);
 
-		foreach ( $types as $type ) {
+		foreach ( $types as $type => $label ) {
 			if ( ! post_type_exists( $type ) ) {
 				continue;
 			}
@@ -798,8 +805,7 @@ class Sensei_Admin {
 				$published = intval( $num_posts->publish );
 				$post_type = get_post_type_object( $type );
 
-				$text = '%s ' . $post_type->labels->singular_name;
-				$text = sprintf( $text, number_format_i18n( $published ) );
+				$text = sprintf( translate_nooped_plural( $label, $published ), number_format_i18n( $published ) );
 
 				if ( current_user_can( $post_type->cap->edit_posts ) ) {
 					$items[] = sprintf( '<a class="%1$s-count" href="edit.php?post_type=%1$s">%2$s</a>', $type, $text ) . "\n";
