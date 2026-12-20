@@ -784,16 +784,9 @@ class Sensei_Admin {
 	 */
 	public function glance_items( $items = array() ) {
 
-		$types = array(
-			/* translators: %s: Number of published courses. */
-			'course'   => _n_noop( '%s Course', '%s Courses', 'sensei-lms' ),
-			/* translators: %s: Number of published lessons. */
-			'lesson'   => _n_noop( '%s Lesson', '%s Lessons', 'sensei-lms' ),
-			/* translators: %s: Number of published questions. */
-			'question' => _n_noop( '%s Question', '%s Questions', 'sensei-lms' ),
-		);
+		$types = array( 'course', 'lesson', 'question' );
 
-		foreach ( $types as $type => $label ) {
+		foreach ( $types as $type ) {
 			if ( ! post_type_exists( $type ) ) {
 				continue;
 			}
@@ -805,7 +798,18 @@ class Sensei_Admin {
 				$published = intval( $num_posts->publish );
 				$post_type = get_post_type_object( $type );
 
-				$text = sprintf( translate_nooped_plural( $label, $published ), number_format_i18n( $published ) );
+				if ( 'course' === $type ) {
+					/* translators: %s: Number of published courses. */
+					$text = _n( '%s Course', '%s Courses', $published, 'sensei-lms' );
+				} elseif ( 'lesson' === $type ) {
+					/* translators: %s: Number of published lessons. */
+					$text = _n( '%s Lesson', '%s Lessons', $published, 'sensei-lms' );
+				} else {
+					/* translators: %s: Number of published questions. */
+					$text = _n( '%s Question', '%s Questions', $published, 'sensei-lms' );
+				}
+
+				$text = sprintf( $text, number_format_i18n( $published ) );
 
 				if ( current_user_can( $post_type->cap->edit_posts ) ) {
 					$items[] = sprintf( '<a class="%1$s-count" href="edit.php?post_type=%1$s">%2$s</a>', $type, $text ) . "\n";
