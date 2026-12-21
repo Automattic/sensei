@@ -3128,6 +3128,111 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 		$this->assertEquals( $main_teacher_id, get_post_field( 'post_author', $quiz_id ) );
 	}
 
+	/**
+	 * A quiz follows the status of its lesson when the lesson changes status without the quiz being saved, as Quick
+	 * Edit does.
+	 *
+	 * @covers Sensei_Quiz::sync_status_with_lesson
+	 *
+	 * @dataProvider providerSyncStatusWithLesson_LessonStatusChanged_GivesQuizTheSameStatus
+	 *
+	 * @param string $initial_status Status of the lesson and its quiz before the change.
+	 * @param string $new_status     Status the lesson is changed to.
+	 */
+	public function testSyncStatusWithLesson_LessonStatusChanged_GivesQuizTheSameStatus( string $initial_status, string $new_status ): void {
+		/* Arrange. */
+		$lesson_id = $this->factory->lesson->create( array( 'post_status' => $initial_status ) );
+		$quiz_id   = $this->factory->maybe_create_quiz_for_lesson( $lesson_id, array( 'post_status' => $initial_status ) );
+
+		/* Act. */
+		wp_update_post(
+			array(
+				'ID'          => $lesson_id,
+				'post_status' => $new_status,
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( $new_status, get_post_status( $quiz_id ) );
+	}
+
+	/**
+	 * Data provider for testSyncStatusWithLesson_LessonStatusChanged_GivesQuizTheSameStatus.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function providerSyncStatusWithLesson_LessonStatusChanged_GivesQuizTheSameStatus(): array {
+		return array(
+			'draft lesson published'        => array( 'draft', 'publish' ),
+			'published lesson set to draft' => array( 'publish', 'draft' ),
+		);
+	}
+
+	/**
+	 * A quiz keeps a status of its own when its lesson is saved without a status change.
+	 *
+	 * @covers Sensei_Quiz::sync_status_with_lesson
+	 */
+	public function testSyncStatusWithLesson_LessonSavedWithSameStatus_KeepsQuizStatus(): void {
+		/* Arrange. */
+		$lesson_id = $this->factory->lesson->create();
+		$quiz_id   = $this->factory->maybe_create_quiz_for_lesson( $lesson_id, array( 'post_status' => 'draft' ) );
+
+		/* Act. */
+		wp_update_post(
+			array(
+				'ID'         => $lesson_id,
+				'post_title' => 'Updated title',
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 'draft', get_post_status( $quiz_id ) );
+	}
+
+	/**
+	 * A quiz only follows its own lesson. The meta of another lesson can point to it, e.g. a translation whose quiz
+	 * is not translated.
+	 *
+	 * @covers Sensei_Quiz::sync_status_with_lesson
+	 */
+	public function testSyncStatusWithLesson_LessonMetaPointedToQuizOfAnotherLesson_KeepsQuizStatus(): void {
+		/* Arrange. */
+		$lesson_id = $this->factory->lesson->create();
+		$quiz_id   = $this->factory->maybe_create_quiz_for_lesson( $lesson_id );
+
+		$other_lesson_id = $this->factory->lesson->create();
+		update_post_meta( $other_lesson_id, '_lesson_quiz', $quiz_id );
+
+		/* Act. */
+		wp_update_post(
+			array(
+				'ID'          => $other_lesson_id,
+				'post_status' => 'draft',
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 'publish', get_post_status( $quiz_id ) );
+	}
+
+	/**
+	 * Trashing a lesson leaves its quiz as it is, because the quiz is not moved to the trash with it.
+	 *
+	 * @covers Sensei_Quiz::sync_status_with_lesson
+	 */
+	public function testSyncStatusWithLesson_LessonTrashed_KeepsQuizStatus(): void {
+		/* Arrange. */
+		$lesson_id = $this->factory->lesson->create();
+		$quiz_id   = $this->factory->maybe_create_quiz_for_lesson( $lesson_id );
+
+		/* Act. */
+		wp_trash_post( $lesson_id );
+
+		/* Assert. */
+		$this->assertSame( 'publish', get_post_status( $quiz_id ) );
+	}
+
 	public function testMaybeCreateQuizProgress_QuizWasNotAvailable_DoesntCreateTablesBasedQuizProgress(): void {
 		/* Arrange. */
 		$user_id   = $this->factory->user->create();

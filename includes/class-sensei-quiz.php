@@ -79,6 +79,7 @@ class Sensei_Quiz {
 		add_filter( 'wp_insert_post_data', array( $this, 'restrict_quiz_parent' ), 9, 2 );
 		add_filter( 'wp_insert_post_data', [ $this, 'set_quiz_author_on_create' ], 10, 4 );
 		add_action( 'save_post', array( $this, 'update_after_lesson_change' ) );
+		add_action( 'transition_post_status', array( $this, 'sync_status_with_lesson' ), 10, 3 );
 
 		// Redirect if the lesson is protected.
 		add_action( 'template_redirect', array( $this, 'redirect_if_lesson_is_protected' ) );
@@ -303,6 +304,44 @@ class Sensei_Quiz {
 
 		// Update the post into the database.
 		wp_update_post( $my_post );
+	}
+
+	/**
+	 * Give the quiz the status of its lesson when the lesson changes status.
+	 *
+	 * The lesson editor sets the quiz status when it saves the quiz. A lesson can also change status
+	 * without its quiz being saved, e.g. with Quick Edit, with Bulk Edit or when its course is published.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @access private
+	 *
+	 * @param string  $new_status The new post status.
+	 * @param string  $old_status The old post status.
+	 * @param WP_Post $post       The post.
+	 */
+	public function sync_status_with_lesson( $new_status, $old_status, $post ) {
+		// A trashed lesson keeps its quiz as it is.
+		if ( 'lesson' !== $post->post_type || $new_status === $old_status || 'trash' === $new_status ) {
+			return;
+		}
+
+		$quiz_id = Sensei()->lesson->lesson_quizzes( $post->ID );
+		if ( ! $quiz_id || get_post_status( $quiz_id ) === $new_status ) {
+			return;
+		}
+
+		// The lesson meta can point to the quiz of another lesson, e.g. a translation whose quiz is not translated.
+		if ( (int) get_post_field( 'post_parent', $quiz_id ) !== $post->ID ) {
+			return;
+		}
+
+		wp_update_post(
+			array(
+				'ID'          => $quiz_id,
+				'post_status' => $new_status,
+			)
+		);
 	}
 
 	/**
