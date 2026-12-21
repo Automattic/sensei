@@ -1,0 +1,4 @@
+Significance: patch
+Type: development
+Comment: Fix dead Playwright documentation links in the E2E README. No functional change.
+
