@@ -40,6 +40,19 @@ class Sensei_Class_Admin_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that dashboard labels match the published counts.
+	 */
+	public function testGlanceItems_WithDifferentPublishedCounts_UsesMatchingPluralForms() {
+		$this->factory->course->create( array( 'post_status' => 'publish' ) );
+		$this->factory->course->create( array( 'post_status' => 'publish' ) );
+		$this->factory->lesson->create( array( 'post_status' => 'publish' ) );
+
+		$items = ( new Sensei_Admin() )->glance_items();
+
+		$this->assertSame( array( '2 Courses', '1 Lesson', '0 Questions' ), array_map( 'wp_strip_all_tags', $items ) );
+	}
+
+	/**
 	 * Test duplicate courses with lessons.
 	 */
 	public function testDuplicateCourseWithLessons() {

@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Use the correct plural forms for course, lesson, and question counts in the At a Glance dashboard widget.

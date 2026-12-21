@@ -798,7 +798,17 @@ class Sensei_Admin {
 				$published = intval( $num_posts->publish );
 				$post_type = get_post_type_object( $type );
 
-				$text = '%s ' . $post_type->labels->singular_name;
+				if ( 'course' === $type ) {
+					/* translators: %s: Number of published courses. */
+					$text = _n( '%s Course', '%s Courses', $published, 'sensei-lms' );
+				} elseif ( 'lesson' === $type ) {
+					/* translators: %s: Number of published lessons. */
+					$text = _n( '%s Lesson', '%s Lessons', $published, 'sensei-lms' );
+				} else {
+					/* translators: %s: Number of published questions. */
+					$text = _n( '%s Question', '%s Questions', $published, 'sensei-lms' );
+				}
+
 				$text = sprintf( $text, number_format_i18n( $published ) );
 
 				if ( current_user_can( $post_type->cap->edit_posts ) ) {
