@@ -76,6 +76,12 @@ do_action( 'sensei_single_course_content_inside_before', get_the_ID() );
 while ( have_posts() ) {
 	the_post();
 	the_content();
+
+	$sensei_theme_prints_page_links = ! wp_is_block_theme() &amp;&amp; Sensei_Unsupported_Themes::get_instance()->is_handling_request();
+
+	if ( ! $sensei_theme_prints_page_links ) {
+		wp_link_pages();
+	}
 }
 ?>
 
