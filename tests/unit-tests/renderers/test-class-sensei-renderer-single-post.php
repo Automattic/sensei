@@ -216,6 +216,51 @@ class Sensei_Renderer_Single_Post_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that no page links are added when the theme prints its own.
+	 *
+	 * @covers Sensei_Renderer_Single_Post::render
+	 *
+	 * @dataProvider providerRender_PostWithPageBreaksGiven_OutputsPageLinks
+	 *
+	 * @param string $post_type Post type to render.
+	 * @param string $template  Template that renders it.
+	 */
+	public function testRender_ClassicThemeWithoutSenseiSupportGiven_DoesNotOutputPageLinks( string $post_type, string $template ) {
+		global $post, $wp_query;
+
+		/* Arrange. */
+		// The lesson template only prints the content for users who can view the lesson.
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$post_id = $this->factory->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_type'    => $post_type,
+				'post_content' => 'First page<!--nextpage-->Second page',
+			)
+		);
+
+		// The test theme is classic and does not declare Sensei support, so Sensei
+		// renders inside the theme's page template, which prints the page links.
+		$wp_query = new WP_Query(
+			array(
+				'p'         => $post_id,
+				'post_type' => $post_type,
+			)
+		);
+		$post     = get_post( $post_id );
+		Sensei_Unsupported_Themes::init();
+		$renderer = new Sensei_Renderer_Single_Post( $post_id, $template );
+
+		/* Act. */
+		$output = $renderer->render();
+		Sensei_Unsupported_Themes::reset();
+
+		/* Assert. */
+		$this->assertStringContainsString( 'First page', $output );
+		$this->assertStringNotContainsString( 'post-page-numbers', $output );
+	}
+
+	/**
 	 * Data provider for testRender_PostWithPageBreaksGiven_OutputsPageLinks.
 	 *
 	 * @return array[]
