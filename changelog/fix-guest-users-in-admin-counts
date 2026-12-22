@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Leave guest and preview users out of the Users total and the Students count on the courses list.

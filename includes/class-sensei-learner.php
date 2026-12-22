@@ -5,6 +5,9 @@
  * @package sensei
  */
 
+use Sensei\Internal\Services\Progress_Query_Service_Factory;
+use Sensei\Internal\Services\Utils;
+
 /**
  * Responsible for all student specific functionality and helper functions
  *
@@ -110,13 +113,13 @@ class Sensei_Learner {
 	 * @return void
 	 */
 	private function output_students_column( int $course_id ) {
-		$students_count = Sensei_Utils::sensei_check_for_activity(
-			[
-				'post_id' => $course_id,
-				'type'    => 'sensei_course_status',
-				'status'  => 'any',
-			]
-		);
+		$status_counts  = ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )
+			->create_aggregation_service()
+			->count_statuses_by_post(
+				array( $course_id ),
+				array( 'exclude_user_login_prefixes' => Utils::REPORTS_EXCLUDED_USER_LOGIN_PREFIXES )
+			);
+		$students_count = array_sum( $status_counts[ $course_id ] ?? array() );
 
 		echo esc_html(
 			sprintf(

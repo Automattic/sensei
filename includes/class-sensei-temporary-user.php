@@ -30,6 +30,7 @@ class Sensei_Temporary_User {
 	public static function init() {
 		add_filter( 'editable_roles', [ static::class, 'filter_out_temporary_user_roles' ], 11 );
 		add_filter( 'views_users', [ static::class, 'filter_out_temporary_user_role_tabs' ] );
+		add_filter( 'pre_count_users', array( static::class, 'filter_out_temporary_users_from_count' ), 10, 3 );
 
 		add_filter( 'pre_user_query', [ static::class, 'filter_out_temporary_users' ], 11 );
 		add_filter( 'sensei_learners_query', [ static::class, 'filter_learners_query' ] );
@@ -261,6 +262,40 @@ class Sensei_Temporary_User {
 		unset( $views[ Sensei_Guest_User::ROLE ] );
 		unset( $views[ Sensei_Preview_User::ROLE ] );
 		return $views;
+	}
+
+	/**
+	 * Leave temporary users out of the user totals on the Users screen.
+	 *
+	 * @since $$next-version$$
+	 * @access private
+	 *
+	 * @psalm-suppress ArgumentTypeCoercion -- WordPress passes one of the strategies count_users() accepts.
+	 *
+	 * @param array|null $result   User counts set by an earlier filter, or null.
+	 * @param string     $strategy Strategy used to count the users.
+	 * @param int|null   $site_id  Site ID to count users for.
+	 *
+	 * @return array|null
+	 */
+	public static function filter_out_temporary_users_from_count( $result, $strategy, $site_id ) {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		if ( null !== $result || ! $screen || 'users' !== $screen->id ) {
+			return $result;
+		}
+
+		// Unhooked while counting so count_users() runs its own queries instead of calling back here.
+		remove_filter( 'pre_count_users', array( static::class, 'filter_out_temporary_users_from_count' ), 10 );
+		$counts = count_users( $strategy, $site_id );
+		add_filter( 'pre_count_users', array( static::class, 'filter_out_temporary_users_from_count' ), 10, 3 );
+
+		foreach ( array( Sensei_Guest_User::ROLE, Sensei_Preview_User::ROLE ) as $role ) {
+			$counts['total_users'] -= $counts['avail_roles'][ $role ] ?? 0;
+			unset( $counts['avail_roles'][ $role ] );
+		}
+
+		return $counts;
 	}
 
 	/**

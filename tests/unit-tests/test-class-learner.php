@@ -42,6 +42,28 @@ class Sensei_Class_Student_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that the Students column on the courses list leaves out guest and preview users.
+	 *
+	 * @covers Sensei_Learner::add_course_column_data
+	 */
+	public function testAddCourseColumnData_CourseStartedByTemporaryUsers_CountsOnlyRegisteredStudents() {
+		/* Arrange. */
+		$course_id = $this->factory->course->create();
+		foreach ( array( 'registered_student', 'sensei_guest_student', 'sensei_preview_student' ) as $login ) {
+			$user_id = $this->factory->user->create( array( 'user_login' => $login ) );
+			Sensei_Utils::user_start_course( $user_id, $course_id );
+		}
+
+		/* Act. */
+		ob_start();
+		Sensei_Learner::instance()->add_course_column_data( 'students', $course_id );
+		$output = ob_get_clean();
+
+		/* Assert. */
+		$this->assertStringStartsWith( '1 student', trim( $output ) );
+	}
+
+	/**
 	 * Tests that user enrolments terms are deleted when user is deleted.
 	 *
 	 * @covers Sensei_Learner::delete_all_user_activity

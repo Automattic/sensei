@@ -65,6 +65,18 @@ class Sensei_Temporary_User_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Create one registered user, one guest user and one preview user.
+	 */
+	private function create_users_with_temporary_roles(): void {
+		$this->factory->user->create();
+
+		foreach ( array( Sensei_Guest_User::ROLE, Sensei_Preview_User::ROLE ) as $role ) {
+			add_role( $role, $role );
+			$this->factory->user->create( array( 'role' => $role ) );
+		}
+	}
+
+	/**
 	 * Test that learner queries in Sensei_Db_Query_Learners::get_all don't return temporary users.
 	 *
 	 * @covers \Sensei_Db_Query_Learners::get_all
@@ -152,6 +164,40 @@ class Sensei_Temporary_User_Test extends WP_UnitTestCase {
 		$this->assertEquals( count( $result1 ), count( $result2 ) );
 	}
 
+
+	/**
+	 * Test that the user totals on the Users screen leave out guest and preview users.
+	 *
+	 * @covers Sensei_Temporary_User::filter_out_temporary_users_from_count
+	 */
+	public function testFilterOutTemporaryUsersFromCount_UsersScreenGiven_ExcludesTemporaryUsers() {
+		/* Arrange. */
+		$this->create_users_with_temporary_roles();
+		set_current_screen( 'users' );
+
+		/* Act. */
+		$counts = count_users();
+
+		/* Assert. */
+		self::assertSame( 2, $counts['total_users'] );
+	}
+
+	/**
+	 * Test that user totals outside the Users screen still include guest and preview users.
+	 *
+	 * @covers Sensei_Temporary_User::filter_out_temporary_users_from_count
+	 */
+	public function testFilterOutTemporaryUsersFromCount_OtherScreenGiven_KeepsTemporaryUsers() {
+		/* Arrange. */
+		$this->create_users_with_temporary_roles();
+		set_current_screen( 'dashboard' );
+
+		/* Act. */
+		$counts = count_users();
+
+		/* Assert. */
+		self::assertSame( 4, $counts['total_users'] );
+	}
 
 	/**
 	 * Test that WordPress user query returns no temporary users.
