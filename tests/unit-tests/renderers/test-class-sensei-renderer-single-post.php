@@ -197,6 +197,7 @@ class Sensei_Renderer_Single_Post_Test extends WP_UnitTestCase {
 	 */
 	public function testRender_PostWithPageBreaksGiven_OutputsPageLinks( string $post_type, string $template ) {
 		/* Arrange. */
+		// The lesson template only prints the content for users who can view the lesson.
 		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
 		$post_id  = $this->factory->post->create(
 			array(
@@ -211,7 +212,7 @@ class Sensei_Renderer_Single_Post_Test extends WP_UnitTestCase {
 		$output = $renderer->render();
 
 		/* Assert. */
-		$this->assertStringContainsString( 'post-page-numbers', $output );
+		$this->assertMatchesRegularExpression( '/<a\b(?=[^>]*\bpost-page-numbers\b)[^>]*>2<\/a>/', $output );
 	}
 
 	/**
