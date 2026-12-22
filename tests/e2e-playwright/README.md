@@ -85,10 +85,10 @@ Selectors are the string used with the `locators` to find a element:
 ```
 In this case, the string `div.product` is a selector.
 
-Playwright [provides a long list of selector engines](https://playwright.dev/docs/selectors).
+Playwright [provides a long list of selector engines](https://playwright.dev/docs/other-locators).
 We selectors should be user facing first, it means we should use elements that the final user can see, instead of specific attributes without meaning to the final user like `data-test-id`, it helps us to ensure that the elements are really accessible by the users. 
 
-The recommend engine is the `role` (https://playwright.dev/docs/next/selectors#role-selector), but this engine is still experimental on the version `1.21` it probably we be moved to the final implement on the next release, as soon the new release is launched we can update our selectors to use roles.
+The recommend engine is the `role` (https://playwright.dev/docs/locators#locate-by-role), but this engine is still experimental on the version `1.21` it probably we be moved to the final implement on the next release, as soon the new release is launched we can update our selectors to use roles.
 
 
 
@@ -142,6 +142,6 @@ const completeCourse (student, course) => {
   * We are using the `APIRequestContext` https://playwright.dev/docs/api/class-apirequestcontext to make the requests using the already authenticated browser session.
   
 ### Authentication
-[Playwright enable us to save and restore browser state ](https://playwright.dev/docs/test-auth#reuse-signed-in-state)(session, cookies) into files and restore this states based on our test requirements, so we can authenticate an admin user before run the test suite and the tests can just load this state without require to run the authentication flow, speeding up the test execution. 
+[Playwright enable us to save and restore browser state ](https://playwright.dev/docs/auth)(session, cookies) into files and restore this states based on our test requirements, so we can authenticate an admin user before run the test suite and the tests can just load this state without require to run the authentication flow, speeding up the test execution. 
 
-In the future we can use it to manage states to `admin`, `teacher`,  `students` or any other role that we want, there is an example of this approach [here.](https://playwright.dev/docs/test-auth#reuse-signed-in-state)  
+In the future we can use it to manage states to `admin`, `teacher`,  `students` or any other role that we want, there is an example of this approach [here.](https://playwright.dev/docs/auth)  
