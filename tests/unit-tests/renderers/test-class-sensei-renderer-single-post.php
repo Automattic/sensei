@@ -186,6 +186,47 @@ class Sensei_Renderer_Single_Post_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that a course or lesson split with page breaks links to its other pages.
+	 *
+	 * @covers Sensei_Renderer_Single_Post::render
+	 *
+	 * @dataProvider providerRender_PostWithPageBreaksGiven_OutputsPageLinks
+	 *
+	 * @param string $post_type Post type to render.
+	 * @param string $template  Template that renders it.
+	 */
+	public function testRender_PostWithPageBreaksGiven_OutputsPageLinks( string $post_type, string $template ) {
+		/* Arrange. */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$post_id  = $this->factory->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_type'    => $post_type,
+				'post_content' => 'First page<!--nextpage-->Second page',
+			)
+		);
+		$renderer = new Sensei_Renderer_Single_Post( $post_id, $template );
+
+		/* Act. */
+		$output = $renderer->render();
+
+		/* Assert. */
+		$this->assertStringContainsString( 'post-page-numbers', $output );
+	}
+
+	/**
+	 * Data provider for testRender_PostWithPageBreaksGiven_OutputsPageLinks.
+	 *
+	 * @return array[]
+	 */
+	public function providerRender_PostWithPageBreaksGiven_OutputsPageLinks(): array {
+		return array(
+			'lesson' => array( 'lesson', 'single-lesson.php' ),
+			'course' => array( 'course', 'single-course.php' ),
+		);
+	}
+
+	/**
 	 * Get a fake title for our post.
 	 *
 	 * @since 1.12.0
