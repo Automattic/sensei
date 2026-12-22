@@ -65,6 +65,72 @@ class Sensei_Question_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<div class="sensei-lms-question__answer-feedback__answer-notes">', $output );
 	}
 
+	/**
+	 * Tests that choosing the right multiple choice answer in the quiz form gets the question's grade.
+	 *
+	 * @covers Sensei_Question::load_question_template
+	 * @covers Sensei_Grading::grade_question_auto
+	 *
+	 * @dataProvider providerLoadQuestionTemplate_RightAnswerWithSpecialCharsChosen_GetsQuestionGrade
+	 *
+	 * @param string $right_answer Right answer as saved in the question.
+	 */
+	public function testLoadQuestionTemplate_RightAnswerWithSpecialCharsChosen_GetsQuestionGrade( string $right_answer ) {
+		global $sensei_question_loop;
+
+		/* Arrange. */
+		$this->login_as_student();
+		$lesson_id   = $this->factory->lesson->create();
+		$quiz_id     = $this->factory->quiz->create(
+			array(
+				'post_parent' => $lesson_id,
+				'meta_input'  => array( '_quiz_lesson' => $lesson_id ),
+			)
+		);
+		$question_id = $this->factory->question->create(
+			array(
+				'quiz_id'       => $quiz_id,
+				'question_type' => 'multiple-choice',
+			)
+		);
+		update_post_meta( $question_id, '_question_right_answer', array( $right_answer ) );
+		update_post_meta( $question_id, '_question_wrong_answers', array( 'Wrong answer' ) );
+		update_post_meta( $question_id, '_question_grade', 1 );
+		$GLOBALS['post']      = get_post( $quiz_id );
+		$sensei_question_loop = array( 'current_question' => get_post( $question_id ) );
+
+		/* Act. */
+		ob_start();
+		Sensei_Question::load_question_template( 'multiple-choice' );
+		$form                 = ob_get_clean();
+		$sensei_question_loop = null;
+
+		// The tag processor decodes attribute values like a browser does before submitting the form.
+		$chosen_answer = null;
+		$processor     = new WP_HTML_Tag_Processor( $form );
+		while ( $processor->next_tag( 'input' ) ) {
+			if ( 'Wrong answer' !== $processor->get_attribute( 'value' ) ) {
+				$chosen_answer = $processor->get_attribute( 'value' );
+			}
+		}
+		$grade = Sensei_Grading::grade_question_auto( $question_id, 'multiple-choice', wp_slash( array( $chosen_answer ) ) );
+
+		/* Assert. */
+		$this->assertSame( 1, $grade );
+	}
+
+	/**
+	 * Data provider for testLoadQuestionTemplate_RightAnswerWithSpecialCharsChosen_GetsQuestionGrade.
+	 *
+	 * @return array[]
+	 */
+	public function providerLoadQuestionTemplate_RightAnswerWithSpecialCharsChosen_GetsQuestionGrade(): array {
+		return array(
+			'HTML entities'  => array( 'com.apple.FaceTime.&lt;UID&gt;.plist' ),
+			'angle brackets' => array( 'com.apple.FaceTime.<UID>.plist' ),
+		);
+	}
+
 	private function create_graded_quiz_with_metas_including_one_question_and_return_question_id( $metas ) {
 		// Create a quiz with a question.
 		$lesson_id   = $this->factory->lesson->create();
