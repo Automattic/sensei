@@ -60,10 +60,13 @@ $question_data = Sensei_Question::get_template_data( sensei_get_the_question_id(
 	foreach ( $question_data['answer_options'] as $option ) {
 		$count++;
 
+		// esc_attr() leaves existing entities as they are, so the browser would decode them and submit a different answer.
+		$sensei_answer_value = str_replace( '&amp;', '&amp;amp;', $option['answer'] );
+
 		?>
 
 		&lt;li class="&lt;?php echo esc_attr( $option['option_class'] ); ?>">
-			&lt;input type="&lt;?php echo esc_attr( $option['type'] ); ?>" class="sensei-multiple-choice-answer-option-&lt;?php echo esc_attr( $option['type'] ); ?>" id="&lt;?php echo esc_attr( 'question_' . $question_data['ID'] . '-option-' . $count ); ?>" name="&lt;?php echo esc_attr( 'sensei_question[' . $question_data['ID'] . ']' ); ?>[]" value="&lt;?php echo esc_attr( $option['answer'] ); ?>" &lt;?php echo esc_attr( $option['checked'] ); ?> &lt;?php echo $question_data['quiz_is_completed'] || ! Sensei_Quiz::is_quiz_available() ? 'disabled' : ''; ?> />
+			&lt;input type="&lt;?php echo esc_attr( $option['type'] ); ?>" class="sensei-multiple-choice-answer-option-&lt;?php echo esc_attr( $option['type'] ); ?>" id="&lt;?php echo esc_attr( 'question_' . $question_data['ID'] . '-option-' . $count ); ?>" name="&lt;?php echo esc_attr( 'sensei_question[' . $question_data['ID'] . ']' ); ?>[]" value="&lt;?php echo esc_attr( $sensei_answer_value ); ?>" &lt;?php echo esc_attr( $option['checked'] ); ?> &lt;?php echo $question_data['quiz_is_completed'] || ! Sensei_Quiz::is_quiz_available() ? 'disabled' : ''; ?> />
 
 			&lt;label for="&lt;?php echo esc_attr( 'question_' . $question_data['ID'] . '-option-' . $count ); ?>">
 				&lt;?php
