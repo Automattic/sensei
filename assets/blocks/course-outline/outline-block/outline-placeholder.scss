@@ -7,6 +7,7 @@ div[data-type="sensei-lms/course-outline"] {
 	.wp-block-sensei-lms-course-outline__placeholder {
 
 		.components-placeholder__instructions {
+			font-size: 1rem;
 			line-height: 1.3125rem; // stylelint-disable-line declaration-property-unit-allowed-list -- Keep the line box aligned to the root font size.
 			margin-bottom: 1rem;
 		}
@@ -56,7 +57,7 @@ div[data-type="sensei-lms/course-outline"] {
 
 
 				&__details {
-					font-size: 0.75rem;
+					font-size: 1rem;
 					line-height: 1.333333333333333;
 					padding-left: 20px;
 					width: 100%;
@@ -69,7 +70,7 @@ div[data-type="sensei-lms/course-outline"] {
 				}
 
 				&__lessons {
-					font-size: 0.75rem;
+					font-size: 1rem;
 					line-height: 1.333333333333333;
 					list-style-type: none;
 					margin-top: 0;
@@ -167,6 +168,7 @@ div[data-type="sensei-lms/course-outline"] {
 			&__caption {
 				background-color: #fff;
 				display: block;
+				font-size: 1rem;
 				text-align: center;
 				height: 1.625rem;
 				margin-top: 0.5rem;
