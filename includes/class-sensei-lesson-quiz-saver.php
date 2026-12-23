@@ -417,6 +417,24 @@ class Sensei_Lesson_Quiz_Saver {
 	}
 
 	/**
+	 * Get the meta that gives a new quiz the schema default options.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param WP_Post $lesson The quiz's lesson.
+	 *
+	 * @return array Meta values, keyed by meta key.
+	 */
+	public function get_default_quiz_meta( WP_Post $lesson ): array {
+		return array_filter(
+			$this->get_quiz_meta( $this->get_default_options(), $lesson ),
+			function ( $value ) {
+				return null !== $value;
+			}
+		);
+	}
+
+	/**
 	 * Get the options stored on a quiz, with unset tri-state options as null rather than their
 	 * displayed default, so that saving them back leaves them unset.
 	 *

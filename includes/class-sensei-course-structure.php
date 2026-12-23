@@ -776,9 +776,8 @@ class Sensei_Course_Structure {
 			'post_title'   => $lesson->post_title,
 			'post_type'    => 'quiz',
 			'post_parent'  => $lesson_id,
-			'meta_input'   => [
-				'_quiz_lesson' => $lesson_id,
-			],
+			// Without these, the quiz reads as auto grade and retakes off, and later partial saves keep that.
+			'meta_input'   => ( new Sensei_Lesson_Quiz_Saver() )->get_default_quiz_meta( $lesson ),
 		];
 
 		$quiz_id = wp_insert_post( wp_slash( $post_args ) );
