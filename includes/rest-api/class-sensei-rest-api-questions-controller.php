@@ -272,7 +272,7 @@ class Sensei_REST_API_Questions_Controller extends WP_REST_Posts_Controller {
 
 		$question = get_post( $request['id'] );
 
-		if ( get_current_user_id() === (int) $question->post_author ) {
+		if ( $question && get_current_user_id() === (int) $question->post_author ) {
 			return true;
 		}
 

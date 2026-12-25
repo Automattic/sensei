@@ -107,7 +107,7 @@ class Sensei_Course_Video_Blocks_Youtube_Extension extends Sensei_Course_Video_B
 	protected function is_supported( string $url ): bool {
 		_deprecated_function( __METHOD__, '4.6.4' );
 
-		$host = wp_parse_url( $url, PHP_URL_HOST );
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
 
 		return strpos( $host, 'youtu.be' ) !== false || strpos( $host, 'youtube.com' ) !== false;
 	}

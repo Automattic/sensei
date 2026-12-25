@@ -202,6 +202,12 @@ class Email_Sender {
 	 * @return string
 	 */
 	public function get_email_subject( WP_Post $email_post, array $placeholders = [] ): string {
+		foreach ( $placeholders as $placeholder => $value ) {
+			if ( in_array( $placeholder, array( 'subject:displaysubject', 'course:name', 'lesson:name' ), true ) ) {
+				$placeholders[ $placeholder ] = html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			}
+		}
+
 		return $this->replace_placeholders(
 			wp_strip_all_tags( $email_post->post_title ),
 			$placeholders
@@ -251,12 +257,17 @@ class Email_Sender {
 	 * @return string
 	 */
 	private function replace_placeholders( string $content, array $placeholders ): string {
+		$replacements = array();
 		foreach ( $placeholders as $placeholder => $value ) {
-			// Strip out URL protocol if necessary. Partial solution for https://github.com/Automattic/sensei/issues/7621.
-			$content = preg_replace( '~(https?://)?\[' . $placeholder . '\]~', $value, $content );
+			$token                  = '[' . $placeholder . ']';
+			$replacements[ $token ] = $value;
+
+			// Replace protocols the editor adds in front of URL placeholders.
+			$replacements[ 'http://' . $token ]  = $value;
+			$replacements[ 'https://' . $token ] = $value;
 		}
 
-		return $content;
+		return strtr( $content, $replacements );
 	}
 
 	/**
@@ -307,6 +318,13 @@ class Email_Sender {
 
 		// Force use the default template usage.
 		$template = do_blocks( get_block_template( Email_Page_Template::ID, 'wp_template' )->content );
+
+		// Title placeholders contain text, even when the stored title contains entities or markup.
+		foreach ( $placeholders as $placeholder => $value ) {
+			if ( in_array( $placeholder, array( 'subject:displaysubject', 'course:name', 'lesson:name' ), true ) ) {
+				$placeholders[ $placeholder ] = esc_html( $value );
+			}
+		}
 
 		$post_content = $this->replace_placeholders(
 			$template,

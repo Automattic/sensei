@@ -15,9 +15,9 @@ $toogle-size: 26px;
 		height: auto;
 	}
 
-	&:before {
+	&::before {
 		// Text baseline alignment helper.
-		content: 'A';
+		content: "A";
 		visibility: hidden;
 		width: 0;
 	}
@@ -27,13 +27,13 @@ $toogle-size: 26px;
 		height: $toogle-size;
 		border-radius: 50%;
 		box-sizing: border-box;
-		border: solid 1.5px currentColor;
+		border: solid 1.5px currentcolor;
 		position: relative;
 		align-items: center;
 
-		&:after {
+		&::after {
 			position: absolute;
-			content: '';
+			content: "";
 			left: 0;
 			top: 0;
 			bottom: 0;
@@ -54,10 +54,10 @@ $toogle-size: 26px;
 				display: none;
 				width: 20px;
 				height: 20px;
-				fill: currentColor;
+				fill: currentcolor;
 			}
 
-			&:after {
+			&::after {
 				content: none;
 			}
 		}
@@ -69,7 +69,8 @@ $toogle-size: 26px;
 		cursor: pointer;
 		top: auto;
 
-		&, &:disabled {
+		&,
+		&:disabled {
 			position: absolute;
 			z-index: 1;
 			opacity: 0;
@@ -84,19 +85,20 @@ $toogle-size: 26px;
 	// Checked state.
 	&__control.is-checked,
 	&-input:checked + &__control {
+
 		svg {
 			display: revert;
 		}
 
 		&::after {
-			background: currentColor;
+			background: currentcolor;
 		}
 	}
 
 	&-input:disabled {
 		cursor: not-allowed;
 
-		& + .sensei-lms-question-block__option-toggle__control {
+		+ .sensei-lms-question-block__option-toggle__control {
 			opacity: 0.3;
 		}
 	}

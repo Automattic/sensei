@@ -1,9 +1,9 @@
-$block: '.wp-block-sensei-lms-course-list';
+$block: ".wp-block-sensei-lms-course-list";
 
 @mixin featured-label {
 	background-color: var(--wp--preset--color--background, #1d2327);
 	border-radius: 2px;
-	color: var(--wp--preset--color--foreground, #ffffff);
+	color: var(--wp--preset--color--foreground, #fff);
 	font-size: 11px;
 	line-height: 16px;
 	padding: 3px 6px;
@@ -14,6 +14,7 @@ $block: '.wp-block-sensei-lms-course-list';
 
 /* Match styles applied to block on single course page. */
 #{$block} {
+
 	.wp-block-post {
 		border: 0;
 		margin: 0 0 1.618em;
@@ -25,6 +26,7 @@ $block: '.wp-block-sensei-lms-course-list';
 	}
 
 	.wp-block-post-template {
+
 		.wp-block-post-featured-image {
 			margin: 0 auto 1.618em;
 		}
@@ -59,6 +61,7 @@ $block: '.wp-block-sensei-lms-course-list';
 	}
 
 	&--is-grid-view {
+
 		.wp-block-sensei-lms-course-list-filter {
 			max-width: none;
 		}
@@ -66,18 +69,20 @@ $block: '.wp-block-sensei-lms-course-list';
 		.wp-block-post {
 			display: flex;
 
-			& > .wp-block {
+			> .wp-block {
 				width: 100%;
 			}
 
 			.wp-block-group {
-				&, .wp-block-group__inner-container {
+
+				&,
+				.wp-block-group__inner-container {
 					display: flex;
 					flex-direction: column;
 					width: 100%;
 					gap: 18px;
 
-					& > * {
+					> * {
 						margin-block-start: 0;
 						margin-block-end: 0;
 					}
@@ -90,7 +95,7 @@ $block: '.wp-block-sensei-lms-course-list';
 					.wp-block,
 					.sensei-lms-course-list-featured-label__text,
 					.wp-block-post-featured-image,
-					.wp-block-sensei-lms-course-progress{
+					.wp-block-sensei-lms-course-progress {
 						margin: 0;
 					}
 
@@ -102,6 +107,7 @@ $block: '.wp-block-sensei-lms-course-list';
 						margin: 0;
 					}
 				}
+
 				.wp-block-group__inner-container {
 					height: 100%;
 				}
@@ -109,13 +115,15 @@ $block: '.wp-block-sensei-lms-course-list';
 
 			.sensei-block-wrapper {
 				padding: 5px 0;
+
 				.wp-block-button {
-					margin: 0px;
+					margin: 0;
 				}
 			}
 		}
 
 		@media ( max-width: 599px ) {
+
 			.wp-block-post-template.is-flex-container li.course {
 				width: 100%;
 			}
@@ -128,7 +136,9 @@ $block: '.wp-block-sensei-lms-course-list';
 	}
 
 	@media ( min-width: 782px ) {
+
 		&--is-list-view {
+
 			.wp-block-sensei-lms-button-take-course,
 			.wp-block-sensei-lms-button-continue-course,
 			.wp-block-sensei-lms-button-view-results {
@@ -140,6 +150,7 @@ $block: '.wp-block-sensei-lms-course-list';
 
 /* Divi overrides */
 #left-area #{$block} {
+
 	.wp-block-post-template {
 		list-style: none;
 		margin-left: 0;
@@ -153,6 +164,7 @@ $block: '.wp-block-sensei-lms-course-list';
 }
 
 .sensei-course-theme-course-list-pattern {
+
 	.sensei-course-list-all-courses-link {
 		font-family: var(--wp--preset--font-family--system);
 		font-size: var(--wp--preset--font-size--small);
@@ -167,26 +179,28 @@ $block: '.wp-block-sensei-lms-course-list';
 		font-size: var(--wp--preset--font-size--x-small);
 	}
 
-	& #{$block} .sensei-lms-course-list-featured-label__text {
-		background-color: var( --wp--preset--color--foreground );
-		color: var( --wp--preset--color--background );
+	#{$block} .sensei-lms-course-list-featured-label__text {
+		background-color: var(--wp--preset--color--foreground);
+		color: var(--wp--preset--color--background);
 	}
 
-	& #{$block} .wp-block-post {
-		margin-bottom: 0px;
-		padding-bottom: 0px;
+	#{$block} .wp-block-post {
+		margin-bottom: 0;
+		padding-bottom: 0;
 	}
 
-	& #{$block} .wp-block-post-featured-image {
-		margin: 0px;
+	#{$block} .wp-block-post-featured-image {
+		margin: 0;
 	}
 
 	#{$block}--is-list-view {
+
 		.wp-block-columns {
-			margin-bottom: 0px;
+			margin-bottom: 0;
 		}
 
 		.wp-block-post-template {
+
 			li:not(:last-child) {
 				margin-bottom: 40px;
 			}
@@ -199,7 +213,7 @@ $block: '.wp-block-sensei-lms-course-list';
 
 	.wp-block-post-author__avatar {
 		line-height: 1;
-		font-size: 0px;
+		font-size: 0;
 	}
 
 	.wp-block-post-author__avatar {

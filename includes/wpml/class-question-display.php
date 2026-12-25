@@ -242,6 +242,9 @@ class Question_Display {
 		}
 
 		$display_question = get_post( $display_question_id );
+		if ( ! $display_question ) {
+			return $question_data;
+		}
 
 		$translated['title']   = $display_question->post_title;
 		$translated['content'] = $display_question->post_content;

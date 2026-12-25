@@ -2,6 +2,7 @@
 
 class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 	use Sensei_Course_Enrolment_Manual_Test_Helpers;
+	use Sensei_Test_Login_Helpers;
 
 	/**
 	 * @var Sensei_Factory
@@ -65,6 +66,13 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 	private $initial_typenow;
 
 	/**
+	 * Keep initial state of global $post_type.
+	 *
+	 * @var mixed|string
+	 */
+	private $initial_post_type;
+
+	/**
 	 * setup function
 	 *
 	 * This function sets up the lessons, quizes and their questions. This function runs before
@@ -76,10 +84,11 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		$this->factory = new Sensei_Factory();
 		Sensei_Test_Events::reset();
 
-		global $current_screen, $taxnow, $typenow;
-		$this->initial_screen  = $current_screen;
-		$this->initial_taxnow  = $taxnow;
-		$this->initial_typenow = $typenow;
+		global $current_screen, $taxnow, $typenow, $post_type;
+		$this->initial_screen    = $current_screen;
+		$this->initial_taxnow    = $taxnow;
+		$this->initial_typenow   = $typenow;
+		$this->initial_post_type = $post_type;
 
 		$this->initial_course   = Sensei()->course;
 		$this->initial_lesson   = Sensei()->lesson;
@@ -92,10 +101,14 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		parent::tearDown();
 		$this->factory->tearDown();
 
-		global $current_screen, $taxnow, $typenow;
+		$_POST = array();
+		wp_deregister_script( 'sensei-lesson-quick-edit' );
+
+		global $current_screen, $taxnow, $typenow, $post_type;
 		$current_screen = $this->initial_screen;
 		$taxnow         = $this->initial_taxnow;
 		$typenow        = $this->initial_typenow;
+		$post_type      = $this->initial_post_type;
 
 		Sensei()->course   = $this->initial_course;
 		Sensei()->lesson   = $this->initial_lesson;
@@ -183,8 +196,8 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		$lesson_id          = $this->factory->lesson->create();
 		update_post_meta( $lesson_id, '_lesson_course', $expected_course_id );
 		$course_id = Sensei()->lesson->get_course_id( $lesson_id );
-		$this->assertEquals(
-			$expected_course_id,
+		$this->assertSame(
+			(string) $expected_course_id,
 			$course_id,
 			"Lesson {$lesson_id} has course ID {$course_id}, expected {$expected_course_id}"
 		);
@@ -214,8 +227,8 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 			$expected_course_id    = $course_ids[ $expected_course_index ];
 			$course_id             = $result_courses_id[ $lesson_id ];
 			$get_course_id_result  = Sensei()->lesson->get_course_id( $lesson_id );
-			$this->assertEquals(
-				$expected_course_id,
+			$this->assertSame(
+				(string) $expected_course_id,
 				$course_id,
 				"Lesson with ID {$lesson_id} has course ID {$course_id}, expected {$expected_course_id}"
 			);
@@ -233,12 +246,62 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 			$expected_course_index = $lesson_id_index % count( $course_ids );
 			$expected_course_id    = $course_ids[ $expected_course_index ];
 			$course_id             = $cached_courses_id[ $lesson_id ];
-			$this->assertEquals(
-				$expected_course_id,
+			$this->assertSame(
+				(string) $expected_course_id,
 				$course_id,
 				"Lesson with ID {$lesson_id} has course ID {$course_id}, expected {$expected_course_id}"
 			);
 		}
+	}
+
+	/**
+	 * A lesson without a course gets false, not an empty string.
+	 *
+	 * @covers Sensei_Lesson::get_course_ids
+	 */
+	public function testGetCourseIds_LessonWithoutCourseGiven_ReturnsFalseForIt() {
+		/* Arrange. */
+		$lesson_id = $this->factory->lesson->create();
+
+		/* Act. */
+		$actual = Sensei()->lesson->get_course_ids( array( $lesson_id ) );
+
+		/* Assert. */
+		$this->assertSame( array( $lesson_id => false ), $actual );
+	}
+
+	/**
+	 * A valid prerequisite is returned as a string ID.
+	 *
+	 * @covers Sensei_Lesson::get_lesson_prerequisite_id
+	 */
+	public function testGetLessonPrerequisiteId_ValidPrerequisiteSet_ReturnsItsIdAsString() {
+		/* Arrange. */
+		$prerequisite_id = $this->factory->lesson->create();
+		$lesson_id       = $this->factory->lesson->create( array( 'meta_input' => array( '_lesson_prerequisite' => $prerequisite_id ) ) );
+
+		/* Act. */
+		$actual = Sensei_Lesson::get_lesson_prerequisite_id( $lesson_id );
+
+		/* Assert. */
+		$this->assertSame( (string) $prerequisite_id, $actual );
+	}
+
+	/**
+	 * A lesson cannot be its own prerequisite.
+	 *
+	 * @covers Sensei_Lesson::get_lesson_prerequisite_id
+	 */
+	public function testGetLessonPrerequisiteId_PrerequisiteIsTheLessonItself_ReturnsFalse() {
+		/* Arrange. */
+		$lesson_id = $this->factory->lesson->create();
+		update_post_meta( $lesson_id, '_lesson_prerequisite', $lesson_id );
+
+		/* Act. */
+		$actual = Sensei_Lesson::get_lesson_prerequisite_id( $lesson_id );
+
+		/* Assert. */
+		$this->assertFalse( $actual );
 	}
 
 	public function testAddLessonToCourseOrderHook() {
@@ -757,7 +820,7 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		$lesson_id       = $course_with_lessons['lesson_ids'][0];
 		$lesson_instance = new Sensei_Lesson();
 		$method          = new ReflectionMethod( $lesson_instance, 'get_prerequisites' );
-		$method->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
 
 		/* Act */
 		$prerequisites = $method->invoke( $lesson_instance, $lesson_id, $course_with_lessons['course_id'] );
@@ -871,6 +934,27 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 				'term',
 			],
 		];
+	}
+
+	/**
+	 * The lessons list loads the quick edit script that fills the Quick Edit fields with the lesson values.
+	 *
+	 * @covers Sensei_Lesson::enqueue_scripts
+	 */
+	public function testEnqueueScripts_WhenAdminEnqueuedScriptsOnLessonsList_EnqueuesQuickEditScript(): void {
+		/* Arrange */
+		$GLOBALS['post_type'] = 'lesson';
+		set_current_screen( 'edit-lesson' );
+		new Sensei_Lesson();
+
+		/* Act */
+		do_action( 'admin_enqueue_scripts', 'edit.php' );
+
+		/* Assert */
+		self::assertTrue( wp_script_is( 'sensei-lesson-quick-edit', 'enqueued' ) );
+
+		/* Reset */
+		wp_dequeue_script( 'sensei-lesson-quick-edit' );
 	}
 
 	/**
@@ -1094,6 +1178,84 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		global $wp_meta_boxes;
 		$meta_box_title = $wp_meta_boxes['lesson']['side']['low']['lesson-video']['title'] ?? null;
 		self::assertSame( 'Video', $meta_box_title );
+	}
+
+	/**
+	 * The prerequisite meta box preselects the lesson's prerequisite.
+	 *
+	 * @covers Sensei_Lesson::lesson_prerequisite_meta_box_content
+	 */
+	public function testLessonPrerequisiteMetaBoxContent_WhenLessonHadPrerequisite_SelectsIt(): void {
+		/* Arrange */
+		global $post;
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$course_lessons  = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 2,
+				'question_count' => 0,
+			)
+		);
+		$prerequisite_id = $course_lessons['lesson_ids'][0];
+		$lesson_id       = $course_lessons['lesson_ids'][1];
+		$_POST           = array(
+			'woo_lesson_nonce'    => wp_create_nonce( 'sensei-save-post-meta' ),
+			'lesson_prerequisite' => $prerequisite_id,
+		);
+		Sensei()->lesson->meta_box_save( $lesson_id );
+		$post = get_post( $lesson_id );
+
+		/* Act */
+		ob_start();
+		Sensei()->lesson->lesson_prerequisite_meta_box_content();
+		$output = ob_get_clean();
+
+		/* Assert */
+		self::assertMatchesRegularExpression( '/<option\b(?=[^>]*\bvalue=["\']' . $prerequisite_id . '["\'])(?=[^>]*\bselected\b)[^>]*>/', $output );
+	}
+
+	/**
+	 * The course meta box preselects the lesson's course.
+	 *
+	 * @covers Sensei_Lesson::lesson_course_meta_box_content
+	 */
+	public function testLessonCourseMetaBoxContent_WhenLessonHadCourse_SelectsIt(): void {
+		/* Arrange */
+		global $post;
+		$course_lessons = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		$course_id      = $course_lessons['course_id'];
+		$post           = get_post( $course_lessons['lesson_ids'][0] );
+
+		$lesson = new Sensei_Lesson();
+
+		/* Act */
+		ob_start();
+		$lesson->lesson_course_meta_box_content();
+		$output = ob_get_clean();
+
+		/* Assert */
+		self::assertMatchesRegularExpression( '/<option(?=[^>]*\svalue="' . $course_id . '")(?=[^>]*\sselected=.selected.)/', $output );
+	}
+
+	/**
+	 * Without a course, the course meta box selects no course.
+	 *
+	 * @covers Sensei_Lesson::lesson_course_meta_box_content
+	 */
+	public function testLessonCourseMetaBoxContent_WhenLessonHadNoCourse_SelectsNone(): void {
+		/* Arrange */
+		global $post;
+		$post      = $this->factory->lesson->create_and_get();
+		$course_id = $this->factory->course->create();
+
+		$lesson = new Sensei_Lesson();
+
+		/* Act */
+		ob_start();
+		$lesson->lesson_course_meta_box_content();
+		$output = ob_get_clean();
+
+		/* Assert */
+		self::assertStringContainsString( '<option value="' . $course_id . '">', $output );
 	}
 
 	public function testLessonComplexities_Always_ReturnsMatchingArray(): void {
@@ -1514,6 +1676,54 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Test Lesson', $result );
 	}
 
+	/**
+	 * A student enrolled in the course sees the preview lesson title without the preview label.
+	 *
+	 * @covers Sensei_Lesson::the_title
+	 */
+	public function testTheTitle_WhenStudentWasEnrolledInPreviewLessonCourse_OmitsPreviewLabel(): void {
+		/* Arrange */
+		$this->resetCourseEnrolmentManager();
+		$student_id = $this->factory->user->create( array( 'role' => 'subscriber' ) );
+		$course     = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		update_post_meta( $course['lesson_ids'][0], '_lesson_preview', 'preview' );
+
+		wp_set_current_user( $student_id );
+		$this->manuallyEnrolStudentInCourse( $student_id, $course['course_id'] );
+		$GLOBALS['post'] = get_post( $course['lesson_ids'][0] );
+
+		/* Act */
+		ob_start();
+		Sensei_Lesson::the_title();
+		$result = ob_get_clean();
+
+		/* Assert */
+		self::assertStringNotContainsString( 'preview-label', $result );
+	}
+
+	/**
+	 * A VideoPress URL without a video path has no thumbnail to look up.
+	 *
+	 * @covers Sensei_Lesson::get_videopress_thumbnail
+	 */
+	public function testGetVideopressThumbnail_WhenUrlHasNoVideoPath_SkipsHttpRequest(): void {
+		$requests  = 0;
+		$intercept = static function () use ( &$requests ) {
+			++$requests;
+			return new WP_Error( 'unexpected_http_request' );
+		};
+		add_filter( 'pre_http_request', $intercept );
+
+		try {
+			$thumbnail = Sensei()->lesson->get_videopress_thumbnail( 'https://videopress.com' );
+		} finally {
+			remove_filter( 'pre_http_request', $intercept );
+		}
+
+		self::assertNull( $thumbnail, 'A URL without a video path has no thumbnail.' );
+		self::assertSame( 0, $requests, 'The thumbnail lookup should not make an HTTP request.' );
+	}
+
 	public function testTheLessonThumbnail_WhenCalled_OutputsThumbnail(): void {
 		/* Arrange */
 		$lesson_id = $this->factory->lesson->create();
@@ -1528,7 +1738,7 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		$result = ob_get_clean();
 
 		/* Assert */
-		self::assertStringContainsString( '<img src="test.jpg" />', $result );
+		self::assertMatchesRegularExpression( '|<img\b[^>]*\ssrc="test\.jpg"[^>]*>|', $result );
 	}
 
 	public function testGetSubmittedSettingValue_FieldGiven_ReturnsMatchingValue(): void {
@@ -1645,6 +1855,24 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		$wp_scripts = $old_wp_scripts;
 	}
 
+	/**
+	 * The quick edit defaults keep an empty course value for a lesson without a course.
+	 *
+	 * @covers Sensei_Lesson::set_quick_edit_admin_defaults
+	 */
+	public function testSetQuickEditAdminDefaults_WhenLessonHadNoCourse_LocalizesEmptyCourse(): void {
+		// Arrange.
+		$lesson_id = $this->factory->lesson->create();
+		wp_register_script( 'sensei-lesson-quick-edit', 'quick-edit.js', array(), '1', true );
+
+		// Act.
+		Sensei()->lesson->set_quick_edit_admin_defaults( 'lesson-course', $lesson_id );
+
+		// Assert.
+		$data = wp_scripts()->get_data( 'sensei-lesson-quick-edit', 'data' );
+		self::assertStringContainsString( '"lesson_course":""', $data );
+	}
+
 	public function testMetaBoxSave_PostIdGiven_UpdatesPostMeta(): void {
 		/* Arrange */
 		global $current_user;
@@ -1673,6 +1901,110 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		];
 		$actual   = get_post_meta( $post->ID );
 		self::assertSame( $expected, $actual );
+	}
+
+	/**
+	 * Saving the lesson meta boxes with a course attaches the lesson to it.
+	 *
+	 * @covers Sensei_Lesson::meta_box_save
+	 */
+	public function testMetaBoxSave_CourseGiven_AttachesTheLesson(): void {
+		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$course_id = $this->factory->course->create();
+		$lesson_id = $this->factory->lesson->create();
+		$_POST     = array(
+			'woo_lesson_nonce' => wp_create_nonce( 'sensei-save-post-meta' ),
+			'lesson_course'    => $course_id,
+		);
+
+		/* Act */
+		Sensei()->lesson->meta_box_save( $lesson_id );
+
+		/* Assert */
+		self::assertSame( $course_id, Sensei()->course_lessons_repository->get_course_id( $lesson_id ) );
+	}
+
+	/**
+	 * Choosing "None" in the course meta box detaches the lesson.
+	 *
+	 * @covers Sensei_Lesson::meta_box_save
+	 */
+	public function testMetaBoxSave_NoCourseGiven_DetachesTheLesson(): void {
+		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$course_lessons = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 1,
+				'question_count' => 0,
+			)
+		);
+		$lesson_id      = $course_lessons['lesson_ids'][0];
+		$_POST          = array(
+			'woo_lesson_nonce' => wp_create_nonce( 'sensei-save-post-meta' ),
+			'lesson_course'    => '',
+		);
+
+		/* Act */
+		Sensei()->lesson->meta_box_save( $lesson_id );
+
+		/* Assert */
+		self::assertFalse( metadata_exists( 'post', $lesson_id, '_lesson_course' ) );
+	}
+
+	/**
+	 * A "no change" course value leaves the lesson's course untouched.
+	 *
+	 * @covers Sensei_Lesson::meta_box_save
+	 */
+	public function testMetaBoxSave_NoCourseChangeGiven_KeepsTheLessonCourse(): void {
+		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$course_lessons = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 1,
+				'question_count' => 0,
+			)
+		);
+		$lesson_id      = $course_lessons['lesson_ids'][0];
+		$_POST          = array(
+			'woo_lesson_nonce' => wp_create_nonce( 'sensei-save-post-meta' ),
+			'lesson_course'    => '-1',
+		);
+
+		/* Act */
+		Sensei()->lesson->meta_box_save( $lesson_id );
+
+		/* Assert */
+		self::assertSame( $course_lessons['course_id'], Sensei()->course_lessons_repository->get_course_id( $lesson_id ) );
+	}
+
+	/**
+	 * Choosing "None" in the prerequisite meta box removes the prerequisite.
+	 *
+	 * @covers Sensei_Lesson::meta_box_save
+	 */
+	public function testMetaBoxSave_NoPrerequisiteGiven_DeletesTheLessonPrerequisite(): void {
+		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$course_lessons = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 2,
+				'question_count' => 0,
+			)
+		);
+		$lesson_id      = $course_lessons['lesson_ids'][1];
+		Sensei()->course_lessons_repository->set_lesson_prerequisite( $lesson_id, $course_lessons['lesson_ids'][0] );
+		$_POST = array(
+			'woo_lesson_nonce'    => wp_create_nonce( 'sensei-save-post-meta' ),
+			'lesson_prerequisite' => '',
+		);
+
+		/* Act */
+		Sensei()->lesson->meta_box_save( $lesson_id );
+
+		/* Assert */
+		self::assertFalse( metadata_exists( 'post', $lesson_id, '_lesson_prerequisite' ) );
 	}
 
 	public function testQuizPanelQuestion_WhenMultipleChoiceQuestion_OutputsQuestion(): void {
@@ -1749,8 +2081,47 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		$this->assertSame( [ $question_1, $question_2 ], $question_ids );
 	}
 
+	public function testLessonQuizQuestions_NonQuestionPostStoredInSubmission_ReturnsOnlyQuestions(): void {
+		/* Arrange. */
+		$user_id = $this->factory->user->create();
+		wp_set_current_user( $user_id );
+
+		$lesson_id = $this->factory->lesson->create();
+		$quiz_id   = $this->factory->quiz->create(
+			array(
+				'post_parent' => $lesson_id,
+				'meta_input'  => array(
+					'_quiz_lesson' => $lesson_id,
+				),
+			)
+		);
+
+		$question_id     = $this->factory->question->create( array( 'quiz_id' => $quiz_id ) );
+		$private_post_id = $this->factory->post->create( array( 'post_status' => 'private' ) );
+
+		// A tampered quiz save stores the private post as one of the asked questions.
+		Sensei_Quiz::save_user_answers(
+			array(
+				$question_id     => 'answer',
+				$private_post_id => '',
+			),
+			array(),
+			$lesson_id,
+			$user_id
+		);
+
+		/* Act. */
+		$questions    = Sensei()->lesson->lesson_quiz_questions( $quiz_id );
+		$question_ids = wp_list_pluck( $questions, 'ID' );
+
+		/* Assert. */
+		$this->assertSame( array( $question_id ), $question_ids );
+	}
+
 	public function testSaveAllLessonsEditFields_WhenCalled_UpdatesPostMeta(): void {
 		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+
 		$lesson_id = $this->factory->lesson->create();
 		$course_id = $this->factory->course->create();
 		$data      = array(
@@ -1777,6 +2148,8 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 
 	public function testBulkEditSavePost_WhenCalled_UpdatesPostMeta(): void {
 		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+
 		$lesson_id = $this->factory->lesson->create();
 		$course_id = $this->factory->course->create();
 		$_REQUEST  = array(
@@ -2001,5 +2374,412 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		add_filter( 'posts_where', $language_filter, 10, 2 );
 
 		return array( $lesson_id, $quiz_id, $language_filter );
+	}
+
+	public function testSaveAllLessonsEditFields_CourseTheUserCannotEditGiven_KeepsTheCourseAndUpdatesTheOtherFields(): void {
+		/* Arrange */
+		$other_teacher = $this->factory->user->create( array( 'role' => 'teacher' ) );
+		$other_course  = $this->factory->course->create( array( 'post_author' => $other_teacher ) );
+
+		$teacher = $this->factory->user->create( array( 'role' => 'teacher' ) );
+		wp_set_current_user( $teacher );
+
+		$own_course = $this->factory->course->create( array( 'post_author' => $teacher ) );
+		$lesson_id  = $this->factory->lesson->create( array( 'post_author' => $teacher ) );
+		update_post_meta( $lesson_id, '_lesson_course', $own_course );
+
+		$data   = array(
+			'_edit_lessons_nonce' => wp_create_nonce( 'bulk-edit-lessons' ),
+			'lesson_course'       => $other_course,
+			'lesson_complexity'   => 'hard',
+		);
+		$lesson = new Sensei_Lesson();
+
+		/* Act */
+		$lesson->save_all_lessons_edit_fields( array( $lesson_id ), $data );
+
+		/* Assert */
+		$expected = array(
+			'_lesson_course'     => $own_course,
+			'_lesson_complexity' => 'hard',
+		);
+		$actual   = array(
+			'_lesson_course'     => (int) get_post_meta( $lesson_id, '_lesson_course', true ),
+			'_lesson_complexity' => get_post_meta( $lesson_id, '_lesson_complexity', true ),
+		);
+		self::assertSame( $expected, $actual );
+	}
+
+	public function testSaveAllLessonsEditFields_OwnCourseGiven_UpdatesTheLessonCourse(): void {
+		/* Arrange */
+		$teacher = $this->factory->user->create( array( 'role' => 'teacher' ) );
+		wp_set_current_user( $teacher );
+
+		$own_course = $this->factory->course->create( array( 'post_author' => $teacher ) );
+		$lesson_id  = $this->factory->lesson->create( array( 'post_author' => $teacher ) );
+
+		$data   = array(
+			'_edit_lessons_nonce' => wp_create_nonce( 'bulk-edit-lessons' ),
+			'lesson_course'       => $own_course,
+		);
+		$lesson = new Sensei_Lesson();
+
+		/* Act */
+		$lesson->save_all_lessons_edit_fields( array( $lesson_id ), $data );
+
+		/* Assert */
+		self::assertSame( $own_course, (int) get_post_meta( $lesson_id, '_lesson_course', true ) );
+	}
+
+	/**
+	 * Choosing "None" as the course in Quick Edit or Bulk Edit detaches the lesson.
+	 *
+	 * @covers Sensei_Lesson::save_all_lessons_edit_fields
+	 */
+	public function testSaveAllLessonsEditFields_NoneGiven_DetachesTheLesson(): void {
+		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$course_lessons = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 1,
+				'question_count' => 0,
+			)
+		);
+		$lesson_id      = $course_lessons['lesson_ids'][0];
+		$data           = array(
+			'_edit_lessons_nonce' => wp_create_nonce( 'bulk-edit-lessons' ),
+			'lesson_course'       => '',
+		);
+
+		/* Act */
+		Sensei()->lesson->save_all_lessons_edit_fields( array( $lesson_id ), $data );
+
+		/* Assert */
+		self::assertFalse( metadata_exists( 'post', $lesson_id, '_lesson_course' ) );
+	}
+
+	/**
+	 * A "no change" course value in Bulk Edit leaves the lesson's course untouched.
+	 *
+	 * @covers Sensei_Lesson::save_all_lessons_edit_fields
+	 */
+	public function testSaveAllLessonsEditFields_NoChangeGiven_KeepsTheLessonCourse(): void {
+		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$course_lessons = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 1,
+				'question_count' => 0,
+			)
+		);
+		$lesson_id      = $course_lessons['lesson_ids'][0];
+		$data           = array(
+			'_edit_lessons_nonce' => wp_create_nonce( 'bulk-edit-lessons' ),
+			'lesson_course'       => '-1',
+		);
+
+		/* Act */
+		Sensei()->lesson->save_all_lessons_edit_fields( array( $lesson_id ), $data );
+
+		/* Assert */
+		self::assertSame( $course_lessons['course_id'], Sensei()->course_lessons_repository->get_course_id( $lesson_id ) );
+	}
+
+	/**
+	 * A quiz ID coming from the request must never become the write target: the handler only
+	 * ever writes to the quiz that belongs to the lesson the save_post hook fired for.
+	 *
+	 * @covers Sensei_Lesson::quiz_update
+	 */
+	public function testQuizUpdate_UnrelatedPostIdSubmittedAsQuizId_LeavesThatPostUntouched(): void {
+		/* Arrange */
+		add_filter( 'sensei_quiz_enable_block_based_editor', '__return_false' );
+		$admin_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+		$victim_id = $this->factory->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_title'   => 'Victim page',
+				'post_content' => 'Victim content',
+				'post_status'  => 'publish',
+				'post_author'  => $admin_id,
+			)
+		);
+		// The lesson differs from the victim in author and status, so those are load-bearing too.
+		$teacher_id = $this->factory->user->create( array( 'role' => 'teacher' ) );
+		$lesson_id  = $this->factory->lesson->create(
+			array(
+				'post_author' => $teacher_id,
+				'post_status' => 'draft',
+			)
+		);
+		$_POST      = array(
+			'post_type'        => 'lesson',
+			'woo_lesson_nonce' => wp_create_nonce( 'sensei-save-post-meta' ),
+			'quiz_id'          => $victim_id,
+		);
+
+		/* Act */
+		Sensei()->lesson->quiz_update( $lesson_id );
+
+		/* Assert */
+		$victim   = get_post( $victim_id );
+		$expected = array(
+			'post_type'    => 'page',
+			'post_status'  => 'publish',
+			'post_title'   => 'Victim page',
+			'post_content' => 'Victim content',
+			'post_author'  => (string) $admin_id,
+		);
+		$actual   = array(
+			'post_type'    => $victim->post_type,
+			'post_status'  => $victim->post_status,
+			'post_title'   => $victim->post_title,
+			'post_content' => $victim->post_content,
+			'post_author'  => $victim->post_author,
+		);
+		self::assertSame( $expected, $actual );
+	}
+
+	/**
+	 * The listener must not act on a lesson the current user is not allowed to edit, even when a
+	 * valid nonce for their own session is supplied.
+	 *
+	 * @covers Sensei_Lesson::quiz_update
+	 */
+	public function testQuizUpdate_LessonTheUserCannotEditGiven_DoesNotCreateAQuiz(): void {
+		/* Arrange */
+		add_filter( 'sensei_quiz_enable_block_based_editor', '__return_false' );
+		$admin_id  = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		$lesson_id = $this->factory->post->create(
+			array(
+				'post_type'   => 'lesson',
+				'post_author' => $admin_id,
+			)
+		);
+
+		$subscriber_id = $this->factory->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $subscriber_id );
+		$_POST = array(
+			'post_type'        => 'lesson',
+			'woo_lesson_nonce' => wp_create_nonce( 'sensei-save-post-meta' ),
+		);
+
+		/* Act */
+		Sensei()->lesson->quiz_update( $lesson_id );
+
+		/* Assert */
+		self::assertSame( '', get_post_meta( $lesson_id, '_lesson_quiz', true ) );
+	}
+
+	/**
+	 * Saving a lesson that belongs to a course seeds its order in that course with the default 0.
+	 *
+	 * @covers Sensei_Lesson::quiz_update
+	 */
+	public function testQuizUpdate_WhenLessonHadCourse_SeedsDefaultLessonOrder(): void {
+		/* Arrange */
+		add_filter( 'sensei_quiz_enable_block_based_editor', '__return_false' );
+		$admin_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+		$course_id = $this->factory->course->create();
+		$lesson_id = $this->factory->lesson->create();
+		$_POST     = array(
+			'post_type'        => 'lesson',
+			'woo_lesson_nonce' => wp_create_nonce( 'sensei-save-post-meta' ),
+			'lesson_course'    => $course_id,
+		);
+		Sensei()->lesson->meta_box_save( $lesson_id );
+
+		/* Act */
+		Sensei()->lesson->quiz_update( $lesson_id );
+
+		/* Assert */
+		self::assertSame( 0, Sensei()->course_lessons_repository->get_lesson_order( $lesson_id, $course_id ) );
+	}
+
+	/**
+	 * Saving a lesson that already has an order in its course keeps that order.
+	 *
+	 * @covers Sensei_Lesson::quiz_update
+	 */
+	public function testQuizUpdate_WhenLessonHadLessonOrder_KeepsIt(): void {
+		/* Arrange */
+		add_filter( 'sensei_quiz_enable_block_based_editor', '__return_false' );
+		$admin_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+		$course    = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		$course_id = $course['course_id'];
+		$lesson_id = $course['lesson_ids'][0];
+		Sensei()->course_lessons_repository->set_lesson_order( $lesson_id, $course_id, 3 );
+		$_POST = array(
+			'post_type'        => 'lesson',
+			'woo_lesson_nonce' => wp_create_nonce( 'sensei-save-post-meta' ),
+		);
+
+		/* Act */
+		Sensei()->lesson->quiz_update( $lesson_id );
+
+		/* Assert */
+		self::assertSame( 3, Sensei()->course_lessons_repository->get_lesson_order( $lesson_id, $course_id ) );
+	}
+
+	/**
+	 * The lessons list course column links to the edit screen of the lesson's course.
+	 *
+	 * @covers Sensei_Lesson::add_column_data
+	 */
+	public function testAddColumnData_WhenLessonHadCourse_OutputsCourseEditLink(): void {
+		/* Arrange */
+		$admin_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+		$course_lessons = $this->factory->get_course_with_lessons(
+			array(
+				'question_count' => 0,
+				'course_args'    => array( 'post_title' => 'Linked course' ),
+			)
+		);
+		$course_id      = $course_lessons['course_id'];
+		$lesson_id      = $course_lessons['lesson_ids'][0];
+
+		/* Act */
+		ob_start();
+		Sensei()->lesson->add_column_data( 'lesson-course', $lesson_id );
+		$actual = ob_get_clean();
+
+		/* Assert */
+		self::assertSame(
+			'<a href="' . admin_url( 'post.php?post=' . $course_id . '&#038;action=edit' ) . '" title="Edit Linked course">Linked course</a>',
+			$actual
+		);
+	}
+
+	/**
+	 * The lessons list course column stays empty for a lesson without a course.
+	 *
+	 * @covers Sensei_Lesson::add_column_data
+	 */
+	public function testAddColumnData_WhenLessonHadNoCourse_OutputsNothing(): void {
+		/* Arrange */
+		$lesson_id = $this->factory->lesson->create();
+
+		/* Act */
+		ob_start();
+		Sensei()->lesson->add_column_data( 'lesson-course', $lesson_id );
+		$actual = ob_get_clean();
+
+		/* Assert */
+		self::assertSame( '', $actual );
+	}
+
+	/**
+	 * The lessons list prerequisite column links to the edit screen of the lesson's prerequisite.
+	 *
+	 * @covers Sensei_Lesson::add_column_data
+	 */
+	public function testAddColumnData_WhenLessonHadPrerequisite_OutputsPrerequisiteEditLink(): void {
+		/* Arrange */
+		wp_set_current_user( $this->factory->user->create( array( 'role' => 'administrator' ) ) );
+		$prerequisite_id = $this->factory->lesson->create( array( 'post_title' => 'Prerequisite lesson' ) );
+		$lesson_id       = $this->factory->lesson->create();
+		$_POST           = array(
+			'woo_lesson_nonce'    => wp_create_nonce( 'sensei-save-post-meta' ),
+			'lesson_prerequisite' => $prerequisite_id,
+		);
+		Sensei()->lesson->meta_box_save( $lesson_id );
+
+		/* Act */
+		ob_start();
+		Sensei()->lesson->add_column_data( 'lesson-prerequisite', $lesson_id );
+		$actual = ob_get_clean();
+
+		/* Assert */
+		self::assertSame(
+			'<a href="' . admin_url( 'post.php?post=' . $prerequisite_id . '&#038;action=edit' ) . '" title="Edit Prerequisite lesson">Prerequisite lesson</a>',
+			$actual
+		);
+	}
+
+	public function testLimitArchiveContent_LockedLessonGivenToAnonymous_ReturnsTheFirst30Words() {
+		/* Arrange */
+		$course          = $this->factory->get_course_with_lessons();
+		$GLOBALS['post'] = get_post( $course['lesson_ids'][0] );
+		wp_set_current_user( 0 );
+
+		/* Act */
+		$actual = Sensei_Lesson::limit_archive_content( implode( ' ', range( 1, 40 ) ) );
+
+		/* Assert */
+		self::assertSame( implode( ' ', range( 1, 30 ) ) . '…', $actual );
+	}
+
+	public function testLessonSaveQuestion_UnknownQuestionTypeGiven_DoesNotSaveTheQuestion() {
+		/* Arrange. */
+		$quiz_id = $this->factory->quiz->create();
+
+		/* Act. */
+		$result = Sensei()->lesson->lesson_save_question(
+			array(
+				'question_type'  => 'not-a-type',
+				'question'       => 'Question text',
+				'question_media' => '',
+				'question_count' => 0,
+				'quiz_id'        => $quiz_id,
+			)
+		);
+
+		/* Assert. */
+		$this->assertFalse( $result, 'An unknown question type should not be saved.' );
+		$this->assertEmpty(
+			get_posts(
+				array(
+					'post_type' => 'question',
+					'title'     => 'Question text',
+				)
+			),
+			'No question should be created.'
+		);
+	}
+
+	public function testLessonSaveQuestion_UnregisteredTypeTheQuestionAlreadyHasGiven_SavesTheQuestion() {
+		/* Arrange. */
+		$question_id = $this->factory->question->create();
+		wp_set_post_terms( $question_id, array( 'retired-type' ), 'question-type' );
+
+		/* Act. */
+		$result = Sensei()->lesson->lesson_save_question(
+			array(
+				'question_id'    => $question_id,
+				'question_type'  => 'retired-type',
+				'question'       => 'Updated title',
+				'question_media' => '',
+				'question_count' => 0,
+				'quiz_id'        => $this->factory->quiz->create(),
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( $question_id, $result );
+	}
+
+	/**
+	 * Initial content saved by a teacher cannot hold scripts.
+	 *
+	 * @covers Sensei_Lesson::set_up_meta_fields
+	 */
+	public function testSetUpMetaFields_TeacherSavedInitialContentWithEventHandlerOverRest_StoresContentWithoutHandler() {
+		/* Arrange. */
+		// WordPress unregisters all meta keys after each test.
+		Sensei()->lesson->set_up_meta_fields();
+		$this->login_as_teacher();
+		$lesson_id = $this->factory->lesson->create( array( 'post_author' => get_current_user_id() ) );
+		$request   = new WP_REST_Request( 'POST', '/wp/v2/lessons/' . $lesson_id );
+		$request->set_param( 'meta', array( '_initial_content' => '<p>Intro<img src="x" onerror="alert(1)"></p>' ) );
+
+		/* Act. */
+		rest_do_request( $request );
+
+		/* Assert. */
+		$this->assertSame( '<p>Intro<img src="x"></p>', get_post_meta( $lesson_id, '_initial_content', true ) );
 	}
 }

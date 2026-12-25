@@ -1,15 +1,18 @@
 table#sensei-tools {
-	th, td {
+
+	th,
+	td {
 		padding: 1.5em;
 
 		> div {
+
 			&.name {
-				font-weight: bold;
-				margin-bottom: .5em;
+				font-weight: 700;
+				margin-bottom: 0.5em;
 			}
 
 			&.description {
-				margin-bottom: .5em;
+				margin-bottom: 0.5em;
 			}
 
 			&.notice {

@@ -42,6 +42,7 @@ class Sensei_Unit_Tests_Bootstrap {
 
 		// Enable features.
 		tests_add_filter( 'sensei_feature_flag_tables_based_progress', '__return_true' );
+		tests_add_filter( 'sensei_feature_flag_course_lessons_table', '__return_true' );
 
 		// Enable HPPS tables mode when env var is set.
 		if ( getenv( 'ENABLE_HPPS' ) ) {
@@ -107,6 +108,19 @@ class Sensei_Unit_Tests_Bootstrap {
 	 */
 	public static function scheduler_use_shim() {
 		return Sensei_Scheduler_Shim::class;
+	}
+
+	/**
+	 * Makes a reflected method or property accessible on PHP versions where this is required.
+	 *
+	 * @since 4.27.0
+	 *
+	 * @param ReflectionMethod|ReflectionProperty $reflection The reflected method or property.
+	 */
+	public static function make_reflection_accessible( $reflection ) {
+		if ( PHP_VERSION_ID < 80100 ) {
+			$reflection->setAccessible( true );
+		}
 	}
 
 	/**
@@ -180,4 +194,3 @@ class Sensei_Unit_Tests_Bootstrap {
 }
 
 Sensei_Unit_Tests_Bootstrap::instance();
-
