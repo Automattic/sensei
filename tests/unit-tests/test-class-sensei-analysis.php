@@ -13,11 +13,19 @@ class Sensei_Analysis_Test extends WP_UnitTestCase {
 	private static $initial_hook_suffix;
 
 	/**
+	 * Sensei factory.
+	 *
+	 * @var Sensei_Factory
+	 */
+	protected $factory;
+
+	/**
 	 * Setup method.
 	 */
 	public function setUp(): void {
 		parent::setUp();
 
+		$this->factory = new Sensei_Factory();
 		Sensei_Test_Events::reset();
 
 		// Disable `wp_die`.
@@ -45,7 +53,7 @@ class Sensei_Analysis_Test extends WP_UnitTestCase {
 	 * @dataProvider providerLoadDataObject_ParamsGiven_ReturnsExpectedInstance
 	 */
 	public function testLoadDataObject_ParamsGiven_ReturnsExpectedInstance( $name, $data, $expected_class ) {
-		$analysis    = new Sensei_Analysis( 'a' );
+		$analysis    = $this->create_analysis();
 		$data_object = $analysis->load_data_object( $name, $data );
 		$this->assertInstanceOf( $expected_class, $data_object );
 	}
@@ -79,7 +87,7 @@ class Sensei_Analysis_Test extends WP_UnitTestCase {
 	public function testAnalysisUserCourseNav_WhenCalled_GeneratesProperHtml() {
 		/* Arrange */
 		$this->login_as_admin();
-		$analysis        = new Sensei_Analysis( 'a' );
+		$analysis        = $this->create_analysis();
 		$_GET['user_id'] = 1;
 
 		/* Act */
@@ -91,11 +99,30 @@ class Sensei_Analysis_Test extends WP_UnitTestCase {
 		$expected = '<h1>
 			<a href="' . admin_url( 'admin.php' ) . '?page=sensei_reports">Reports</a>&nbsp;&nbsp;<span class="user-title">&gt;&nbsp;&nbsp;<a href="' . admin_url( 'admin.php' ) . '?page=sensei_reports&#038;user_id=1">admin</a></span>			</h1>';
 
-		// Normalize ampersand entities for cross-version compatibility.
-		$expected = str_replace( '&#038;', '&amp;', $expected );
-		$actual   = str_replace( '&#038;', '&amp;', $actual );
+		$this->assertEqualHTML( $expected, $actual );
+	}
 
-		$this->assertSame( $expected, $actual );
+	/**
+	 * The lesson report title links back to the report of the lesson's course.
+	 *
+	 * @covers Sensei_Analysis::analysis_lesson_users_nav
+	 */
+	public function testAnalysisLessonUsersNav_WhenLessonHadCourse_LinksToCourseReport() {
+		/* Arrange */
+		$analysis          = $this->create_analysis();
+		$course            = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		$lesson_id         = $course['lesson_ids'][0];
+		$_GET['lesson_id'] = $lesson_id;
+
+		/* Act */
+		ob_start();
+		$analysis->analysis_lesson_users_nav();
+		$actual = trim( ob_get_clean() );
+
+		/* Assert */
+		$expected = '<h1>
+			<a href="' . admin_url( 'admin.php' ) . '?page=sensei_reports">Reports</a>&nbsp;&nbsp;<span class="course-title">&gt;&nbsp;&nbsp;<a href="' . admin_url( 'admin.php' ) . '?page=sensei_reports&amp;course_id=' . $course['course_id'] . '">' . get_the_title( $course['course_id'] ) . '</a></span>&nbsp;&nbsp;<span class="lesson-title">&gt;&nbsp;&nbsp;<a href="' . admin_url( 'admin.php' ) . '?page=sensei_reports&amp;lesson_id=' . $lesson_id . '">' . get_the_title( $lesson_id ) . '</a></span>			</h1>';
+		$this->assertEqualHTML( $expected, $actual );
 	}
 
 	public function testAnalysisPage_WhenNoView_LogsUsersEvent() {
@@ -293,6 +320,21 @@ class Sensei_Analysis_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * CSV output contains readable headers and text characters.
+	 *
+	 * @covers Sensei_Analysis::report_write_download
+	 */
+	public function testReportWriteDownload_EncodedHeadersAndTextGiven_OutputsReadableCsv(): void {
+		$report_data = array(
+			array( 'Title &amp; name', 'Module' ),
+			array( 'Roger Love&#8217;s Research &amp; Practice', 'Rock &amp; Roll' ),
+		);
+		$this->expectOutputString( "\"Title & name\",Module\n\"Roger Love’s Research & Practice\",\"Rock & Roll\"\n" );
+
+		Sensei()->analysis->report_write_download( $report_data );
+	}
+
+	/**
 	 * Returns a partial mock object for the specified class
 	 * with all of its methods mocked but one.
 	 *
@@ -307,6 +349,31 @@ class Sensei_Analysis_Test extends WP_UnitTestCase {
 		return $this->createPartialMock(
 			$class_name,
 			array_diff( $class_methods, [ $method ] )
+		);
+	}
+
+	/**
+	 * Create the analysis controller with composed query services.
+	 *
+	 * @return Sensei_Analysis
+	 */
+	private function create_analysis(): Sensei_Analysis {
+		$query_service_factory = new \Sensei\Internal\Services\Progress_Query_Service_Factory( Sensei()->progress_storage_configuration );
+		$aggregation_service   = $query_service_factory->create_aggregation_service();
+		$grading_stats_service = $query_service_factory->create_grading_stats_service();
+		$overview_factory      = Sensei_Reports_Overview_List_Table_Factory::create_with_dependencies(
+			Sensei()->course,
+			$query_service_factory->create_clauses_service(),
+			$aggregation_service,
+			$grading_stats_service
+		);
+
+		return Sensei_Analysis::create_with_dependencies(
+			'a',
+			$overview_factory,
+			$query_service_factory->create_reports_listing_service(),
+			$aggregation_service,
+			$grading_stats_service
 		);
 	}
 

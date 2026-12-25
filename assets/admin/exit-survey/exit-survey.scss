@@ -1,7 +1,7 @@
 
 .sensei-exit-survey {
 
-	@import '../../shared/styles/wp-admin';
+	@import "../../shared/styles/wp-admin"; // stylelint-disable-line no-invalid-position-at-import-rule -- Sass scopes these styles to the surrounding selector.
 
 	display: flex;
 	flex-direction: column;

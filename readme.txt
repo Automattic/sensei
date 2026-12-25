@@ -2,10 +2,10 @@
 === Sensei LMS - Online Courses, Quizzes, & Learning ===
 Contributors: automattic, aaronfc, alexsanford1, donnapep, fjorgemota, gabrielcaires, gikaragia, imranh920, jakeom, merkushin, m1r0, onubrooks, renathoc, yscik
 Tags: lms, eLearning, teach, online courses, woocommerce
-Requires at least: 6.8
-Tested up to: 7.0
+Requires at least: 7.0
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 4.26.2
+Stable tag: 4.29.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,83 +140,146 @@ Community members have translated the free Sensei LMS plugin [into 18 languages]
 
 == Changelog ==
 
-### 4.26.2 - 2026-07-29
+### 4.29.0 - 2026-12-09
 #### Security
-- Align the sensei-messages REST endpoint results with documented message visibility. [#8032](https://github.com/Automattic/sensei/pull/8032)
-- Ensure manual quiz grading submissions respect lesson ownership. [#8035](https://github.com/Automattic/sensei/pull/8035)
-- Apply private message permissions to replies returned by the core comments REST API. [#8037](https://github.com/Automattic/sensei/pull/8037)
-- Scope the Students "load more courses" action to courses the current teacher can manage. [#8043](https://github.com/Automattic/sensei/pull/8043)
-- Check quiz ownership in the legacy quiz-editor actions before applying changes. [#8044](https://github.com/Automattic/sensei/pull/8044)
-- Limit the modules course search to courses the current user is allowed to edit. [#8049](https://github.com/Automattic/sensei/pull/8049)
-- Only allow enrolled students to mark a course as complete. [#8050](https://github.com/Automattic/sensei/pull/8050)
-- Scope the Reports CSV export to the current teacher's own courses, lessons and learners. [#8053](https://github.com/Automattic/sensei/pull/8053)
-- Ensure quiz resets are only allowed when retakes are enabled for the quiz. [#8054](https://github.com/Automattic/sensei/pull/8054)
-- Limit editing, deleting, and course assignment of a module to the module's owner. [#8089](https://github.com/Automattic/sensei/pull/8089)
-
-#### Changed
-- Disable the onboarding tour. [#8014](https://github.com/Automattic/sensei/pull/8014)
-- Migrate student start date editing to use progress repositories instead of direct comment meta access. [#7933](https://github.com/Automattic/sensei/pull/7933)
-- Open course outline AI upsell in a new tab. [#8023](https://github.com/Automattic/sensei/pull/8023)
-
-#### Fixed
-- Fix alignment of option descriptions in the setup wizard's purpose step. [#8013](https://github.com/Automattic/sensei/pull/8013)
-- Fix an infinite save loop when editing a lesson with a quiz block while a plugin (e.g. Polylang) injects extra fields into the REST response. [#8036](https://github.com/Automattic/sensei/pull/8036)
-- Fix duplicate frontend notices when the same keyed notice is added multiple times on classic themes. [#8051](https://github.com/Automattic/sensei/pull/8051)
-- Fixed content import stalling permanently when CSVs reference many or large remote media files. [#8064](https://github.com/Automattic/sensei/pull/8064)
-- Fixed PHP Fatal TypeError on PHP 8.x caused by malformed `className` attribute definition in the Module Title block. [#8093](https://github.com/Automattic/sensei/pull/8093)
-- Fixed the position of the Course(s) field description on the module add and edit screens. [#8090](https://github.com/Automattic/sensei/pull/8090)
-- Fix export and import dropping private lessons and questions. [#8068](https://github.com/Automattic/sensei/pull/8068)
-- Fix export content search missing matching lessons/courses/questions. [#8048](https://github.com/Automattic/sensei/pull/8048)
-- Fix PHP 8.4 deprecation warnings for implicitly-nullable parameters by declaring explicit nullable types. [#8021](https://github.com/Automattic/sensei/pull/8021)
-- Fix React ref warning in the quiz block toolbar by forwarding refs through the number controls. [#8033](https://github.com/Automattic/sensei/pull/8033)
-- Fix React render-phase update warning when opening Course Settings in the course editor. [#8041](https://github.com/Automattic/sensei/pull/8041)
-- Fix remote featured images with query-string URLs failing to import. [#8063](https://github.com/Automattic/sensei/pull/8063)
-- Fix translated quiz titles keeping the original-language title when using WPML. [#8096](https://github.com/Automattic/sensei/pull/8096)
-- Prevent the Welcome to Course email from being sent more than once to the same student for the same course. [#8046](https://github.com/Automattic/sensei/pull/8046)
-
-### 4.26.1 - 2026-06-15
-#### Fixed
-- Fix a fatal memory error on front-end course listings for sites with many enrolled students. [#8007](https://github.com/Automattic/sensei/pull/8007)
-- Fix a memory-exhaustion error when filtering temporary users from activity lists on courses with many students. [#8008](https://github.com/Automattic/sensei/pull/8008)
-- Fix empty Reports and Grading statistics on hosts whose `wpdb` does not support the `%i` identifier placeholder. [#8006](https://github.com/Automattic/sensei/pull/8006)
-
-### 4.26.0 - 2026-06-10
-#### Security
-- Fix missing esc_url() on add_query_arg() calls in analysis nav breadcrumb links. [#7989](https://github.com/Automattic/sensei/pull/7989) 👏 @thisismyurl
+- Filter HTML from the lesson initial content and the question answer feedback.
+- Only let users attach a quiz to a lesson they can edit.
+- Prevent HTML injection through notification email titles while preserving email editor formatting.
 
 #### Added
-- Add aggregation service pattern for grading queries. [#7915](https://github.com/Automattic/sensei/pull/7915)
-- Add High-Performance Progress Storage (HPPS) support to the lesson, course, and per-student course listing tables on the Reports pages. [#7932](https://github.com/Automattic/sensei/pull/7932)
-- Add object caching to HPPS repositories [#7904](https://github.com/Automattic/sensei/pull/7904)
-- Allow filtering courses, lessons, and questions by specific items when exporting. [#7968](https://github.com/Automattic/sensei/pull/7968)
-- Integrate HPPS in grading backend. [#7923](https://github.com/Automattic/sensei/pull/7923)
-- Integrate HPPS in Lessons report. [#7920](https://github.com/Automattic/sensei/pull/7920)
-- Register Sensei with the WordPress Abilities API. [#7952](https://github.com/Automattic/sensei/pull/7952)
-- Enable the block editor Notes feature for courses and lessons. [#7998](https://github.com/Automattic/sensei/pull/7998)
+- Add HPPS recovery previews and validation command aliases. [#8480](https://github.com/Automattic/sensei/pull/8480)
 
 #### Changed
-- Add grading stats service for HPPS integration. [#7931](https://github.com/Automattic/sensei/pull/7931)
-- Migrate admin React entry points to createRoot() for React 19 compatibility. [#7992](https://github.com/Automattic/sensei/pull/7992)
-- Speed up admin pages by replacing the Grading menu badge query with a cheaper dedicated ungraded count. [#7977](https://github.com/Automattic/sensei/pull/7977)
-
-#### Deprecated
-- Deprecate `Sensei_Utils::comment_total_sum_meta_value_filter()`. [#7961](https://github.com/Automattic/sensei/pull/7961)
+- Preserve HPPS data when enabling synchronization. [#8483](https://github.com/Automattic/sensei/pull/8483)
 
 #### Fixed
-- Fix a fatal memory error on the admin Courses screen for sites with many enrolled students by skipping learner term cache priming on the course list. [#7986](https://github.com/Automattic/sensei/pull/7986)
-- Fix average grade calculation on Reports → Courses → Lessons overview broken on WP 6.4+. [#7961](https://github.com/Automattic/sensei/pull/7961)
-- Fix Course Reports Last Activity showing an arbitrary date instead of the most recent activity date across all lessons. [#7920](https://github.com/Automattic/sensei/pull/7920)
-- Fix Days to Completion calculation in Reports to exclude lessons with ungraded or failed quizzes, which do not have a valid completion date. [#7920](https://github.com/Automattic/sensei/pull/7920)
-- Fix a fatal TypeError in `lesson_quiz_questions()` when a lesson has no quiz. [#8000](https://github.com/Automattic/sensei/pull/8000)
-- Fix grade averages being dragged down by spurious grade=0 meta written on lesson start. [#7931](https://github.com/Automattic/sensei/pull/7931)
-- Fix Grading menu badge counting ungraded quizzes from other teachers' courses. [#7977](https://github.com/Automattic/sensei/pull/7977)
-- Fix Grading page status tab counts not updating when filtering by a specific lesson. [#7923](https://github.com/Automattic/sensei/pull/7923)
-- Fix HPPS data migration to work on restricted hosting environments by replacing set_time_limit with time-budgeted batch processing and adding retry logic for failed migrations. [#7899](https://github.com/Automattic/sensei/pull/7899)
-- Fix module order reset and module disassociation when a non-admin user (e.g. Editor) saves a lesson in a course with modules owned by another user. [#7910](https://github.com/Automattic/sensei/pull/7910)
-- Fix off-by-one in last activity date formatting by using the injected clock for the time diff. [#7963](https://github.com/Automattic/sensei/pull/7963)
-- Fix PHP warning when calculating the average grade for courses with no graded quizzes. [#7945](https://github.com/Automattic/sensei/pull/7945)
-- Fix quiz grading detail page showing incorrect grade when auto-graded questions are answered incorrectly. [#7976](https://github.com/Automattic/sensei/pull/7976)
-- Fix teachers not seeing all grading rows for their courses due to post-filter pagination mismatch. [#7923](https://github.com/Automattic/sensei/pull/7923)
-- Grading and Reports: Only count progress on published and private lessons in listings and counts. [#7979](https://github.com/Automattic/sensei/pull/7979)
-- Use quiz submission repository on grading detail page for HPPS compatibility. [#7928](https://github.com/Automattic/sensei/pull/7928)
-- Fix student progress dates being stored in inconsistent timezones when HPPS is enabled. [#8003](https://github.com/Automattic/sensei/pull/8003)
+- Avoid duplicate HPPS migration error notices in settings. [#8485](https://github.com/Automattic/sensei/pull/8485)
+- Fixed a login loop for teachers using a two-factor plugin who log in on the My Courses page. [#8475](https://github.com/Automattic/sensei/pull/8475)
+- Fix HPPS migration and validation of trashed progress, duplicate records, and completion dates. [#8499](https://github.com/Automattic/sensei/pull/8499)
+- Fix lessons and questions sent to WPML translation together with their course losing their translations or their quiz. [#8523](https://github.com/Automattic/sensei/pull/8523)
+- Preserve the course completion date when completed progress is saved again. [#8541](https://github.com/Automattic/sensei/pull/8541)
+- Update the current course progress when duplicate progress records exist. [#8543](https://github.com/Automattic/sensei/pull/8543)
+- Use the recorded course completion time when synchronizing progress to WordPress comments. [#8544](https://github.com/Automattic/sensei/pull/8544)
+
+### 4.28.0 - 2026-11-23
+#### Security
+- Hide private messages and their replies from users who are not part of the conversation wherever they are loaded, not only on the messages pages.
+- Require every right answer when auto-grading multiple choice questions, so repeating one right answer no longer scores full marks.
+- Respect the site's registration setting and core registration checks in the Sensei registration form.
+
+#### Changed
+- HPPS: Delete quiz submissions, answers, and grades when a lesson is permanently deleted. [#8460](https://github.com/Automattic/sensei/pull/8460)
+- HPPS: Detect missing or mismatched progress and quiz data in either store during WP-CLI validation. [#8460](https://github.com/Automattic/sensei/pull/8460)
+- Link Sensei Pro upsells to plans and add direct checkout to the course wizard. [#8455](https://github.com/Automattic/sensei/pull/8455)
+
+#### Deprecated
+- Deprecate the `sensei_grading_filter_lessons`, `sensei_learners_filter_lessons` and `sensei_analysis_course_filter_lessons` filters in favor of `sensei_grading_filter_lessons_query_args`, `sensei_students_filter_lessons_query_args` and `sensei_reports_course_filter_lessons_query_args`, which get the course in the `sensei_course` argument. [#8447](https://github.com/Automattic/sensei/pull/8447)
+- Deprecate the `sensei_lesson_count` filter in favor of `sensei_lesson_count_query_args`, which gets the course in the `sensei_course` argument. [#8436](https://github.com/Automattic/sensei/pull/8436)
+
+#### Fixed
+- Fixed a PHP warning in usage tracking when messages are disabled. [#8458](https://github.com/Automattic/sensei/pull/8458)
+- Fixed auto-graded quizzes showing an inflated total on the admin Review Grade screen when a student answered questions incorrectly. [#8081](https://github.com/Automattic/sensei/pull/8081)
+- Fix PHP warnings in the course progress batch REST permission check when course IDs are missing. [#8462](https://github.com/Automattic/sensei/pull/8462)
+- Fix the Get Sensei Pro button on Sensei Home opening an empty cart. [#8452](https://github.com/Automattic/sensei/pull/8452)
+- HPPS: Report failed lesson deletes and let retries finish removing the student's lesson and quiz progress. [#8461](https://github.com/Automattic/sensei/pull/8461)
+- HPPS: Respect lesson progress sort options so Continue Course opens the most recently updated unfinished lesson. [#8454](https://github.com/Automattic/sensei/pull/8454)
+- Preserve unknown start dates when saving or migrating student progress. [#8456](https://github.com/Automattic/sensei/pull/8456)
+- Report failed quiz resets when progress updates or quiz data deletion fails. [#8450](https://github.com/Automattic/sensei/pull/8450)
+- Report failed quiz writes while retaining typed answers and manual grading input. [#8437](https://github.com/Automattic/sensei/pull/8437)
+- Show recorded completion dates in the current site timezone after timezone changes. [#8467](https://github.com/Automattic/sensei/pull/8467)
+
+### 4.27.0 - 2026-11-10
+#### Security
+- Added capability checks to the course notification, settings section, exit survey and extension install requests.
+- Close comments on lessons the current user cannot view, so they cannot post comments to them.
+- Drop block inline style values that add extra CSS declarations and escape the progress bar label.
+- Escape the email title in the checkbox column of the Emails settings screen.
+- Escape the module name in the Learning Mode lesson module block and in the lesson breadcrumb.
+- Improved the permission checks when assigning a lesson to a course.
+- Improved the validation of file upload answers in quizzes.
+- Improved the validation of quiz submissions.
+- Match lessons on title and excerpt only in site search for users who cannot edit lessons while Access Permissions is enabled.
+- Only render question posts when loading the questions a student was asked in a quiz.
+- Remove the comments of lessons the visitor cannot view from the comment feeds.
+- Respect the course completion mode and the quiz pass requirement when completing a course or lesson from the front end.
+- Restricted the Order Lessons and Order Modules screens to courses the current user can edit.
+- Return a 404 on the course results page when the course is not published and the user cannot read it.
+- Tighten the permission checks of the quiz editor, lesson prerequisite and grading admin requests.
+- Tighten validation in the REST API, private messages and the students list, and escape more frontend output.
+- Validate the quiz colors and the setup wizard data saved through the REST API.
+- Validate the values written by the legacy quiz editor.
+
+#### Added
+- Add the sensei/course-create ability so AI agents can create draft courses with the default course layout. [#8370](https://github.com/Automattic/sensei/pull/8370)
+- Add the sensei/course-structure-set and sensei/course-structure-get abilities so AI agents can build and read a course outline, and refuse structure saves that reference another teacher's module. [#8375](https://github.com/Automattic/sensei/pull/8375)
+- Add the sensei/quiz-questions-set ability so AI agents can set a lesson quiz's settings and questions, and reject invalid quiz questions before creating the quiz. [#8376](https://github.com/Automattic/sensei/pull/8376)
+
+#### Changed
+- Exclude guest and preview students from Last Activity rows and the Completions, Completion Rate, and Average Grade headers in the Courses report. [#8306](https://github.com/Automattic/sensei/pull/8306)
+- HPPS: Add support for Average Grade in the Courses report. [#8346](https://github.com/Automattic/sensei/pull/8346)
+- HPPS: Add support for Average Progress in the Courses report. [#8346](https://github.com/Automattic/sensei/pull/8346)
+- HPPS: Add support for completion counts and rates in the Courses report. [#8346](https://github.com/Automattic/sensei/pull/8346)
+- HPPS: Add support for Days to Completion in the Courses report. [#8346](https://github.com/Automattic/sensei/pull/8346)
+- HPPS: Add support for enrollment counts in the Courses report. [#8346](https://github.com/Automattic/sensei/pull/8346)
+- HPPS: Add support for Last Activity in the Students report. [#8353](https://github.com/Automattic/sensei/pull/8353)
+- HPPS: Support student management listings. [#8378](https://github.com/Automattic/sensei/pull/8378)
+- HPPS: Use the selected progress storage for course status and dates in the enrollment debug tool. [#8432](https://github.com/Automattic/sensei/pull/8432)
+- Improve Grading load times. [#8434](https://github.com/Automattic/sensei/pull/8434)
+- Use MailPoet for Sensei newsletter signups. [#8412](https://github.com/Automattic/sensei/pull/8412)
+
+#### Deprecated
+- Deprecate Sensei_Course_Theme::get_learning_mode_customizer_url(), unused since the Customize Colors link was removed. [#8364](https://github.com/Automattic/sensei/pull/8364)
+- Deprecate Sensei_Quiz::the_quiz_progress_bar(). [#8332](https://github.com/Automattic/sensei/pull/8332)
+- Deprecate Sensei_REST_API_Lesson_Quiz_Controller::get_single_question_schema() and get_common_question_properties_schema() in favour of Sensei_Lesson_Quiz_Saver. [#8376](https://github.com/Automattic/sensei/pull/8376)
+- Deprecate Sensei_REST_API_Lessons_Controller::lesson_course_meta_auth_callback(). The lesson course is now checked on the REST request.
+- Deprecate Sensei_Utils::get_course_progress_comment_id() in favor of get_course_progress_id(), which returns the ID from the selected progress storage backend. [#8429](https://github.com/Automattic/sensei/pull/8429)
+- Deprecate the legacy Courses report completion callback. [#8348](https://github.com/Automattic/sensei/pull/8348)
+- Deprecate the raw SQL query argument for comments-based progress status counts in favor of structured filtering arguments. [#8434](https://github.com/Automattic/sensei/pull/8434)
+- Deprecate the sensei_analysis_course_completions filter - the Courses report now uses the progress aggregation service. [#8346](https://github.com/Automattic/sensei/pull/8346)
+- Deprecate the sensei_analysis_course_percentage filter - the Courses report now uses the grading statistics service. [#8346](https://github.com/Automattic/sensei/pull/8346)
+
+#### Removed
+- Remove sorting by Completions from the Courses report. [#8341](https://github.com/Automattic/sensei/pull/8341)
+- Remove the progress bar option from the Quiz block and its automatic frontend rendering. [#8332](https://github.com/Automattic/sensei/pull/8332)
+
+#### Fixed
+- Exclude guest and preview progress from Lessons report counts, activity and completion durations. [#8357](https://github.com/Automattic/sensei/pull/8357)
+- Exclude guest and preview users from lesson Students, Completed, and Average Grade in course reports. [#8322](https://github.com/Automattic/sensei/pull/8322)
+- Exclude guest and preview users from Reports listings, totals, and exports. [#8323](https://github.com/Automattic/sensei/pull/8323)
+- Fix a PHP warning on module archives that have no lessons, such as a module filtered to a course it does not belong to. [#8328](https://github.com/Automattic/sensei/pull/8328)
+- Fix a PHP warning when duplicating a course whose lesson requires a lesson from another course. [#8416](https://github.com/Automattic/sensei/pull/8416)
+- Fix bulk student actions failing with an empty student list despite students being selected on the Students page. [#8399](https://github.com/Automattic/sensei/pull/8399)
+- Fix compatibility with PHP 8.5. [#8289](https://github.com/Automattic/sensei/pull/8289)
+- Fixed course completions not synchronizing to HPPS tables when comments storage redirects after completion. [#8310](https://github.com/Automattic/sensei/pull/8310)
+- Fixed Last Activity values and date filtering for translated courses in Reports. [#8350](https://github.com/Automattic/sensei/pull/8350)
+- Fixed the lesson progress being kept when resetting a student's course progress in a secondary language with WPML. [#8295](https://github.com/Automattic/sensei/pull/8295)
+- Fixed the Students screen not updating a student's status after resetting their progress until the page was reloaded. [#8296](https://github.com/Automattic/sensei/pull/8296)
+- Fixed the Students screen showing every student as Not Started on a course opened in a secondary language with WPML. [#8282](https://github.com/Automattic/sensei/pull/8282)
+- Fix Grading status counters including other courses when a teacher filters by course. [#8367](https://github.com/Automattic/sensei/pull/8367)
+- Fix lesson and module ordering for non-admin users when a course contains modules owned by another user. [#8324](https://github.com/Automattic/sensei/pull/8324)
+- Fix out-of-memory errors when searching for courses with Jetpack Search on sites with many enrolled students. [#8327](https://github.com/Automattic/sensei/pull/8327)
+- Fix PHP notices on the course report Students view. [#8303](https://github.com/Automattic/sensei/pull/8303)
+- Fix PHP warnings in the course students batch and update teacher REST permission checks when required parameters are missing. [#8333](https://github.com/Automattic/sensei/pull/8333)
+- Fix quiz answer feedback blocks always showing expanded in the editor, and several Learning Mode blocks that could not be selected in the editor. [#8292](https://github.com/Automattic/sensei/pull/8292)
+- Fix report searches, CSV export filters, and HTML entities in exported titles. [#8373](https://github.com/Automattic/sensei/pull/8373)
+- Fix Sensei Home review notice buttons not responding when clicking their labels. [#8290](https://github.com/Automattic/sensei/pull/8290)
+- Fix stale course progress totals after completing a course. [#8390](https://github.com/Automattic/sensei/pull/8390)
+- Fix submitted files failing to open or download from Grading. [#8330](https://github.com/Automattic/sensei/pull/8330)
+- Fix the Course List block showing no courses, no filters, or the page itself on pages translated with WPML. [#8283](https://github.com/Automattic/sensei/pull/8283)
+- Fix the Courses report showing an unrelated student's Last Activity date when the course and student share the same numeric ID and the users-table relationship is unavailable. [#8351](https://github.com/Automattic/sensei/pull/8351)
+- Fix the lesson Quick Edit fields not showing the lesson's current values on the lessons list. [#8402](https://github.com/Automattic/sensei/pull/8402)
+- Fix the MailPoet daily sync job not being scheduled. [#8254](https://github.com/Automattic/sensei/pull/8254)
+- Fix the module order of a lesson translated or duplicated with WPML when the current language differs from the original lesson's. [#8431](https://github.com/Automattic/sensei/pull/8431)
+- Fix translated lesson activity and completion metrics in Lessons reports. [#8354](https://github.com/Automattic/sensei/pull/8354)
+- Handle failed course and lesson progress creation and retain submitted quiz text for retry. [#8403](https://github.com/Automattic/sensei/pull/8403)
+- HPPS: Fix incorrect progress metadata updates. [#8390](https://github.com/Automattic/sensei/pull/8390)
+- Improve keyboard navigation, navigation semantics, and progress text contrast in Learning Mode. [#8335](https://github.com/Automattic/sensei/pull/8335)
+- Improve progress-write error logs with readable messages and diagnostic context. [#8426](https://github.com/Automattic/sensei/pull/8426)
+- Report failed and partial student enrollments in the Students course-selection modal. [#8398](https://github.com/Automattic/sensei/pull/8398)
+- Report failed progress comment creation when saving course, lesson, or quiz progress. [#8419](https://github.com/Automattic/sensei/pull/8419)
+- Save the quiz on the first save when the Quiz block is added from the block inserter. [#8379](https://github.com/Automattic/sensei/pull/8379)
+- Show an error when quiz progress cannot be created. [#8433](https://github.com/Automattic/sensei/pull/8433)
+- Use lesson completion dates for Courses and Students report Last Activity when reading progress from HPPS tables. [#8369](https://github.com/Automattic/sensei/pull/8369)
+
+#### Development
+- Centralize Grading and Reports query-service composition. [#8255](https://github.com/Automattic/sensei/pull/8255)

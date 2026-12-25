@@ -10,12 +10,14 @@ namespace SenseiTest\Internal\Services;
 use Sensei\Internal\Services\Tables_Based_Reports_Listing_Service;
 use Sensei\Internal\Services\Reports_Item;
 
+require_once __DIR__ . '/test-class-reports-listing-service.php';
+
 /**
  * Class Tables_Based_Reports_Listing_Service_Test.
  *
  * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service
  */
-class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
+class Tables_Based_Reports_Listing_Service_Test extends \Reports_Listing_Service_Test {
 
 	/**
 	 * Sensei factory.
@@ -90,7 +92,7 @@ class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
 	 *
 	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_lesson_students
 	 */
-	public function testGetLessonStudents_WithLessonProgress_ReturnsReportsItems(): void {
+	public function testGetLessonStudents_LessonProgressCreated_ReturnsReportsItems(): void {
 		/* Arrange. */
 		global $wpdb;
 		$user_id   = $this->sensei_factory->user->create();
@@ -122,11 +124,15 @@ class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests that get_lesson_students uses the coalesced quiz status when available.
+	 * Counts matching lesson progress and returns the quiz status and grade.
+	 *
+	 * @dataProvider lesson_status_filter_provider
 	 *
 	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_lesson_students
+	 *
+	 * @param string $status Progress status filter.
 	 */
-	public function testGetLessonStudents_WithQuizStatus_UsesCoalescedStatus(): void {
+	public function testGetLessonStudents_QuizProgressAndSubmissionCreated_ReturnsMatchingTotalAndQuizStatusAndGrade( string $status ): void {
 		/* Arrange. */
 		global $wpdb;
 		$user_id   = $this->sensei_factory->user->create();
@@ -154,13 +160,26 @@ class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
 				'type'    => 'sensei_lesson_status',
 				'number'  => 10,
 				'offset'  => 0,
-				'status'  => 'any',
+				'status'  => $status,
 			)
 		);
 
 		/* Assert. */
+		$this->assertSame( 1, $result['total_count'], 'The lesson progress should count even when its displayed quiz status differs.' );
 		$this->assertSame( 'passed', $result['items'][0]->status, 'Status should be the coalesced quiz status.' );
 		$this->assertSame( 90.0, $result['items'][0]->grade, 'Grade should come from quiz submission.' );
+	}
+
+	/**
+	 * Status filters that include completed lesson progress.
+	 *
+	 * @return array
+	 */
+	public function lesson_status_filter_provider(): array {
+		return array(
+			'all progress'          => array( 'any' ),
+			'raw lesson completion' => array( 'complete' ),
+		);
 	}
 
 	/**
@@ -168,7 +187,7 @@ class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
 	 *
 	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_course_students
 	 */
-	public function testGetCourseStudents_WithCourseProgress_ReturnsReportsItems(): void {
+	public function testGetCourseStudents_CourseProgressCreated_ReturnsReportsItems(): void {
 		/* Arrange. */
 		global $wpdb;
 		$user_id   = $this->sensei_factory->user->create();
@@ -199,12 +218,39 @@ class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
 		$this->assertNotNull( $result['items'][0]->percent, 'Percent should be computed.' );
 	}
 
+	public function testGetCourseStudents_TranslatedCourseQueried_UsesOriginalCourseLessonsForPercent(): void {
+		global $wpdb;
+		$created    = $this->sensei_factory->get_course_with_lessons( array( 'lesson_count' => 1 ) );
+		$translated = $this->sensei_factory->course->create();
+		$user_id    = $this->sensei_factory->user->create();
+		$this->insert_progress( $created['course_id'], $user_id, 'course', 'in-progress' );
+		$this->insert_progress( $created['lesson_ids'][0], $user_id, 'lesson', 'complete' );
+		$map_progress = static function ( int $course_id ) use ( $created, $translated ): int {
+			return $translated === $course_id ? $created['course_id'] : $course_id;
+		};
+		add_filter( 'sensei_course_progress_get_course_id', $map_progress );
+
+		try {
+			$actual = ( new Tables_Based_Reports_Listing_Service( $wpdb ) )->get_course_students(
+				array(
+					'post_id' => $translated,
+					'status'  => 'any',
+				)
+			);
+		} finally {
+			remove_filter( 'sensei_course_progress_get_course_id', $map_progress );
+		}
+
+		$this->assertSame( 1, $actual['total_count'] );
+		$this->assertSame( 100.0, $actual['items'][0]->percent );
+	}
+
 	/**
 	 * Tests that get_user_lesson_progress returns a Reports_Item for lesson progress.
 	 *
 	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_user_lesson_progress
 	 */
-	public function testGetUserLessonProgress_WithProgress_ReturnsReportsItem(): void {
+	public function testGetUserLessonProgress_LessonProgressCreated_ReturnsReportsItem(): void {
 		/* Arrange. */
 		global $wpdb;
 		$user_id   = $this->sensei_factory->user->create();
@@ -236,7 +282,7 @@ class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
 	 *
 	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_user_lesson_progress
 	 */
-	public function testGetUserLessonProgress_WithNoProgress_ReturnsNull(): void {
+	public function testGetUserLessonProgress_NoLessonProgressCreated_ReturnsNull(): void {
 		/* Arrange. */
 		global $wpdb;
 		$user_id   = $this->sensei_factory->user->create();
@@ -266,12 +312,19 @@ class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
 	 *
 	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_user_courses
 	 */
-	public function testGetUserCourses_WithCourseProgress_ReturnsReportsItems(): void {
+	public function testGetUserCourses_CourseProgressCreated_ReturnsReportsItems(): void {
 		/* Arrange. */
 		global $wpdb;
 		$user_id   = $this->sensei_factory->user->create();
-		$course_id = $this->sensei_factory->course->create();
+		$created   = $this->sensei_factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 2,
+				'question_count' => 0,
+			)
+		);
+		$course_id = $created['course_id'];
 		$this->insert_progress( $course_id, $user_id, 'course', 'in-progress' );
+		$this->insert_progress( $created['lesson_ids'][0], $user_id, 'lesson', 'complete' );
 
 		$service = new Tables_Based_Reports_Listing_Service( $wpdb );
 
@@ -291,143 +344,26 @@ class Tables_Based_Reports_Listing_Service_Test extends \WP_UnitTestCase {
 		$this->assertCount( 1, $result['items'], 'Should return exactly one item.' );
 		$this->assertSame( $course_id, $result['items'][0]->post_id, 'Post ID should match the course.' );
 		$this->assertSame( $user_id, $result['items'][0]->user_id, 'User ID should match.' );
+		$this->assertSame( 50.0, $result['items'][0]->percent, 'Percent should be the share of completed lessons.' );
 	}
 
-	/**
-	 * Tests that get_lesson_student_count returns count of all students.
-	 *
-	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_lesson_student_count
-	 */
-	public function testGetLessonStudentCount_ReturnsCount(): void {
-		/* Arrange. */
-		global $wpdb;
-		$user1     = $this->sensei_factory->user->create();
-		$user2     = $this->sensei_factory->user->create();
-		$course_id = $this->sensei_factory->course->create();
-		$lesson_id = $this->sensei_factory->lesson->create(
-			array( 'meta_input' => array( '_lesson_course' => $course_id ) )
-		);
-		$this->insert_progress( $lesson_id, $user1, 'lesson', 'complete' );
-		$this->insert_progress( $lesson_id, $user2, 'lesson', 'in-progress' );
-
-		$service = new Tables_Based_Reports_Listing_Service( $wpdb );
-
-		/* Act. */
-		$result = $service->get_lesson_student_count(
-			array(
-				'post_id' => $lesson_id,
-				'type'    => 'sensei_lesson_status',
-				'status'  => 'any',
-			)
-		);
-
-		/* Assert. */
-		$this->assertSame( 2, $result, 'Student count should include all statuses.' );
+	protected function get_report_service(): \Sensei\Internal\Services\Reports_Listing_Service_Interface {
+		return new Tables_Based_Reports_Listing_Service( $GLOBALS['wpdb'] );
 	}
 
-	/**
-	 * Tests that get_lesson_completion_count returns count of completed students.
-	 *
-	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_lesson_completion_count
-	 */
-	public function testGetLessonCompletionCount_ReturnsCompletedOnly(): void {
-		/* Arrange. */
-		global $wpdb;
-		$user1     = $this->sensei_factory->user->create();
-		$user2     = $this->sensei_factory->user->create();
-		$course_id = $this->sensei_factory->course->create();
-		$lesson_id = $this->sensei_factory->lesson->create(
-			array( 'meta_input' => array( '_lesson_course' => $course_id ) )
-		);
-		$this->insert_progress( $lesson_id, $user1, 'lesson', 'complete' );
-		$this->insert_progress( $lesson_id, $user2, 'lesson', 'in-progress' );
-
-		$service = new Tables_Based_Reports_Listing_Service( $wpdb );
-
-		/* Act. */
-		$result = $service->get_lesson_completion_count(
+	protected function seed_report_progress( int $post, int $user, string $type, string $status, string $date ): void {
+		$GLOBALS['wpdb']->insert(
+			$GLOBALS['wpdb']->prefix . 'sensei_lms_progress',
 			array(
-				'post_id' => $lesson_id,
-				'type'    => 'sensei_lesson_status',
-				'status'  => array( 'complete', 'graded', 'passed', 'failed' ),
-				'count'   => true,
+				'post_id'      => $post,
+				'user_id'      => $user,
+				'type'         => $type,
+				'status'       => $status,
+				'started_at'   => $date,
+				'completed_at' => $date,
+				'created_at'   => $date,
+				'updated_at'   => $date,
 			)
 		);
-
-		/* Assert. */
-		$this->assertSame( 1, $result, 'Completion count should only include completed statuses.' );
-	}
-
-	/**
-	 * Tests that get_lesson_average_grade returns the average grade.
-	 *
-	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_lesson_average_grade
-	 */
-	public function testGetLessonAverageGrade_ReturnsAverage(): void {
-		/* Arrange. */
-		global $wpdb;
-		$user1     = $this->sensei_factory->user->create();
-		$course_id = $this->sensei_factory->course->create();
-		$lesson_id = $this->sensei_factory->lesson->create(
-			array( 'meta_input' => array( '_lesson_course' => $course_id ) )
-		);
-		$quiz_id   = $this->sensei_factory->quiz->create(
-			array(
-				'post_parent' => $lesson_id,
-				'meta_input'  => array( '_quiz_lesson' => $lesson_id ),
-			)
-		);
-		update_post_meta( $lesson_id, '_lesson_quiz', $quiz_id );
-		$this->insert_progress( $lesson_id, $user1, 'lesson', 'complete' );
-		$this->insert_progress( $quiz_id, $user1, 'quiz', 'passed' );
-		$this->insert_quiz_submission( $quiz_id, $user1, 80 );
-
-		$service = new Tables_Based_Reports_Listing_Service( $wpdb );
-
-		/* Act. */
-		$result = $service->get_lesson_average_grade(
-			array(
-				'post_id'  => $lesson_id,
-				'type'     => 'sensei_lesson_status',
-				'status'   => array( 'graded', 'passed', 'failed' ),
-				'meta_key' => 'grade', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Test data matching production usage.
-			)
-		);
-
-		/* Assert. */
-		$this->assertSame( 80.0, $result, 'Average grade should reflect quiz submission.' );
-	}
-
-	/**
-	 * Tests that get_lesson_students corrects pagination when offset exceeds total.
-	 *
-	 * @covers \Sensei\Internal\Services\Tables_Based_Reports_Listing_Service::get_lesson_students
-	 */
-	public function testGetLessonStudents_WithOffsetBeyondTotal_CorrectsPagination(): void {
-		/* Arrange. */
-		global $wpdb;
-		$user_id   = $this->sensei_factory->user->create();
-		$course_id = $this->sensei_factory->course->create();
-		$lesson_id = $this->sensei_factory->lesson->create(
-			array( 'meta_input' => array( '_lesson_course' => $course_id ) )
-		);
-		$this->insert_progress( $lesson_id, $user_id, 'lesson', 'in-progress' );
-
-		$service = new Tables_Based_Reports_Listing_Service( $wpdb );
-
-		/* Act. */
-		$result = $service->get_lesson_students(
-			array(
-				'post_id' => $lesson_id,
-				'type'    => 'sensei_lesson_status',
-				'number'  => 10,
-				'offset'  => 100,
-				'status'  => 'any',
-			)
-		);
-
-		/* Assert. */
-		$this->assertSame( 1, $result['total_count'], 'Total count should still reflect the actual total.' );
-		$this->assertCount( 1, $result['items'], 'Should snap offset to last page and return items.' );
 	}
 }

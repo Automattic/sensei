@@ -3,10 +3,11 @@ $negative_bg: rgba(195, 150, 137, 0.74);
 $neutral_bg: rgba(0, 0, 0, 0.1);
 
 .sensei-lms-tool-info {
+
 	.info {
 		display: inline-block;
 		padding: 1em;
-		margin: 0 .25em 0 0;
+		margin: 0 0.25em 0 0;
 		font-size: 14px;
 		background-color: $neutral_bg;
 
@@ -21,15 +22,16 @@ $neutral_bg: rgba(0, 0, 0, 0.1);
 
 	.info-buttons {
 		display: inline-block;
-		padding: .25em;
+		padding: 0.25em;
 	}
 }
 
 .sensei-lms-enrolment-debug {
+
 	.provider {
 		display: block;
-		margin: .5em 0;
-		padding: .5em;
+		margin: 0.5em 0;
+		padding: 0.5em;
 		border: 1px solid $neutral_bg;
 
 		.name {
@@ -40,13 +42,14 @@ $neutral_bg: rgba(0, 0, 0, 0.1);
 				display: inline;
 				float: right;
 				border-radius: 5px;
-				background-color: rgba(255, 255, 255, .5);
-				padding: .5em;
-				margin: -.5em 0;
+				background-color: rgba(255, 255, 255, 0.5);
+				padding: 0.5em;
+				margin: -0.5em 0;
 			}
 		}
 
 		&.enrolled {
+
 			.name {
 				background-color: $positive_bg;
 			}
@@ -58,7 +61,7 @@ $neutral_bg: rgba(0, 0, 0, 0.1);
 
 			.column {
 				flex: 3;
-				padding: .25em;
+				padding: 0.25em;
 			}
 
 			.column.column-history {
@@ -67,36 +70,38 @@ $neutral_bg: rgba(0, 0, 0, 0.1);
 		}
 
 		.debug {
+
 			.message {
 				display: block;
-				padding: .4em;
+				padding: 0.4em;
 			}
 
 			.message:nth-child(even) {
-				background-color: rgba(0, 0, 0, .05);
+				background-color: rgba(0, 0, 0, 0.05);
 			}
 		}
 
 		.history,
 		.logs {
+
 			.message,
 			.history-item {
 				display: flex;
 				flex-wrap: nowrap;
-				padding: .4em;
+				padding: 0.4em;
 			}
 
 			.message:nth-child(even) {
-				background-color: rgba(0, 0, 0, .05);
+				background-color: rgba(0, 0, 0, 0.05);
 			}
 
 			.time {
 				border-radius: 5px;
-				background-color: rgba(255, 255, 255, .5);
-				padding: .25em;
+				background-color: rgba(255, 255, 255, 0.5);
+				padding: 0.25em;
 				text-align: center;
 				flex: 2;
-				margin-right: .25em;
+				margin-right: 0.25em;
 			}
 
 			.content {
@@ -124,6 +129,7 @@ $neutral_bg: rgba(0, 0, 0, 0.1);
 		}
 
 		.history {
+
 			.content {
 				flex: 1;
 			}

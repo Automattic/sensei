@@ -12,7 +12,12 @@ import { useSelect, useDispatch } from '@wordpress/data';
  * Internal dependencies
  */
 import { ModuleEdit } from './module-edit';
-jest.mock( '@wordpress/data' );
+jest.mock( '@wordpress/data', () =>
+	require( '../../../../tests/mocks/wordpress-data' )( {
+		useSelect: jest.fn(),
+		useDispatch: jest.fn(),
+	} )
+);
 
 jest.mock( '@wordpress/block-editor', () => ( {
 	InspectorControls: () => null,
@@ -25,6 +30,7 @@ jest.mock( '@wordpress/block-editor', () => ( {
 			} }
 		/>
 	),
+	useBlockProps: ( props ) => ( { ...props } ),
 	withColors: () => ( Component ) => Component,
 } ) );
 
@@ -66,7 +72,7 @@ describe( '<ModuleEdit />', () => {
 			target: { value: 'Test' },
 		} );
 
-		expect( setAttributesMock ).toBeCalledWith( { title: 'Test' } );
+		expect( setAttributesMock ).toHaveBeenCalledWith( { title: 'Test' } );
 	} );
 
 	it( 'Should set the description attribute on changing the description input value', () => {
@@ -83,7 +89,9 @@ describe( '<ModuleEdit />', () => {
 			target: { value: 'Test' },
 		} );
 
-		expect( setAttributesMock ).toBeCalledWith( { description: 'Test' } );
+		expect( setAttributesMock ).toHaveBeenCalledWith( {
+			description: 'Test',
+		} );
 	} );
 
 	it( 'Should not display the teacher name section if no or empty name is provided', () => {

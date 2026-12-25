@@ -44,7 +44,7 @@ class Sensei_Export_Package
 		foreach ( $exported_files as $file_key => $file_post_id ) {
 			$file_path = $job->get_file_path( $file_key );
 			$file      = get_post( $file_post_id );
-			if ( ! $file_path || ! $zip->addFile( $file_path, sanitize_file_name( $file->post_title ) ) ) {
+			if ( ! $file_path || ! $file || ! $zip->addFile( $file_path, sanitize_file_name( $file->post_title ) ) ) {
 				$error = true;
 				break;
 			}

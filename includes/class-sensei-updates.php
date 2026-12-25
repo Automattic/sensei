@@ -352,7 +352,7 @@ class Sensei_Updates {
 			]
 		);
 
-		return array_map( 'intval', $query->posts );
+		return array_map( 'intval', $query->posts ?? array() );
 	}
 
 	/**
@@ -574,7 +574,8 @@ class Sensei_Updates {
 			return isset( $methods[ $name ]['default'] ) ? $methods[ $name ]['default'] : null;
 		}
 
-		throw new BadMethodCallException( sprintf( 'Sensei_Updates::%s method does not exist' ) );
+		// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages are not rendered.
+		throw new BadMethodCallException( sprintf( 'Sensei_Updates::%s method does not exist', $name ) );
 	}
 
 	/**

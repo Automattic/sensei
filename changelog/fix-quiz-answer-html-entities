@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Grade multiple choice answers that contain HTML entities correctly.

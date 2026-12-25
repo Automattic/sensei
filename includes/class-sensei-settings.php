@@ -1,6 +1,5 @@
 <?php
 
-use Sensei\Internal\Installer\Eraser;
 use Sensei\Internal\Installer\Schema;
 use Sensei\Internal\Services\Progress_Storage_Settings;
 
@@ -982,7 +981,15 @@ class Sensei_Settings extends Sensei_Settings_API {
 	 * @return array
 	 */
 	private function pages_array() {
-		if ( ! is_admin() ) {
+		global $pagenow;
+
+		if ( ! is_admin() || 'admin.php' !== $pagenow ) {
+			return array();
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only settings page routing.
+		$page = sensei_request_text( $_GET['page'] ?? '' );
+		if ( $this->page_slug !== $page || ! current_user_can( 'manage_sensei' ) ) {
 			return [];
 		}
 
@@ -991,7 +998,7 @@ class Sensei_Settings extends Sensei_Settings_API {
 		$pages_dropdown = wp_dropdown_pages(
 			array(
 				'echo'         => 0,
-				'hierarchical' => 1,
+				'hierarchical' => true,
 				'sort_column'  => 'post_title',
 				'sort_order'   => 'ASC',
 			)
@@ -1046,7 +1053,7 @@ class Sensei_Settings extends Sensei_Settings_API {
 	 */
 	public function flush_rewrite_rules_on_update() {
 		$nonce_action = $this->token . '-options';
-		$nonce_value  = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) );
+		$nonce_value  = sensei_request_text( $_POST['_wpnonce'] ?? '' );
 		if ( ! wp_verify_nonce( $nonce_value, $nonce_action ) ) {
 			return;
 		}
@@ -1073,7 +1080,7 @@ class Sensei_Settings extends Sensei_Settings_API {
 	 */
 	public function log_settings_update( $old_value, $value ) {
 		// Only process user-initiated settings updates.
-		if ( ! ( 'POST' === $_SERVER['REQUEST_METHOD'] && ! defined( 'REST_REQUEST' ) && 'options' === get_current_screen()->id ) ) {
+		if ( ! ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] && ! defined( 'REST_REQUEST' ) && 'options' === get_current_screen()->id ) ) {
 			return;
 		}
 
@@ -1213,11 +1220,10 @@ class Sensei_Settings extends Sensei_Settings_API {
 		$old_sync = (bool) ( $old_value['experimental_progress_storage_synchronization'] ?? false );
 		$new_sync = (bool) ( $value['experimental_progress_storage_synchronization'] ?? false );
 		if ( $new_sync !== $old_sync && $new_sync ) {
-			// Drop existing tables and clear the migration state.
-			( new Eraser() )->drop_tables();
+			// Restart the insert-only migration without removing existing progress or quiz data.
 			$migration_scheduler->clear_state();
 
-			// Recreate tables and  schedule the migration.
+			// Create missing tables and schedule the migration.
 			( new Schema( Sensei()->feature_flags ) )->create_tables();
 			$migration_scheduler->schedule();
 		}
@@ -1583,7 +1589,11 @@ class Sensei_Settings extends Sensei_Settings_API {
 	 * Marks the given section as visited.
 	 */
 	public function mark_section_as_visited() {
-		if ( isset( $_POST['nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'sensei-mark-settings-section-visited' ) ) {
+		if ( ! current_user_can( 'manage_sensei' ) ) {
+			return;
+		}
+
+		if ( isset( $_POST['nonce'] ) && wp_verify_nonce( sensei_request_text( $_POST['nonce'] ), 'sensei-mark-settings-section-visited' ) ) {
 			if ( isset( $_POST['section_id'] ) ) {
 				$section_id = sanitize_key( $_POST['section_id'] );
 				$visited    = get_option( self::VISITED_SECTIONS_OPTION_KEY, [] );

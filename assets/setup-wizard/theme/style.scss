@@ -1,4 +1,4 @@
-@import "./carousel.scss";
+@import "./carousel";
 
 @mixin full-width {
 	margin-left: -$small-horizontal-padding;
@@ -11,7 +11,9 @@
 }
 
 .sensei-setup-wizard {
+
 	&__theme-actions {
+
 		> * {
 			display: block;
 			width: 100%;
@@ -54,7 +56,7 @@
 		grid-template:
 			"onboarding-mobile-1 onboarding-mobile-2 onboarding-mobile-5"
 			"onboarding-mobile-3 onboarding-mobile-4 onboarding-mobile-5";
-		grid-gap: 2rem;
+		gap: 2rem;
 
 		max-width: 1200px;
 		margin: auto;
@@ -103,7 +105,7 @@
 .sensei-setup-wizard-theme-testimonial {
 	padding: 40px $small-horizontal-padding;
 	background-color: #00594f;
-	color: #FFF;
+	color: #fff;
 	@include full-width;
 
 	&__image {
@@ -137,13 +139,13 @@
 			font-size: 32px;
 
 			&::before {
-				content: '“';
+				content: "“";
 				position: absolute;
 				margin-left: -15px;
 			}
 
 			&::after {
-				content: '”';
+				content: "”";
 			}
 		}
 	}

@@ -127,12 +127,16 @@ class Sensei_Core_Modules {
 	 * @since 4.9.0
 	 * @access private
 	 *
-	 * @param int     $post_ID      Post ID.
-	 * @param WP_Post $post_after   Post object following the update.
-	 * @param WP_Post $post_before  Post object before the update.
+	 * @param int          $post_ID     Post ID.
+	 * @param WP_Post|null $post_after  Post object following the update.
+	 * @param WP_Post|null $post_before Post object before the update.
 	 */
-	public function update_module_teacher_id_meta_on_post_teacher_update( int $post_ID, WP_Post $post_after, WP_Post $post_before ) {
-		if ( 'course' !== get_post( $post_ID )->post_type ) {
+	public function update_module_teacher_id_meta_on_post_teacher_update( int $post_ID, ?WP_Post $post_after = null, ?WP_Post $post_before = null ) {
+		if ( ! $post_after instanceof WP_Post || ! $post_before instanceof WP_Post ) {
+			return;
+		}
+
+		if ( 'course' !== $post_after->post_type ) {
 			return;
 		}
 
@@ -160,8 +164,9 @@ class Sensei_Core_Modules {
 		}
 
 		$course = get_post( $object_id );
-
-		self::update_module_teacher_meta( $tt_id, $course->post_author );
+		if ( $course ) {
+			self::update_module_teacher_meta( $tt_id, (int) $course->post_author );
+		}
 	}
 
 	/**
@@ -296,7 +301,7 @@ class Sensei_Core_Modules {
 	 * @return void
 	 */
 	public function lesson_module_metabox( $post ) {
-		$course_id = (int) get_post_meta( $post->ID, '_lesson_course', true );
+		$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $post->ID ) ?? 0;
 
 		$this->output_lesson_module_metabox( $post, $course_id );
 	}
@@ -350,16 +355,9 @@ class Sensei_Core_Modules {
 	 * @return int
 	 */
 	public function get_lesson_module_if_exists( $post ) {
-		// Get existing lesson module.
-		$lesson_module      = 0;
-		$lesson_module_list = wp_get_post_terms( $post->ID, $this->taxonomy );
-		if ( is_array( $lesson_module_list ) && count( $lesson_module_list ) > 0 ) {
-			foreach ( $lesson_module_list as $single_module ) {
-				$lesson_module = $single_module->term_id;
-				break;
-			}
-		}
-		return $lesson_module;
+		$module = Sensei()->course_lessons_repository->get_lesson_module( (int) $post->ID );
+
+		return $module ? $module->term_id : 0;
 	}
 
 	/**
@@ -386,7 +384,7 @@ class Sensei_Core_Modules {
 			$html .= '<select id="lesson-module-options" name="' . esc_attr( $input_name ) . '" class="widefat" style="width: 100%">' . "\n";
 			$html .= '<option value="">' . esc_html__( 'None', 'sensei-lms' ) . '</option>';
 			foreach ( $modules as $module ) {
-				$html .= '<option value="' . esc_attr( absint( $module->term_id ) ) . '"' . selected( $module->term_id, $current_module_id, false ) . '>' . esc_html( $module->name ) . '</option>' . "\n";
+				$html .= '<option value="' . esc_attr( (string) absint( $module->term_id ) ) . '"' . selected( $module->term_id, $current_module_id, false ) . '>' . esc_html( $module->name ) . '</option>' . "\n";
 			}
 			$html .= '</select>' . "\n";
 		} else {
@@ -442,9 +440,23 @@ class Sensei_Core_Modules {
 			return true;
 		}
 
-		$post_query = new WP_Query(
+		$lessons_query = new WP_Query(
 			array(
-				'post_type'      => array( 'lesson', 'course' ),
+				'post_type'      => 'lesson',
+				'sensei_module'  => intval( $module_term_id ),
+				'fields'         => 'ids',
+				'posts_per_page' => 1,
+				'no_found_rows'  => true,
+			)
+		);
+
+		if ( $lessons_query->post_count > 0 ) {
+			return true;
+		}
+
+		$courses_query = new WP_Query(
+			array(
+				'post_type'      => 'course',
 				'tax_query'      => array(
 					array(
 						'taxonomy' => 'module',
@@ -454,14 +466,11 @@ class Sensei_Core_Modules {
 				),
 				'fields'         => 'ids',
 				'posts_per_page' => 1,
+				'no_found_rows'  => true,
 			)
 		);
 
-		if ( $post_query->found_posts > 0 ) {
-			return true;
-		}
-
-		return false;
+		return $courses_query->post_count > 0;
 	}
 
 	/**
@@ -476,13 +485,13 @@ class Sensei_Core_Modules {
 		$post = get_post( $post_id );
 
 		// Verify post type and nonce
-		if ( ( get_post_type( $post ) != 'lesson' ) || ! isset( $_POST[ 'woo_lesson_' . $this->taxonomy . '_nonce' ] )
-			|| ! wp_verify_nonce( $_POST[ 'woo_lesson_' . $this->taxonomy . '_nonce' ], plugin_basename( $this->file ) ) ) {
+		if ( ! $post || 'lesson' !== $post->post_type || ! isset( $_POST[ 'woo_lesson_' . $this->taxonomy . '_nonce' ] )
+			|| ! wp_verify_nonce( sensei_request_text( $_POST[ 'woo_lesson_' . $this->taxonomy . '_nonce' ] ), plugin_basename( $this->file ) ) ) {
 			return $post_id;
 		}
 
 		// Check if user has permissions to edit lessons
-		$post_type = get_post_type_object( $post->post_type );
+		$post_type = get_post_type_object( 'lesson' );
 		if ( ! current_user_can( $post_type->cap->edit_post, $post_id ) ) {
 			return $post_id;
 		}
@@ -495,8 +504,8 @@ class Sensei_Core_Modules {
 		// Get module and course IDs
 		$lesson_module_id_key = 'lesson_module';
 		$lesson_course_id_key = 'lesson_course';
-		$module_id            = isset( $_POST[ $lesson_module_id_key ] ) ? $_POST[ $lesson_module_id_key ] : null;
-		$course_id            = isset( $_POST[ $lesson_course_id_key ] ) ? $_POST[ $lesson_course_id_key ] : null;
+		$module_id            = isset( $_POST[ $lesson_module_id_key ] ) ? sensei_request_text( $_POST[ $lesson_module_id_key ] ) : '';
+		$course_id            = isset( $_POST[ $lesson_course_id_key ] ) ? sensei_request_text( $_POST[ $lesson_course_id_key ] ) : '';
 
 		// Set the module on the lesson
 		$lesson_modules = new Sensei_Core_Lesson_Modules( $post_id );
@@ -658,7 +667,7 @@ class Sensei_Core_Modules {
 		if ( isset( $_POST['module_courses'] ) && ! empty( $_POST['module_courses'] ) ) {
 
 			// phpcs:ignore WordPress.Security.NonceVerification
-			$course_ids = is_array( $_POST['module_courses'] ) ? $_POST['module_courses'] : explode( ',', $_POST['module_courses'] );
+			$course_ids = is_array( $_POST['module_courses'] ) ? array_map( 'absint', wp_unslash( $_POST['module_courses'] ) ) : explode( ',', sensei_request_text( $_POST['module_courses'] ) );
 
 			foreach ( $course_ids as $course_id ) {
 
@@ -686,7 +695,7 @@ class Sensei_Core_Modules {
 		$module           = get_term( $module_id );
 		$event_properties = [
 			// phpcs:ignore WordPress.Security.NonceVerification
-			'page'      => isset( $_REQUEST['from_page'] ) ? $_REQUEST['from_page'] : '',
+			'page'      => isset( $_REQUEST['from_page'] ) ? sensei_request_text( $_REQUEST['from_page'] ) : '',
 			'parent_id' => -1,
 		];
 
@@ -711,7 +720,9 @@ class Sensei_Core_Modules {
 		header( 'Content-Type: application/json; charset=utf-8' );
 
 		// Get user input
-		$term = urldecode( stripslashes( $_GET['term'] ) );
+		// Decode before sanitizing: sanitize_text_field() strips percent-encoded octets, so it must run after urldecode().
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized with sanitize_text_field() after urldecode(); the sniff cannot trace sanitization through urldecode().
+		$term = isset( $_GET['term'] ) ? sanitize_text_field( urldecode( wp_unslash( is_array( $_GET['term'] ) ? '' : $_GET['term'] ) ) ) : '';
 
 		// Return nothing if term is empty
 		if ( empty( $term ) ) {
@@ -719,7 +730,7 @@ class Sensei_Core_Modules {
 		}
 
 		// Set a default if none is given
-		$default = isset( $_GET['default'] ) ? $_GET['default'] : __( 'No course', 'sensei-lms' );
+		$default = isset( $_GET['default'] ) ? sensei_request_text( $_GET['default'] ) : __( 'No course', 'sensei-lms' );
 
 		// Set up array of results
 		$found_courses = array( '' => $default );
@@ -779,14 +790,12 @@ class Sensei_Core_Modules {
 		global $post;
 		// Lesson
 		if ( is_singular( 'lesson' ) ) {
-			if ( has_term( '', $this->taxonomy, $post->ID ) ) {
-				$module = $this->get_lesson_module( $post->ID );
-				if ( $module ) {
-					if ( $this->do_link_to_module( $module ) ) {
-						$html .= ' ' . $separator . ' <a href="' . esc_url( $module->url ) . '" title="' . __( 'Back to the module', 'sensei-lms' ) . '">' . $module->name . '</a>';
-					} else {
-						$html .= ' ' . $separator . ' ' . $module->name;
-					}
+			$module = $this->get_lesson_module( $post->ID );
+			if ( $module ) {
+				if ( $this->do_link_to_module( $module ) ) {
+					$html .= ' ' . $separator . ' <a href="' . esc_url( $module->url ) . '" title="' . esc_attr__( 'Back to the module', 'sensei-lms' ) . '">' . esc_html( $module->name ) . '</a>';
+				} else {
+					$html .= ' ' . $separator . ' ' . esc_html( $module->name );
 				}
 			}
 		}
@@ -794,7 +803,7 @@ class Sensei_Core_Modules {
 		if ( is_tax( $this->taxonomy ) ) {
 			if ( isset( $_GET['course_id'] ) && 0 < intval( $_GET['course_id'] ) ) {
 				$course_id = intval( $_GET['course_id'] );
-				$html     .= '<a href="' . esc_url( get_permalink( $course_id ) ) . '" title="' . __( 'Back to the course', 'sensei-lms' ) . '">' . get_the_title( $course_id ) . '</a>';
+				$html     .= '<a href="' . esc_url( get_permalink( $course_id ) ) . '" title="' . esc_attr__( 'Back to the course', 'sensei-lms' ) . '">' . get_the_title( $course_id ) . '</a>';
 			}
 		}
 		return $html;
@@ -903,22 +912,18 @@ class Sensei_Core_Modules {
 			// Set order of lessons
 			if ( version_compare( Sensei()->version, '1.6.0', '>=' ) ) {
 				$module_id = $query->queried_object_id;
-				$query->set( 'meta_key', '_order_module_' . $module_id );
-				$query->set( 'orderby', 'meta_value_num date' );
+				$query->set( 'sensei_lesson_order_module', $module_id );
+				$query->set( 'orderby', 'date' );
 			} else {
 				$query->set( 'orderby', 'menu_order' );
 			}
 			$query->set( 'order', 'ASC' );
 
 			// Limit to specific course if specified
-			if ( isset( $_GET['course_id'] ) && 0 < intval( $_GET['course_id'] ) ) {
-				$course_id    = intval( $_GET['course_id'] );
-				$meta_query   = [];
-				$meta_query[] = array(
-					'key'   => '_lesson_course',
-					'value' => intval( $course_id ),
-				);
-				$query->set( 'meta_query', $meta_query );
+			// phpcs:ignore WordPress.Security.NonceVerification -- Read-only filter argument of the archive URL.
+			$course_id = isset( $_GET['course_id'] ) ? intval( $_GET['course_id'] ) : 0;
+			if ( 0 < $course_id ) {
+				$query->set( 'sensei_course', $course_id );
 			}
 		}
 	}
@@ -1136,7 +1141,7 @@ class Sensei_Core_Modules {
 	 */
 	public function save_lesson_module_progress( $user_id = 0, $lesson_id = 0 ) {
 		$module    = $this->get_lesson_module( $lesson_id );
-		$course_id = get_post_meta( $lesson_id, '_lesson_course', true );
+		$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $lesson_id );
 		if ( $module && $course_id ) {
 			$this->save_user_module_progress( intval( $module->term_id ), intval( $course_id ), intval( $user_id ) );
 		}
@@ -1222,19 +1227,8 @@ class Sensei_Core_Modules {
 			'post_type'      => 'lesson',
 			'post_status'    => 'publish',
 			'posts_per_page' => -1,
-			'tax_query'      => array(
-				array(
-					'taxonomy' => $this->taxonomy,
-					'field'    => 'id',
-					'terms'    => $module_id,
-				),
-			),
-			'meta_query'     => array(
-				array(
-					'key'   => '_lesson_course',
-					'value' => $course_id,
-				),
-			),
+			'sensei_module'  => (int) $module_id,
+			'sensei_course'  => (int) $course_id,
 			'fields'         => 'ids',
 		);
 		$lessons = get_posts( $args );
@@ -1302,7 +1296,7 @@ class Sensei_Core_Modules {
 		check_admin_referer( 'order_modules' );
 
 		$course_id    = isset( $_POST['course_id'] ) ? intval( $_POST['course_id'] ) : 0;
-		$module_order = isset( $_POST['module-order'] ) ? sanitize_text_field( wp_unslash( $_POST['module-order'] ) ) : '';
+		$module_order = isset( $_POST['module-order'] ) ? sensei_request_text( $_POST['module-order'] ) : '';
 
 		if (
 			! Sensei_Course::can_current_user_edit_course( $course_id )
@@ -1337,6 +1331,12 @@ class Sensei_Core_Modules {
 	 * @return void
 	 */
 	public function module_order_screen() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nothing is modified.
+		$requested_course_id = isset( $_GET['course_id'] ) ? intval( $_GET['course_id'] ) : 0;
+
+		if ( $requested_course_id > 0 && ( 'course' !== get_post_type( $requested_course_id ) || ! Sensei_Course::can_current_user_edit_course( $requested_course_id ) ) ) {
+			wp_die( esc_html__( 'Insufficient permissions', 'sensei-lms' ) );
+		}
 		?>
 		<div id="<?php echo esc_attr( $this->order_page_slug ); ?>"
 			 class="wrap <?php echo esc_attr( $this->order_page_slug ); ?>">
@@ -1360,8 +1360,17 @@ class Sensei_Core_Modules {
 			$html .= '<select id="module-order-course" name="course_id">' . "\n";
 			$html .= '<option value="">' . esc_html__( 'Select a course', 'sensei-lms' ) . '</option>' . "\n";
 
+			// Include editable courses containing modules owned by another user.
+			remove_filter( 'get_object_terms', array( $this, 'filter_course_selected_terms' ), 20 );
+
 			foreach ( $courses as $course ) {
-				if ( has_term( '', $this->taxonomy, $course->ID ) ) {
+				if ( ! Sensei_Course::can_current_user_edit_course( $course->ID ) ) {
+					continue;
+				}
+
+				$module_ids = wp_get_object_terms( $course->ID, $this->taxonomy, array( 'fields' => 'ids' ) );
+
+				if ( ! is_wp_error( $module_ids ) && ! empty( $module_ids ) ) {
 					$course_id = '';
 					if ( isset( $_GET['course_id'] ) ) {
 						$course_id = intval( $_GET['course_id'] );
@@ -1370,6 +1379,8 @@ class Sensei_Core_Modules {
 				}
 			}
 
+			add_filter( 'get_object_terms', array( $this, 'filter_course_selected_terms' ), 20, 3 );
+
 			$html .= '</select>' . "\n";
 			$html .= '<input type="submit" class="button-primary module-order-select-course-submit" value="' . esc_attr__( 'Select', 'sensei-lms' ) . '" />' . "\n";
 			$html .= '</form>' . "\n";
@@ -1377,7 +1388,15 @@ class Sensei_Core_Modules {
 			if ( isset( $_GET['course_id'] ) ) {
 				$course_id = intval( $_GET['course_id'] );
 				if ( $course_id > 0 ) {
+					// Include every course module so non-admin users do not submit a partial structure.
+					remove_filter( 'get_terms', array( $this, 'filter_module_terms' ), 20 );
+					remove_filter( 'get_object_terms', array( $this, 'filter_course_selected_terms' ), 20 );
+
 					$modules = Sensei_Course_Structure::instance( $course_id )->get( 'edit' );
+
+					add_filter( 'get_terms', array( $this, 'filter_module_terms' ), 20, 3 );
+					add_filter( 'get_object_terms', array( $this, 'filter_course_selected_terms' ), 20, 3 );
+
 					if ( ! empty( $modules ) ) {
 						$html .= '<form id="editgrouping" method="post" action="'
 							. esc_url( admin_url( 'admin-post.php' ) )
@@ -1577,8 +1596,7 @@ class Sensei_Core_Modules {
 	 */
 	public function add_lesson_column_content( $column = '', $lesson_id = 0 ) {
 		if ( 'modules' === $column ) {
-			$modules = wp_get_post_terms( $lesson_id, $this->taxonomy );
-			$module  = $modules && is_array( $modules ) ? $modules[0] : null;
+			$module = Sensei()->course_lessons_repository->get_lesson_module( (int) $lesson_id );
 
 			if ( $module ) {
 				printf(
@@ -1610,14 +1628,22 @@ class Sensei_Core_Modules {
 	private function save_course_module_order( $order_string = '', $course_id = 0 ) {
 		if ( $order_string && $course_id ) {
 			remove_filter( 'get_terms', array( Sensei()->modules, 'append_teacher_name_to_module' ), 70 );
+			// Ownership filters are for display only; saving a partial structure resets hidden modules.
+			remove_filter( 'get_terms', array( $this, 'filter_module_terms' ), 20 );
+			remove_filter( 'get_object_terms', array( $this, 'filter_course_selected_terms' ), 20 );
+
 			$course_structure = Sensei_Course_Structure::instance( $course_id )->get( 'edit' );
+
 			add_filter( 'get_terms', array( Sensei()->modules, 'append_teacher_name_to_module' ), 70, 3 );
 
-			$order = array_map( 'absint', explode( ',', $order_string ) );
-
+			$order            = array_map( 'absint', explode( ',', $order_string ) );
 			$course_structure = Sensei_Course_Structure::sort_structure( $course_structure, $order, 'module' );
+			$save_result      = Sensei_Course_Structure::instance( $course_id )->save( $course_structure );
 
-			if ( true === Sensei_Course_Structure::instance( $course_id )->save( $course_structure ) ) {
+			add_filter( 'get_terms', array( $this, 'filter_module_terms' ), 20, 3 );
+			add_filter( 'get_object_terms', array( $this, 'filter_course_selected_terms' ), 20, 3 );
+
+			if ( true === $save_result ) {
 				return true;
 			}
 		}
@@ -1674,13 +1700,7 @@ class Sensei_Core_Modules {
 		$args = array(
 			'post_status'    => 'publish',
 			'posts_per_page' => -1,
-			'tax_query'      => array(
-				array(
-					'taxonomy' => $this->taxonomy,
-					'field'    => 'id',
-					'terms'    => intval( $term_id ),
-				),
-			),
+			'sensei_module'  => intval( $term_id ),
 		);
 
 		$module = get_term( $term_id, $this->taxonomy );
@@ -1769,13 +1789,10 @@ class Sensei_Core_Modules {
 		_deprecated_function( __METHOD__, '4.3.0' );
 
 		if ( isset( $_GET['view'] ) && 'lessons' == $_GET['view'] ) {
-			$lesson_module      = '';
-			$lesson_module_list = wp_get_post_terms( $lesson->ID, $this->taxonomy );
-			if ( is_array( $lesson_module_list ) && count( $lesson_module_list ) > 0 ) {
-				foreach ( $lesson_module_list as $single_module ) {
-					$lesson_module = '<a href="' . esc_url( admin_url( 'edit-tags.php?action=edit&taxonomy=' . urlencode( $this->taxonomy ) . '&tag_ID=' . urlencode( $single_module->term_id ) ) ) . '">' . $single_module->name . '</a>';
-					break;
-				}
+			$lesson_module = '';
+			$single_module = Sensei()->course_lessons_repository->get_lesson_module( (int) $lesson->ID );
+			if ( $single_module ) {
+				$lesson_module = '<a href="' . esc_url( admin_url( 'edit-tags.php?action=edit&taxonomy=' . urlencode( $this->taxonomy ) . '&tag_ID=' . urlencode( $single_module->term_id ) ) ) . '">' . $single_module->name . '</a>';
 			}
 
 			$columns['lesson_module'] = $lesson_module;
@@ -1804,19 +1821,20 @@ class Sensei_Core_Modules {
 	 *
 	 * @since 1.8.0
 	 *
-	 * @param  array   $columns Table column data
-	 * @param  WP_Post $lesson
-	 * @return array              Updated columns data
+	 * @param array                                          $columns Table column data.
+	 * @param WP_Post|\Sensei\Internal\Services\Reports_Item $lesson Current row item.
+	 * @return array Updated columns data.
 	 */
 	public function analysis_course_column_data( $columns, $lesson ) {
+		if ( ! $lesson instanceof WP_Post || 'lesson' !== $lesson->post_type ) {
+			return $columns;
+		}
+
 		if ( isset( $_GET['course_id'] ) ) {
-			$lesson_module      = '';
-			$lesson_module_list = wp_get_post_terms( $lesson->ID, $this->taxonomy );
-			if ( is_array( $lesson_module_list ) && count( $lesson_module_list ) > 0 ) {
-				foreach ( $lesson_module_list as $single_module ) {
-					$lesson_module = '<a href="' . esc_url( admin_url( 'edit-tags.php?action=edit&taxonomy=' . urlencode( $this->taxonomy ) . '&tag_ID=' . urlencode( $single_module->term_id ) ) ) . '">' . $single_module->name . '</a>';
-					break;
-				}
+			$lesson_module = '';
+			$single_module = Sensei()->course_lessons_repository->get_lesson_module( (int) $lesson->ID );
+			if ( $single_module ) {
+				$lesson_module = '<a href="' . esc_url( admin_url( 'edit-tags.php?action=edit&taxonomy=' . urlencode( $this->taxonomy ) . '&tag_ID=' . urlencode( $single_module->term_id ) ) ) . '">' . $single_module->name . '</a>';
 			}
 
 			$columns['lesson_module'] = $lesson_module;
@@ -1844,30 +1862,13 @@ class Sensei_Core_Modules {
 			return false;
 		}
 
-		// get taxonomy terms on this lesson
-		$modules = wp_get_post_terms( $lesson_id, $this->taxonomy );
-
-		// check if error returned
-		if ( empty( $modules )
-			|| is_wp_error( $modules )
-			|| isset( $modules['errors'] ) ) {
-
-			return false;
-
-		}
-
-		// get the last item in the array there should be only be 1 really.
-		// this method works for all php versions.
-		foreach ( $modules as $module ) {
-			break;
-		}
-
-		if ( ! isset( $module ) || ! is_object( $module ) || is_wp_error( $module ) ) {
+		$module = Sensei()->course_lessons_repository->get_lesson_module( $lesson_id );
+		if ( ! $module ) {
 			return false;
 		}
 
 		$module->url = get_term_link( $module, $this->taxonomy );
-		$course_id   = intval( get_post_meta( intval( $lesson_id ), '_lesson_course', true ) );
+		$course_id   = Sensei()->course_lessons_repository->get_course_id( $lesson_id );
 		if ( isset( $course_id ) && 0 < $course_id ) {
 
 			// the course should contain the same module taxonomy term for this to be valid
@@ -2137,28 +2138,16 @@ class Sensei_Core_Modules {
 			'post_type'        => 'lesson',
 			'post_status'      => $course_lessons_post_status,
 			'posts_per_page'   => -1,
-			'meta_query'       => array(
-				array(
-					'key'     => '_lesson_course',
-					'value'   => intval( $course_id ),
-					'compare' => '=',
-				),
-			),
-			'tax_query'        => array(
-				array(
-					'taxonomy' => 'module',
-					'field'    => 'id',
-					'terms'    => intval( $term_id ),
-				),
-			),
+			'sensei_course'    => intval( $course_id ),
+			'sensei_module'    => intval( $term_id ),
 			'orderby'          => 'menu_order',
 			'order'            => 'ASC',
 			'suppress_filters' => 0,
 		);
 
 		if ( version_compare( Sensei()->version, '1.6.0', '>=' ) ) {
-			$args['meta_key'] = '_order_module_' . intval( $term_id );
-			$args['orderby']  = 'meta_value_num date ID';
+			$args['sensei_lesson_order_module'] = intval( $term_id );
+			$args['orderby']                    = 'date ID';
 		}
 
 		$lessons_query = new WP_Query( $args );
@@ -2187,15 +2176,7 @@ class Sensei_Core_Modules {
 		$base_args      = [];
 
 		if ( ! empty( $course_modules ) && is_array( $course_modules ) ) {
-			$term_ids               = wp_list_pluck( $course_modules, 'term_id' );
-			$base_args['tax_query'] = [
-				[
-					'taxonomy' => 'module',
-					'field'    => 'id',
-					'terms'    => $term_ids,
-					'operator' => 'NOT IN',
-				],
-			];
+			$base_args['sensei_module__not_in'] = wp_list_pluck( $course_modules, 'term_id' );
 		}
 
 		return Sensei()->course->course_lessons( $course_id, $post_status, 'all', $base_args );
@@ -2415,10 +2396,15 @@ class Sensei_Core_Modules {
 	}
 
 	/**
-	 * Looks at a term slug and figures out
-	 * which author created the slug. The author was
-	 * appended when the user saved the module term in the course edit
-	 * screen.
+	 * Looks at a term slug and figures out which author created the slug. The author
+	 * was appended when the user saved the module term in the course edit screen.
+	 *
+	 * Modules created outside a teacher's account have no recorded owner, so an
+	 * administrator is returned as a stand-in for "global" ownership. This does not
+	 * identify who created the module; callers only need any administrator to treat
+	 * the module as global rather than owned by a specific teacher. When no
+	 * administrator can be resolved either (the admin email and `site_admins` do not
+	 * map to real users), `false` is returned.
 	 *
 	 * @since 1.8.0
 	 *
@@ -2429,7 +2415,6 @@ class Sensei_Core_Modules {
 
 		$term_owner = get_user_by( 'email', get_bloginfo( 'admin_email' ) );
 
-		// Fallaback in case the admin email does not match a user, otherwise it shows warnings.
 		if ( ! $term_owner ) {
 			$site_admins = get_super_admins();
 
@@ -2537,12 +2522,12 @@ class Sensei_Core_Modules {
 	 */
 	public static function add_new_module_term() {
 
-		if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( $_POST['security'], '_ajax_nonce-add-module' ) ) {
+		if ( ! isset( $_POST['security'] ) || ! wp_verify_nonce( sensei_request_text( $_POST['security'] ), '_ajax_nonce-add-module' ) ) {
 			wp_send_json_error( array( 'error' => 'wrong security nonce' ) );
 		}
 
 		// get the term an create the new term storing infomration
-		$term_name = sanitize_text_field( $_POST['newTerm'] );
+		$term_name = isset( $_POST['newTerm'] ) ? sensei_request_text( $_POST['newTerm'] ) : '';
 
 		if ( current_user_can( 'manage_options' ) ) {
 
@@ -2554,10 +2539,17 @@ class Sensei_Core_Modules {
 
 		}
 
-		$course_id = sanitize_text_field( $_POST['course_id'] );
+		$course_id = isset( $_POST['course_id'] ) ? absint( sensei_request_text( $_POST['course_id'] ) ) : 0;
 
-		// save the term
-		$slug = wp_insert_term( $term_name, 'module', array( 'slug' => $term_slug ) );
+		// The course ID is optional: an unsaved course has none yet. When one is supplied it must be a
+		// course the current user can edit, post type included, since `edit_course` maps to
+		// `edit_post` on whatever the ID points at.
+		if ( $course_id && ( 'course' !== get_post_type( $course_id ) || ! Sensei_Course::can_current_user_edit_course( $course_id ) ) ) {
+			wp_send_json_error( array( 'error' => 'cannot edit this course' ) );
+		}
+
+		// save the term. wp_insert_term() unslashes internally, so re-slash to preserve any backslashes in the name.
+		$slug = wp_insert_term( wp_slash( $term_name ), 'module', array( 'slug' => $term_slug ) );
 
 		// send error for all errors except term exits
 		if ( is_wp_error( $slug ) ) {
@@ -2573,7 +2565,9 @@ class Sensei_Core_Modules {
 				$term_data['id']   = $term->term_id;
 
 				// set the object terms
-				wp_set_object_terms( $course_id, $term->term_id, 'module', true );
+				if ( $course_id ) {
+					wp_set_object_terms( $course_id, $term->term_id, 'module', true );
+				}
 			}
 
 			wp_send_json_error(
@@ -2586,7 +2580,9 @@ class Sensei_Core_Modules {
 		}
 
 		// make sure the new term is checked for this course
-		wp_set_object_terms( $course_id, $slug['term_id'], 'module', true );
+		if ( $course_id ) {
+			wp_set_object_terms( $course_id, $slug['term_id'], 'module', true );
+		}
 
 		// Handle request then generate response using WP_Ajax_Response
 		wp_send_json_success(
@@ -2629,10 +2625,10 @@ class Sensei_Core_Modules {
 		check_ajax_referer( 'get_lesson_module_metabox_nonce', 'security' );
 
 		if ( isset( $_GET['lesson_id'] ) && isset( $_GET['course_id'] ) ) {
-			$this->output_lesson_module_metabox(
-				get_post( (int) $_GET['lesson_id'] ),
-				(int) $_GET['course_id']
-			);
+			$lesson = get_post( (int) $_GET['lesson_id'] );
+			if ( $lesson ) {
+				$this->output_lesson_module_metabox( $lesson, (int) $_GET['course_id'] );
+			}
 		}
 
 		wp_die(); // This is required to terminate immediately and return a proper response.
@@ -2653,16 +2649,10 @@ class Sensei_Core_Modules {
 			return $terms;
 		}
 
-		// in certain cases the array is passed in as reference to the parent term_id => parent_id
-		if ( isset( $args['fields'] ) ) {
-			if ( in_array( $args['fields'], array( 'ids', 'tt_ids' ), true ) ) {
-				return $terms;
-			}
-
-			// change only scrub the terms ids form the array keys
-			if ( 'id=>parent' == $args['fields'] ) {
-				$terms = array_keys( $terms );
-			}
+		// These formats are ID lists or an id => parent map rather than term objects, and the caller
+		// needs that shape back. Same as in append_teacher_name_to_module().
+		if ( isset( $args['fields'] ) && in_array( $args['fields'], array( 'id=>parent', 'ids', 'tt_ids' ), true ) ) {
+			return $terms;
 		}
 
 		$teachers_terms = $this->filter_terms_by_owner_no_infinite_loop( $terms, get_current_user_id() );

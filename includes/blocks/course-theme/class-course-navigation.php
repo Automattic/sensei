@@ -215,10 +215,10 @@ class Course_Navigation {
 					<button type="button" class="sensei-collapsible__toggle sensei-lms-course-navigation-module__button ' . $collapsed . '"
 						aria-controls="' . $content_id . '" aria-expanded="' . esc_attr( $is_current_module ? 'true' : 'false' ) . '">
 						<h3 class="sensei-lms-course-navigation-module__title">' . $title . '</h3>
-						' . Sensei()->assets->get_icon( 'chevron-up', 'sensei-lms-course-navigation-module__collapsible-icon' ) . '
+						' . Sensei()->assets->get_icon( 'chevron-up', 'sensei-lms-course-navigation-module__collapsible-icon', true ) . '
 					</button>
 				</div>
-				<ol id="' . $content_id . '" class="sensei-lms-course-navigation-module__lessons sensei-collapsible__content ' . $collapsed . '">
+				<ol id="' . $content_id . '" class="sensei-lms-course-navigation-module__lessons sensei-collapsible__content ' . $collapsed . '"' . ( $collapsed ? ' inert' : '' ) . '>
 					' . $lessons_html . '
 				</ol>
 				<div class="sensei-lms-course-navigation-module__summary">
@@ -316,6 +316,7 @@ class Course_Navigation {
 		$status               = 'not-started';
 		$completed            = \Sensei_Utils::user_completed_lesson( $lesson_id, $this->user_id );
 		$in_progress_statuses = [ 'failed', 'ungraded' ];
+		$completed_statuses   = array( 'passed', 'graded' );
 
 		if ( $completed ) {
 			$status = 'completed';
@@ -331,6 +332,8 @@ class Course_Navigation {
 				$status = $quiz_progress->get_status();
 				if ( in_array( $status, $in_progress_statuses, true ) ) {
 					$status = 'in-progress';
+				} elseif ( in_array( $status, $completed_statuses, true ) ) {
+					$status = 'completed';
 				}
 			} else {
 				$lesson_progress = \Sensei()->lesson_progress_repository->get( $lesson_id, $this->user_id );

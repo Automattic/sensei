@@ -68,6 +68,11 @@ if ( sensei_can_user_view_lesson() ) {
 
 	the_content();
 
+	$sensei_theme_prints_page_links = ! wp_is_block_theme() && Sensei_Unsupported_Themes::get_instance()->is_handling_request();
+
+	if ( ! $sensei_theme_prints_page_links ) {
+		wp_link_pages();
+	}
 } else {
 	?>
 

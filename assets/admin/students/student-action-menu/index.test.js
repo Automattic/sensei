@@ -13,7 +13,11 @@ import { useSelect } from '@wordpress/data';
  */
 import { StudentActionMenu } from './index';
 
-jest.mock( '@wordpress/data' );
+jest.mock( '@wordpress/data', () =>
+	require( '../../../../tests/mocks/wordpress-data' )( {
+		useSelect: jest.fn(),
+	} )
+);
 
 const studentName = 'johndoe';
 const studentDisplayName = 'John Doe';
@@ -114,7 +118,7 @@ describe( '<StudentActionMenu />', () => {
 		windowSpy.mockImplementation( () => null );
 		fireEvent.click( menuItem );
 
-		expect( windowSpy ).toBeCalledWith(
+		expect( windowSpy ).toHaveBeenCalledWith(
 			`admin.php?page=sensei_grading&view=ungraded&s=${ studentName }`,
 			'_self'
 		);

@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Handle missing WordPress posts and invalid video URLs in Sensei.
