@@ -70,7 +70,6 @@ class Comment_Metadata {
 	 * @param string               $key Metadata key.
 	 * @param mixed                $value Metadata value.
 	 * @param Submission_Interface $submission Submission identity.
-	 * @return void
 	 * @throws Persistence_Exception If the metadata cannot be saved.
 	 */
 	public static function update( int $comment_id, string $key, $value, Submission_Interface $submission ): void {
@@ -106,7 +105,6 @@ class Comment_Metadata {
 	 *
 	 * @param int                  $comment_id Comment ID.
 	 * @param Submission_Interface $submission Submission identity.
-	 * @return void
 	 * @throws Persistence_Exception If the final grade cannot be cleared.
 	 */
 	public static function clear_grade( int $comment_id, Submission_Interface $submission ): void {
@@ -140,7 +138,6 @@ class Comment_Metadata {
 	 * @param string               $key Metadata key.
 	 * @param Submission_Interface $submission Submission identity.
 	 * @param string               $entity Quiz data type for diagnostics.
-	 * @return void
 	 * @throws Persistence_Exception If the metadata cannot be deleted.
 	 */
 	public static function delete( int $comment_id, string $key, Submission_Interface $submission, string $entity ): void {

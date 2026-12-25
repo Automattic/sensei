@@ -132,8 +132,6 @@ abstract class Lesson_Progress_Abstract implements Lesson_Progress_Interface {
 	 * Returns the progress identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int {
 		return $this->id;
@@ -143,8 +141,6 @@ abstract class Lesson_Progress_Abstract implements Lesson_Progress_Interface {
 	 * Returns the lesson identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_lesson_id(): int {
 		return $this->lesson_id;
@@ -154,8 +150,6 @@ abstract class Lesson_Progress_Abstract implements Lesson_Progress_Interface {
 	 * Returns the user identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_user_id(): int {
 		return $this->user_id;
@@ -165,8 +159,6 @@ abstract class Lesson_Progress_Abstract implements Lesson_Progress_Interface {
 	 * Returns the lesson progress status.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_status(): ?string {
 		return $this->status;
@@ -198,8 +190,6 @@ abstract class Lesson_Progress_Abstract implements Lesson_Progress_Interface {
 	 * Returns if the lesson progress is complete.
 	 *
 	 * @internal
-	 *
-	 * @return bool
 	 */
 	public function is_complete(): bool {
 		return $this->get_status() === self::STATUS_COMPLETE;

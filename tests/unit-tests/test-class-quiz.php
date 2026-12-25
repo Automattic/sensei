@@ -338,8 +338,6 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 
 	/**
 	 * Required quiz answer writes in each storage configuration.
-	 *
-	 * @return array
 	 */
 	public static function quiz_answer_write_failures(): array {
 		$cases = array();
@@ -1259,8 +1257,6 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 
 	/**
 	 * Student actions and quiz layouts that must keep submitted questions on a failed save.
-	 *
-	 * @return array
 	 */
 	public static function failed_answer_form_requests(): array {
 		$plain_quiz    = array(
@@ -1480,8 +1476,6 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 
 	/**
 	 * Get the signature the form of the current quiz page carries for its asked questions.
-	 *
-	 * @return string
 	 */
 	private function get_quiz_form_signature(): string {
 		Sensei_Quiz::start_quiz_questions_loop();
@@ -3008,8 +3002,6 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 
 	/**
 	 * Original course start dates.
-	 *
-	 * @return array
 	 */
 	public static function course_start_dates_on_lesson_reset(): array {
 		return array(

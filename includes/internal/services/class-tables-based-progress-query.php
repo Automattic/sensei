@@ -40,8 +40,6 @@ class Tables_Based_Progress_Query {
 
 	/**
 	 * Get the progress table name.
-	 *
-	 * @return string
 	 */
 	private function get_progress_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_progress';

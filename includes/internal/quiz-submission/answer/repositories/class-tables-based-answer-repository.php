@@ -261,8 +261,6 @@ class Tables_Based_Answer_Repository implements Answer_Repository_Interface {
 
 	/**
 	 * Get the quiz answers table name.
-	 *
-	 * @return string
 	 */
 	private function get_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_quiz_answers';

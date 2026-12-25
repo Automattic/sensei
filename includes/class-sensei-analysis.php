@@ -94,7 +94,6 @@ class Sensei_Analysis {
 	 * @param Reports_Listing_Service_Interface          $reports_listing_service             Reports listing service.
 	 * @param Progress_Aggregation_Service_Interface     $aggregation_service                 Progress aggregation service.
 	 * @param Grading_Stats_Service_Interface            $grading_stats_service               Grading statistics service.
-	 * @return self
 	 */
 	public static function create_with_dependencies( $file, Sensei_Reports_Overview_List_Table_Factory $reports_overview_list_table_factory, Reports_Listing_Service_Interface $reports_listing_service, Progress_Aggregation_Service_Interface $aggregation_service, Grading_Stats_Service_Interface $grading_stats_service ): self {
 		$instance                                      = new self( $file );

@@ -115,8 +115,6 @@ class Sensei_Feature_Flags {
 
 	/**
 	 * Get the feature flags for the current environment.
-	 *
-	 * @return array
 	 */
 	private function get_feature_flags(): array {
 		$feature_flags = [];

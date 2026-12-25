@@ -165,8 +165,6 @@ class Progress_Tables_Eraser implements Sensei_Tool_Interface, Sensei_Tool_Inter
 
 	/**
 	 * Get the URL for this tool.
-	 *
-	 * @return string
 	 */
 	private function get_tool_url(): string {
 		return admin_url( 'admin.php?page=sensei-tools&tool=' . $this->get_id() );

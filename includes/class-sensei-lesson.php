@@ -4698,7 +4698,6 @@ class Sensei_Lesson {
 	 * Output the lesson meta for the given lesson
 	 *
 	 * @since 1.9.0
-	 * @param $lesson_id
 	 */
 	public static function the_lesson_meta( $lesson_id ) {
 		global $wp_query;
@@ -4805,8 +4804,6 @@ class Sensei_Lesson {
 	 * Output the lessons thumbnail
 	 *
 	 * 1.9.0
-	 *
-	 * @param $lesson_id
 	 */
 	public static function the_lesson_thumbnail( $lesson_id ) {
 
@@ -4849,7 +4846,6 @@ class Sensei_Lesson {
 	 *
 	 * @since 1.9.0
 	 *
-	 * @param $current_lesson_id
 	 * @return mixed | bool | int $prerequisite_lesson_id or false
 	 */
 	public static function get_lesson_prerequisite_id( $current_lesson_id ) {
@@ -4924,8 +4920,6 @@ class Sensei_Lesson {
 	 *
 	 * @since 1.9.0
 	 *
-	 * @param $lesson_id
-	 * @param $user_id
 	 * @return bool
 	 */
 	public static function is_prerequisite_complete( $lesson_id, $user_id ) {
@@ -5276,8 +5270,6 @@ class Sensei_Lesson {
 	 *
 	 * @param int $lesson_id The lesson id.
 	 * @param int $user_id   The user id. Defaults to current user.
-	 *
-	 * @return bool
 	 */
 	public static function should_show_lesson_actions( int $lesson_id, int $user_id = 0 ): bool {
 		$show_actions = true;

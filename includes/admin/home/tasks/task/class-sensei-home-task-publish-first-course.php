@@ -20,8 +20,6 @@ class Sensei_Home_Task_Publish_First_Course implements Sensei_Home_Task {
 
 	/**
 	 * The ID for the task.
-	 *
-	 * @return string
 	 */
 	public static function get_id(): string {
 		return 'publish-first-course';
@@ -29,8 +27,6 @@ class Sensei_Home_Task_Publish_First_Course implements Sensei_Home_Task {
 
 	/**
 	 * Number used to sort in frontend.
-	 *
-	 * @return int
 	 */
 	public function get_priority(): int {
 		return 600;
@@ -38,8 +34,6 @@ class Sensei_Home_Task_Publish_First_Course implements Sensei_Home_Task {
 
 	/**
 	 * Task title.
-	 *
-	 * @return string
 	 */
 	public function get_title(): string {
 		return __( 'Publish your first course', 'sensei-lms' );
@@ -65,8 +59,6 @@ class Sensei_Home_Task_Publish_First_Course implements Sensei_Home_Task {
 
 	/**
 	 * Whether the task is completed or not.
-	 *
-	 * @return bool
 	 */
 	public function is_completed(): bool {
 		$task_completed = get_option( self::PUBLISHED_FIRST_COURSE_OPTION_KEY, -1 );

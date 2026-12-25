@@ -207,8 +207,6 @@ class Sensei_REST_API_Lesson_Quiz_Controller extends \WP_REST_Controller {
 	 * Get the quiz.
 	 *
 	 * @param WP_REST_Request $request WordPress request object.
-	 *
-	 * @return WP_REST_Response
 	 */
 	public function get_quiz( WP_REST_Request $request ): WP_REST_Response {
 		$lesson_id = (int) $request->get_param( 'lesson_id' );

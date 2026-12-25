@@ -25,8 +25,6 @@ interface Submission_Interface {
 	 * Get the submission ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int;
 
@@ -34,8 +32,6 @@ interface Submission_Interface {
 	 * Get the quiz ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_quiz_id(): int;
 
@@ -43,8 +39,6 @@ interface Submission_Interface {
 	 * Get the user ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_user_id(): int;
 
@@ -52,8 +46,6 @@ interface Submission_Interface {
 	 * Get the final grade.
 	 *
 	 * @internal
-	 *
-	 * @return float|null
 	 */
 	public function get_final_grade(): ?float;
 
@@ -70,8 +62,6 @@ interface Submission_Interface {
 	 * Get the created date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_created_at(): DateTimeInterface;
 
@@ -79,8 +69,6 @@ interface Submission_Interface {
 	 * Get the updated date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_updated_at(): DateTimeInterface;
 

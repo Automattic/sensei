@@ -347,8 +347,6 @@ class Tables_Based_Grade_Repository implements Grade_Repository_Interface {
 
 	/**
 	 * Get the quiz grades table name.
-	 *
-	 * @return string
 	 */
 	private function get_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_quiz_grades';
@@ -356,8 +354,6 @@ class Tables_Based_Grade_Repository implements Grade_Repository_Interface {
 
 	/**
 	 * Get the quiz answers table name.
-	 *
-	 * @return string
 	 */
 	private function get_answers_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_quiz_answers';

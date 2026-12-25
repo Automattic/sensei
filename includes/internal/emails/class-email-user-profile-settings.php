@@ -135,8 +135,6 @@ class Email_User_Profile_Settings {
 	 * Get the input field ID.
 	 *
 	 * @param string $field_name The input field name.
-	 *
-	 * @return string
 	 */
 	private function get_field_id( string $field_name ): string {
 		return 'sensei-' . sanitize_key( $field_name );

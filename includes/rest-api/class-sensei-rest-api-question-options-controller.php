@@ -192,8 +192,6 @@ class Sensei_REST_API_Question_Options_Controller extends \WP_REST_Controller {
 	 * Check if current user has access to read question config.
 	 *
 	 * @param WP_Post $question
-	 *
-	 * @return bool
 	 */
 	private function has_question_read_access( WP_Post $question ) : bool {
 		if ( ! is_user_logged_in() ) {

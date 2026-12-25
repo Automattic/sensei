@@ -296,8 +296,6 @@ class Sensei_Reports_Overview_Data_Provider_Students_Test extends WP_UnitTestCas
 	 * Export the students to an array that is easier to assert against.
 	 *
 	 * @param array $students The students array containing the user objects.
-	 *
-	 * @return array
 	 */
 	private function exportStudents( array $students ): array {
 		$result = [];
@@ -389,8 +387,6 @@ class Sensei_Reports_Overview_Data_Provider_Students_Test extends WP_UnitTestCas
 	 * Exclude the default admin user from the WP_User_Query args.
 	 *
 	 * @param array $query_args The WP_User_Query args.
-	 *
-	 * @return array
 	 */
 	public function excludeAdminFromUserQuery( array $query_args ): array {
 		$query_args['exclude'] = [ 1 ];

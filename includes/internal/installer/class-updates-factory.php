@@ -23,8 +23,6 @@ class Updates_Factory {
 	 * @param mixed       $current_version Current Sensei version based on stored settings.
 	 * @param string|null $plugin_version Sensei version based on plugin code.
 	 * @param bool        $is_new_install Whether this is a new install.
-	 *
-	 * @return \Sensei_Updates
 	 */
 	public function create( $current_version, ?string $plugin_version, bool $is_new_install ): \Sensei_Updates {
 		$is_upgrade = $current_version && version_compare( $plugin_version, $current_version, '>' );

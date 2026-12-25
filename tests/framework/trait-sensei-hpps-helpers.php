@@ -64,8 +64,6 @@ trait Sensei_HPPS_Helpers {
 
 	/**
 	 * Use the environment-selected backend, with comments-primary coverage in the ordinary run.
-	 *
-	 * @return array
 	 */
 	public static function progress_storage_modes(): array {
 		if ( self::is_hpps_tables_mode() ) {
@@ -80,8 +78,6 @@ trait Sensei_HPPS_Helpers {
 
 	/**
 	 * Select one dual-write configuration per run and identify its other store.
-	 *
-	 * @return array
 	 */
 	public static function dual_write_storage_modes(): array {
 		if ( self::is_hpps_tables_mode() ) {
@@ -186,8 +182,6 @@ trait Sensei_HPPS_Helpers {
 
 	/**
 	 * Check if HPPS tables mode is enabled via the environment variable.
-	 *
-	 * @return bool
 	 */
 	public static function is_hpps_tables_mode(): bool {
 		return (bool) getenv( 'ENABLE_HPPS' );

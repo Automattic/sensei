@@ -25,8 +25,6 @@ interface Grade_Interface {
 	 * Get the grade ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int;
 
@@ -34,8 +32,6 @@ interface Grade_Interface {
 	 * Get the answer ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_answer_id(): int;
 
@@ -43,8 +39,6 @@ interface Grade_Interface {
 	 * Get the question ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_question_id(): int;
 
@@ -52,8 +46,6 @@ interface Grade_Interface {
 	 * Get the grade points.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_points(): int;
 
@@ -61,8 +53,6 @@ interface Grade_Interface {
 	 * Get the grade feedback.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_feedback(): ?string;
 
@@ -79,8 +69,6 @@ interface Grade_Interface {
 	 * Get the created date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_created_at(): DateTimeInterface;
 
@@ -88,8 +76,6 @@ interface Grade_Interface {
 	 * Get the updated date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_updated_at(): DateTimeInterface;
 }

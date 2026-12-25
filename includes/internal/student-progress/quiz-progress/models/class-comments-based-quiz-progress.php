@@ -26,8 +26,6 @@ class Comments_Based_Quiz_Progress extends Quiz_Progress_Abstract {
 	 * Get the progress status.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_status(): ?string {
 		switch ( $this->status ) {
@@ -50,8 +48,6 @@ class Comments_Based_Quiz_Progress extends Quiz_Progress_Abstract {
 	 * @internal
 	 *
 	 * @since 4.27.0
-	 *
-	 * @return string|null
 	 */
 	public function get_raw_status(): ?string {
 		return $this->status;

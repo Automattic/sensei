@@ -40,7 +40,6 @@ class Quiz_Submission {
 	 * @internal
 	 *
 	 * @param int $quiz_id Quiz ID.
-	 * @return int
 	 */
 	public function translate_quiz_id( $quiz_id ): int {
 		$quiz_id = (int) $quiz_id;

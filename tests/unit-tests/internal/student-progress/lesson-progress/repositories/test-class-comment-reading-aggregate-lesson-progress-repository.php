@@ -336,7 +336,6 @@ class Comment_Reading_Aggregate_Lesson_Progress_Repository_Test extends \WP_Unit
 	 * Create a comments-baesd lesson progress.
 	 *
 	 * @param \DateTimeInterface|null $started_at The started at date.
-	 * @return Comments_Based_Lesson_Progress
 	 */
 	public function create_comments_based_lesson_progress( $started_at = null ): Comments_Based_Lesson_Progress {
 		return new Comments_Based_Lesson_Progress(

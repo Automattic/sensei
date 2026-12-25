@@ -105,8 +105,6 @@ class Grade_Abstract implements Grade_Interface {
 	 * Get the grade ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int {
 		return $this->id;
@@ -116,8 +114,6 @@ class Grade_Abstract implements Grade_Interface {
 	 * Get the answer ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_answer_id(): int {
 		return $this->answer_id;
@@ -127,8 +123,6 @@ class Grade_Abstract implements Grade_Interface {
 	 * Get the question ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_question_id(): int {
 		return $this->question_id;
@@ -138,8 +132,6 @@ class Grade_Abstract implements Grade_Interface {
 	 * Get the grade points.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_points(): int {
 		return $this->points;
@@ -149,8 +141,6 @@ class Grade_Abstract implements Grade_Interface {
 	 * Get the grade feedback.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_feedback(): ?string {
 		return $this->feedback;

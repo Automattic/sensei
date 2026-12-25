@@ -1297,8 +1297,6 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 
 	/**
 	 * Get the current view.
-	 *
-	 * @return string
 	 */
 	public function get_view() : string {
 		return $this->view;

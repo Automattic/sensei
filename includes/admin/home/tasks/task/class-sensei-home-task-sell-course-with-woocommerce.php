@@ -29,8 +29,6 @@ class Sensei_Home_Task_Sell_Course_With_WooCommerce implements Sensei_Home_Task 
 
 	/**
 	 * The ID for the task.
-	 *
-	 * @return string
 	 */
 	public static function get_id(): string {
 		return 'sell-course-with-woocommerce';
@@ -38,8 +36,6 @@ class Sensei_Home_Task_Sell_Course_With_WooCommerce implements Sensei_Home_Task 
 
 	/**
 	 * Number used to sort in frontend.
-	 *
-	 * @return int
 	 */
 	public function get_priority(): int {
 		return 400;
@@ -47,8 +43,6 @@ class Sensei_Home_Task_Sell_Course_With_WooCommerce implements Sensei_Home_Task 
 
 	/**
 	 * Task title.
-	 *
-	 * @return string
 	 */
 	public function get_title(): string {
 		return __( 'Sell your course with WooCommerce', 'sensei-lms' );
@@ -65,8 +59,6 @@ class Sensei_Home_Task_Sell_Course_With_WooCommerce implements Sensei_Home_Task 
 
 	/**
 	 * Whether the task is completed or not.
-	 *
-	 * @return bool
 	 */
 	public function is_completed(): bool {
 		return (bool) get_option( self::VISITED_WOOCOMMERCE_ADMIN_OPTION_KEY, false );

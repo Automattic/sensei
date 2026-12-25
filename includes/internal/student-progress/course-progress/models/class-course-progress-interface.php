@@ -65,8 +65,6 @@ interface Course_Progress_Interface {
 	 * Returns the progress identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int;
 
@@ -74,8 +72,6 @@ interface Course_Progress_Interface {
 	 * Returns the course identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_course_id(): int;
 
@@ -83,8 +79,6 @@ interface Course_Progress_Interface {
 	 * Returns the user identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_user_id(): int;
 
@@ -92,8 +86,6 @@ interface Course_Progress_Interface {
 	 * Returns the course progress status.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_status(): ?string;
 
@@ -101,8 +93,6 @@ interface Course_Progress_Interface {
 	 * Returns the course start date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface|null
 	 */
 	public function get_started_at(): ?DateTimeInterface;
 
@@ -110,8 +100,6 @@ interface Course_Progress_Interface {
 	 * Returns the course completion date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface|null
 	 */
 	public function get_completed_at(): ?DateTimeInterface;
 
@@ -119,8 +107,6 @@ interface Course_Progress_Interface {
 	 * Returns the course progress updated date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_updated_at(): DateTimeInterface;
 
@@ -128,8 +114,6 @@ interface Course_Progress_Interface {
 	 * Returns the course progress created date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_created_at(): DateTimeInterface;
 

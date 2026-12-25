@@ -13,8 +13,6 @@ class Sensei_Class_Admin_Test extends WP_UnitTestCase {
 	 *
 	 * This function sets up the lessons, quizes and their questions.
 	 * This function runs before every single test in this class.
-	 *
-	 * @return void
 	 */
 	public function setUp(): void {
 		parent::setUp();

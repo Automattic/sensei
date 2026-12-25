@@ -65,8 +65,6 @@ class Sensei_Temporary_User {
 	 * Deletes a user.
 	 *
 	 * @param int $user_id User ID to delete.
-	 *
-	 * @return void
 	 */
 	public static function delete_user( int $user_id ): void {
 		if ( is_multisite() ) {

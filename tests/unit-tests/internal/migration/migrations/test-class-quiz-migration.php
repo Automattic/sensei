@@ -188,8 +188,6 @@ class Quiz_Migration_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Source duplication must not change the copied quiz bundle.
-	 *
-	 * @return array
 	 */
 	public static function quiz_source_cases(): array {
 		return array(

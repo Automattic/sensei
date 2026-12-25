@@ -145,8 +145,6 @@ abstract class Course_Progress_Abstract implements Course_Progress_Interface {
 	 * Returns the progress identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int {
 		return $this->id;
@@ -156,8 +154,6 @@ abstract class Course_Progress_Abstract implements Course_Progress_Interface {
 	 * Returns the course identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_course_id(): int {
 		return $this->course_id;
@@ -167,8 +163,6 @@ abstract class Course_Progress_Abstract implements Course_Progress_Interface {
 	 * Returns the user identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_user_id(): int {
 		return $this->user_id;
@@ -178,8 +172,6 @@ abstract class Course_Progress_Abstract implements Course_Progress_Interface {
 	 * Returns the course progress status.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_status(): ?string {
 		return $this->status;

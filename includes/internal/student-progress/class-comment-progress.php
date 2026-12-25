@@ -60,7 +60,6 @@ final class Comment_Progress {
 	 * @param string      $type          Course, lesson, or quiz progress.
 	 * @param string|null $status        Resolved comment status.
 	 * @param bool        $pass_required Whether the lesson requires a quiz pass to complete.
-	 * @return bool
 	 */
 	public static function is_complete( string $type, ?string $status, bool $pass_required = true ): bool {
 		if ( 'course' === $type ) {

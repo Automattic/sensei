@@ -428,8 +428,6 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 
 	/**
 	 * Required final-grade writes in each active storage configuration.
-	 *
-	 * @return array
 	 */
 	public static function final_grade_write_failures(): array {
 		$cases = array();
@@ -1001,8 +999,6 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 
 	/**
 	 * Completed courses with the current lesson set or one more unfinished lesson.
-	 *
-	 * @return array
 	 */
 	public static function completed_course_recalculation_cases(): array {
 		$cases = array();
@@ -1050,8 +1046,6 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 
 	/**
 	 * Completion counts for a two-lesson course.
-	 *
-	 * @return array
 	 */
 	public static function course_metadata_completion_provider(): array {
 		return array(
@@ -1421,8 +1415,6 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 
 	/**
 	 * Course status writes that must target the retained progress comment.
-	 *
-	 * @return array
 	 */
 	public static function duplicate_course_status_writes(): array {
 		return array(
@@ -1527,8 +1519,6 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 
 	/**
 	 * Check the failure with both copies and when only table progress survives.
-	 *
-	 * @return array
 	 */
 	public static function lesson_progress_delete_failures(): array {
 		$cases = array();

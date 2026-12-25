@@ -29,7 +29,6 @@ interface Quiz_Progress_Repository_Interface {
 	 *
 	 * @param int $quiz_id Quiz identifier.
 	 * @param int $user_id User identifier.
-	 * @return Quiz_Progress_Interface
 	 * @throws Persistence_Exception If required quiz progress cannot be created.
 	 */
 	public function create( int $quiz_id, int $user_id ): Quiz_Progress_Interface;
@@ -41,7 +40,6 @@ interface Quiz_Progress_Repository_Interface {
 	 *
 	 * @param int $quiz_id Quiz identifier.
 	 * @param int $user_id User identifier.
-	 * @return Quiz_Progress_Interface|null
 	 */
 	public function get( int $quiz_id, int $user_id ): ?Quiz_Progress_Interface;
 
@@ -52,7 +50,6 @@ interface Quiz_Progress_Repository_Interface {
 	 *
 	 * @param int $quiz_id Quiz identifier.
 	 * @param int $user_id User identifier.
-	 * @return bool
 	 */
 	public function has( int $quiz_id, int $user_id ): bool;
 

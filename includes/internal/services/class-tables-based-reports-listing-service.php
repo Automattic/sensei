@@ -52,8 +52,6 @@ class Tables_Based_Reports_Listing_Service implements Reports_Listing_Service_In
 
 	/**
 	 * Get the progress table name.
-	 *
-	 * @return string
 	 */
 	private function get_progress_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_progress';
@@ -61,8 +59,6 @@ class Tables_Based_Reports_Listing_Service implements Reports_Listing_Service_In
 
 	/**
 	 * Get the quiz submissions table name.
-	 *
-	 * @return string
 	 */
 	private function get_quiz_submissions_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_quiz_submissions';

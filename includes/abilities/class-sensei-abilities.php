@@ -752,8 +752,6 @@ class Sensei_Abilities {
 	 * Extra keys are allowed: the structure carries editor bookkeeping too.
 	 *
 	 * @since 4.27.0
-	 *
-	 * @return array
 	 */
 	private static function get_course_structure_output_schema(): array {
 		$lesson_schema = array(
@@ -819,7 +817,6 @@ class Sensei_Abilities {
 	 * @access private
 	 *
 	 * @param array $input Ability input.
-	 * @return array
 	 */
 	public static function execute_courses_list( $input = array() ): array {
 		$args = array(
@@ -885,7 +882,6 @@ class Sensei_Abilities {
 	 * @access private
 	 *
 	 * @param array $input Ability input.
-	 * @return array
 	 */
 	public static function execute_lessons_list( $input = array() ): array {
 		$args = array(
@@ -1389,8 +1385,6 @@ class Sensei_Abilities {
 	 *
 	 * @param WP_Post $course   Course post.
 	 * @param bool    $no_cache Whether to bypass the query cache, as the editor does right after a save.
-	 *
-	 * @return array
 	 */
 	private static function prepare_course_structure( WP_Post $course, bool $no_cache ): array {
 		return array(

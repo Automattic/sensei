@@ -329,8 +329,6 @@ class Sensei_Home_Notices {
 	 * Get the settings for a plugin update notice on an unlicensed plugin.
 	 *
 	 * @param array $plugin_data The plugin update data.
-	 *
-	 * @return array
 	 */
 	private function get_unlicensed_plugin_update_notice( array $plugin_data ):array {
 		$plugin_name    = $plugin_data['name'];
@@ -385,8 +383,6 @@ class Sensei_Home_Notices {
 	 * Get the settings for a plugin update notice on a licensed plugin.
 	 *
 	 * @param array $plugin_data The plugin update data.
-	 *
-	 * @return array|null
 	 */
 	private function get_plugin_update_notice( array $plugin_data ): array {
 		$plugin_name    = $plugin_data['name'];

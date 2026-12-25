@@ -41,8 +41,6 @@ class Sensei_Home_Tasks_Provider {
 
 	/**
 	 * Returns the Tasks.
-	 *
-	 * @return array
 	 */
 	public function get(): array {
 		return [
@@ -107,7 +105,6 @@ class Sensei_Home_Tasks_Provider {
 	 * Maps a specific Sensei_Home_Task to a basic array structure. Will execute the code in `is_completed` for all entries.
 	 *
 	 * @param Sensei_Home_Task $task The actual task to map.
-	 * @return array
 	 */
 	private function map_task( Sensei_Home_Task $task ): array {
 		return [

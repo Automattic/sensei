@@ -303,8 +303,6 @@ class Email_Sender_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Title placeholders and their stored representations.
-	 *
-	 * @return array
 	 */
 	public static function providerTitlePlaceholders(): array {
 		return array(

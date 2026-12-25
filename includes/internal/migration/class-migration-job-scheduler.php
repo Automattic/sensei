@@ -124,8 +124,6 @@ class Migration_Job_Scheduler {
 
 	/**
 	 * Initialize the migration job scheduler.
-	 *
-	 * @return void
 	 */
 	public function init(): void {
 		add_action( 'action_scheduler_unexpected_shutdown', array( $this, 'collect_failed_job_errors' ), 10, 2 );
@@ -166,8 +164,6 @@ class Migration_Job_Scheduler {
 	 * @internal
 	 *
 	 * @since 4.20.0
-	 *
-	 * @return bool
 	 */
 	public function is_complete(): bool {
 		$status = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );
@@ -181,8 +177,6 @@ class Migration_Job_Scheduler {
 	 * @internal
 	 *
 	 * @since 4.20.0
-	 *
-	 * @return bool
 	 */
 	public function is_failed(): bool {
 		$status = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );
@@ -196,8 +190,6 @@ class Migration_Job_Scheduler {
 	 * @internal
 	 *
 	 * @since 4.20.0
-	 *
-	 * @return bool
 	 */
 	public function is_in_progress(): bool {
 		$status = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );
@@ -211,8 +203,6 @@ class Migration_Job_Scheduler {
 	 * @internal
 	 *
 	 * @since 4.20.0
-	 *
-	 * @return array
 	 */
 	public function get_errors(): array {
 		return array_values( array_unique( (array) get_option( self::ERRORS_OPTION_NAME, array() ) ) );
@@ -283,7 +273,6 @@ class Migration_Job_Scheduler {
 	 * Check if the action is a migration action.
 	 *
 	 * @param string $action_id The action ID.
-	 * @return bool
 	 */
 	private function is_migration_action( $action_id ): bool {
 		return null !== $this->find_failed_job( $action_id );
@@ -295,7 +284,6 @@ class Migration_Job_Scheduler {
 	 * @since 4.26.0
 	 *
 	 * @param string $action_id The action ID.
-	 * @return Migration_Job|null
 	 */
 	private function find_failed_job( $action_id ): ?Migration_Job {
 		$action_id = (string) $action_id;
@@ -385,8 +373,6 @@ class Migration_Job_Scheduler {
 	 * Get the next job.
 	 *
 	 * @param Migration_Job $job The migration job.
-	 *
-	 * @return Migration_Job|null
 	 */
 	private function get_next_job( Migration_Job $job ): ?Migration_Job {
 		$job_names    = array_keys( $this->jobs );
@@ -404,8 +390,6 @@ class Migration_Job_Scheduler {
 	 * Get the hook name for the job.
 	 *
 	 * @param Migration_Job $job The migration job.
-	 *
-	 * @return string
 	 */
 	private function get_job_hook_name( Migration_Job $job ): string {
 		return self::HOOK_NAMESPACE . $job->get_name();
@@ -424,8 +408,6 @@ class Migration_Job_Scheduler {
 
 	/**
 	 * Check if this is the first run of the job.
-	 *
-	 * @return bool
 	 */
 	private function is_first_run(): bool {
 		$current = get_option( self::STATUS_OPTION_NAME, self::STATUS_NOT_STARTED );

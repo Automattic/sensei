@@ -257,8 +257,6 @@ class Sensei_Reports_Overview_List_Table_Lessons extends Sensei_Reports_Overview
 	 * Get the module data for a row.
 	 *
 	 * @param int $lesson_id The lesson post ID.
-	 *
-	 * @return string
 	 */
 	private function get_row_module( int $lesson_id ): string {
 		$module = '';
@@ -306,8 +304,6 @@ class Sensei_Reports_Overview_List_Table_Lessons extends Sensei_Reports_Overview
 
 	/**
 	 * Return additional filters for current report.
-	 *
-	 * @return array
 	 */
 	protected function get_additional_filters(): array {
 		return [

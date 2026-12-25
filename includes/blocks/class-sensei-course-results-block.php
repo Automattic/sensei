@@ -300,8 +300,6 @@ class Sensei_Course_Results_Block {
 	 * Get the lesson grade.
 	 *
 	 * @param int $lesson_id The lesson ID.
-	 *
-	 * @return float|null
 	 */
 	private function get_lesson_grade( $lesson_id ): ?float {
 		$quiz_id = Sensei()->lesson->lesson_quizzes( $lesson_id );
