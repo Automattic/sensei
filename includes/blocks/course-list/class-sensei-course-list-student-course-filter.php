@@ -96,10 +96,12 @@ class Sensei_Course_List_Student_Course_Filter extends Sensei_Course_List_Filter
 			return [];
 		}
 
+		// Run the query with filters so multilingual plugins scope the candidate courses to the current language.
 		$args           = array(
-			'post_type'      => 'course',
-			'posts_per_page' => -1,
-			'fields'         => 'ids',
+			'post_type'        => 'course',
+			'posts_per_page'   => -1,
+			'fields'           => 'ids',
+			'suppress_filters' => false,
 		);
 		$all_course_ids = get_posts( $args );
 
@@ -114,11 +116,11 @@ class Sensei_Course_List_Student_Course_Filter extends Sensei_Course_List_Filter
 		switch ( $selected_option ) {
 			case 'active':
 				$courses_query       = $learner_manager->get_enrolled_active_courses_query( $user_id, $args );
-				$included_course_ids = $courses_query->posts;
+				$included_course_ids = $courses_query->posts ?? array();
 				break;
 			case 'completed':
 				$courses_query       = $learner_manager->get_enrolled_completed_courses_query( $user_id, $args );
-				$included_course_ids = $courses_query->posts;
+				$included_course_ids = $courses_query->posts ?? array();
 				break;
 		}
 

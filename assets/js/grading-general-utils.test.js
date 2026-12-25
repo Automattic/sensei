@@ -51,4 +51,16 @@ describe( 'areMultipleChoiceAnswersCorrect', () => {
 
 		expect( result ).toBe( true );
 	} );
+
+	it( 'returns false when one correct answer is repeated in place of another', () => {
+		const userAnswer = 'First answer<br>First answer';
+		const correctAnswer = 'First answer<br>Second answer<br>';
+
+		const result = areMultipleChoiceAnswersCorrect(
+			userAnswer,
+			correctAnswer
+		);
+
+		expect( result ).toBe( false );
+	} );
 } );

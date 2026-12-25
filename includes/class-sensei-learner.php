@@ -807,7 +807,7 @@ class Sensei_Learner {
 		// Restrict to courses the current user can manage before dropping the three shown in the
 		// table, so the "load more" results line up with the visible (teacher-scoped) list.
 		$manageable_courses = array();
-		foreach ( $courses_query->posts as $course ) {
+		foreach ( ( $courses_query->posts ?? array() ) as $course ) {
 			if ( $course instanceof WP_Post && Sensei_Course::can_current_user_edit_course( $course->ID ) ) {
 				$manageable_courses[] = $course;
 			}

@@ -2,14 +2,14 @@
 * Admin custom css.
 */
 
-@import '../shared/styles/variables';
+@import "../shared/styles/variables";
 
 /* Lesson Write Panel Styling */
 a.lesson_question_cancel {
 	text-decoration: underline;
 }
 
-#lesson-info input[type=text] {
+#lesson-info input[type="text"] {
 	margin-bottom: 10px;
 }
 
@@ -17,7 +17,8 @@ a.lesson_question_cancel {
 	vertical-align: top;
 }
 
-#lesson-quiz input[type=text], #lesson-quiz input[type=number] {
+#lesson-quiz input[type="text"],
+#lesson-quiz input[type="number"] {
 	margin-bottom: 10px;
 }
 
@@ -55,25 +56,25 @@ div.question_boolean_fields {
 
 .sortable-course-list {
 	border: 1px solid #e5e5e5;
-	-webkit-box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
-	box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
+	-webkit-box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
 }
 
 .sortable-course-list .course {
 	cursor: move;
-	background: #FFF;
+	background: #fff;
 	margin: 0;
 	padding: 10px;
-	font-weight: bold;
+	font-weight: 700;
 }
 
-.sortable-course-list .course span:before {
-	font-family: dashicons;
+.sortable-course-list .course span::before {
+	font-family: dashicons; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 	content: "\f333";
 	font-size: 170%;
 	vertical-align: bottom;
 	margin-right: 10px;
-	color: #BDBDBD;
+	color: #bdbdbd;
 }
 
 .sortable-course-list .course.ui-sortable-helper {
@@ -82,17 +83,17 @@ div.question_boolean_fields {
 	opacity: 0.7;
 }
 
-.sortable-course-list .course.ui-sortable-helper span:before {
+.sortable-course-list .course.ui-sortable-helper span::before {
 	color: #444;
 }
 
 .sortable-course-list .course:nth-child(odd) {
-	background: #F9F9F9;
+	background: #f9f9f9;
 }
 
 .sortable-course-list .ui-sortable-placeholder {
-	background: #EBEBEB !important;
-	border: 1px dashed #DDDDDD;
+	background: #ebebeb !important;
+	border: 1px dashed #ddd;
 	visibility: visible !important;
 	margin: 3px;
 }
@@ -104,25 +105,25 @@ div.question_boolean_fields {
 .sortable-lesson-list {
 	min-height: 38px;
 	border: 1px solid #e5e5e5;
-	-webkit-box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
-	box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
+	-webkit-box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
 }
 
 .sortable-lesson-list .lesson {
 	cursor: move;
-	background: #FFF;
+	background: #fff;
 	margin: 0;
 	padding: 10px;
-	font-weight: bold;
+	font-weight: 700;
 }
 
-.sortable-lesson-list .lesson span:before {
-	font-family: dashicons;
+.sortable-lesson-list .lesson span::before {
+	font-family: dashicons; // stylelint-disable-line font-family-no-missing-generic-family-keyword -- This font supplies icon glyphs.
 	content: "\f333";
 	font-size: 170%;
 	vertical-align: bottom;
 	margin-right: 10px;
-	color: #BDBDBD;
+	color: #bdbdbd;
 }
 
 .sortable-lesson-list .lesson.ui-sortable-helper {
@@ -131,17 +132,17 @@ div.question_boolean_fields {
 	opacity: 0.7;
 }
 
-.sortable-lesson-list .lesson.ui-sortable-helper span:before {
+.sortable-lesson-list .lesson.ui-sortable-helper span::before {
 	color: #444;
 }
 
 .sortable-lesson-list .lesson:nth-child(odd) {
-	background: #F9F9F9;
+	background: #f9f9f9;
 }
 
 .sortable-lesson-list .ui-sortable-placeholder {
-	background: #EBEBEB !important;
-	border: 1px dashed #DDDDDD;
+	background: #ebebeb !important;
+	border: 1px dashed #ddd;
 	visibility: visible !important;
 	margin: 3px;
 }
@@ -177,6 +178,7 @@ div.question_boolean_fields {
 }
 
 .wp-list-table {
+
 	.sensei-wp-list-table-link {
 		display: block;
 		color: $text_primary;
@@ -192,6 +194,7 @@ div.question_boolean_fields {
 	}
 
 	.sensei-wp-list-table-row {
+
 		&--enabled,
 		&--enabled:nth-child(odd) {
 			background: #f1f6fb;
@@ -199,13 +202,13 @@ div.question_boolean_fields {
 			> td:first-child {
 				position: relative;
 
-				&:before {
+				&::before {
 					content: "";
 					position: absolute;
 					top: 0;
 					left: 0;
 					height: calc(100% + 1px);
-					border-left: 4px solid #2270B1;
+					border-left: 4px solid #2270b1;
 				}
 			}
 		}
@@ -217,6 +220,7 @@ div.question_boolean_fields {
 
 		&--enabled,
 		&--disabled {
+
 			> td {
 				border-bottom: 1px solid #e5e5e5;
 			}
@@ -226,17 +230,20 @@ div.question_boolean_fields {
 
 /* Students */
 .sensei-lms_page_sensei_learners {
-	#add_learner_search + .select2-container {
+
+	#add_learner_search + .select2-container { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
 		max-width: 300px;
 	}
 
 	@media only screen and (min-width: 768px) {
-		#add_learner_search + .select2-container {
+
+		#add_learner_search + .select2-container { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
 			max-width: 500px;
 		}
 	}
 
 	.add-student-form-container {
+
 		label {
 			display: block;
 		}
@@ -258,19 +265,20 @@ div.question_boolean_fields {
 		}
 	}
 
-	#add_learner_submit {
+	#add_learner_submit { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
 		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 
-	#add_learner_submit[disabled] {
-		background-color: #037ABA !important;
-		color: #66AFD6 !important;
-		border-color: #037ABA !important;
+	#add_learner_submit[disabled] { // stylelint-disable-line selector-id-pattern -- Match the existing admin form markup.
+		background-color: #037aba !important;
+		color: #66afd6 !important;
+		border-color: #037aba !important;
 	}
 
 	.sensei-students__subheading {
+
 		a {
 			color: $text_primary;
 			text-decoration: none;
@@ -304,7 +312,9 @@ div.question_boolean_fields {
 }
 
 .sensei-custom-navigation__heading {
-	&, &-with-info {
+
+	&,
+	&-with-info {
 		display: flex;
 		flex-flow: row wrap;
 		align-items: baseline;
@@ -318,6 +328,7 @@ div.question_boolean_fields {
 }
 
 .sensei-settings {
+
 	.sensei-custom-navigation__heading {
 		flex-flow: column wrap;
 	}
@@ -350,7 +361,7 @@ div.question_boolean_fields {
 }
 
 a.sensei-custom-navigation__tab {
-	color: #1E1E1E;
+	color: #1e1e1e;
 	text-decoration: none;
 	font-size: 14px;
 	padding-bottom: 2px;
@@ -359,18 +370,18 @@ a.sensei-custom-navigation__tab {
 
 a.sensei-custom-navigation__tab.active {
 	font-weight: 500;
-	border-bottom: 4px solid #007CBA;
+	border-bottom: 4px solid #007cba;
 }
 
 a.sensei-custom-navigation__tab:hover {
-	border-bottom: 4px solid #1E1E1E;
+	border-bottom: 4px solid #1e1e1e;
 }
 
 a.sensei-custom-navigation__info {
 	text-decoration: none;
 	font-size: 14px;
 
-	&:after {
+	&::after {
 		content: url(../icons/external-link.svg);
 		margin-left: 5px;
 		vertical-align: text-top;

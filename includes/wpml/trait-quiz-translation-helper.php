@@ -33,6 +33,13 @@ trait Quiz_Translation_Helper {
 			return;
 		}
 
+		// A lesson whose translation has a job but no post yet has nothing to link the quiz to.
+		// The quiz is linked when the lesson's translation completes.
+		$quiz_lesson_id = $this->get_object_id( $master_lesson_id, 'lesson', false, $target_language );
+		if ( empty( $quiz_lesson_id ) ) {
+			return;
+		}
+
 		$questions       = Sensei()->quiz->get_questions( $master_quiz_id );
 		$question_id_map = array();
 		foreach ( $questions as $question ) {
@@ -44,15 +51,17 @@ trait Quiz_Translation_Helper {
 
 		// Create translations for the quiz if they don't exist.
 		$is_quiz_translated = $this->has_translation_in_language( $master_quiz_id, 'post_quiz', $target_language );
+
+		// WPML attaches the quiz copy to the translated lesson, which the translator may not be able to edit.
+		remove_filter( 'wp_insert_post_data', array( Sensei()->quiz, 'restrict_quiz_parent' ), 9 );
 		$translated_quiz_id = $is_quiz_translated
 			? $this->get_object_id( $master_quiz_id, 'quiz', false, $target_language )
 			: $this->copy_post_to_language( $master_quiz_id, $target_language, true );
+		add_filter( 'wp_insert_post_data', array( Sensei()->quiz, 'restrict_quiz_parent' ), 9, 2 );
 
 		if ( empty( $translated_quiz_id ) ) {
 			return;
 		}
-
-		$quiz_lesson_id = $this->get_object_id( $master_lesson_id, 'lesson', false, $target_language );
 
 		// Update _quiz_lesson and _lesson_quiz field.
 		update_post_meta( $translated_quiz_id, '_quiz_lesson', $quiz_lesson_id );
@@ -60,13 +69,15 @@ trait Quiz_Translation_Helper {
 
 		// The quiz copy keeps the source-language title and core's title sync
 		// never runs for translation saves; derive it from the translated lesson.
-		$quiz_lesson = $quiz_lesson_id ? get_post( $quiz_lesson_id ) : null;
+		// A quiz copied by an earlier version before its lesson was translated has no parent either.
+		$quiz_lesson = get_post( $quiz_lesson_id );
 		if ( $quiz_lesson instanceof \WP_Post ) {
 			wp_update_post(
 				array(
-					'ID'         => $translated_quiz_id,
-					'post_title' => $quiz_lesson->post_title,
-					'post_name'  => $quiz_lesson->post_name,
+					'ID'          => $translated_quiz_id,
+					'post_title'  => $quiz_lesson->post_title,
+					'post_name'   => $quiz_lesson->post_name,
+					'post_parent' => $quiz_lesson_id,
 				)
 			);
 		}

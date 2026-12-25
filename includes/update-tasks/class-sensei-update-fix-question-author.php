@@ -43,7 +43,7 @@ class Sensei_Update_Fix_Question_Author extends Sensei_Background_Job_Batch {
 		$query     = $this->get_quiz_query( $offset );
 		$remaining = $query->found_posts - $offset;
 
-		foreach ( $query->posts as $quiz ) {
+		foreach ( ( $query->posts ?? array() ) as $quiz ) {
 			Sensei()->quiz->update_quiz_author( $quiz->ID, $quiz->post_author );
 			$remaining--;
 		}

@@ -66,7 +66,7 @@ class Sensei_Import_Job_CLI extends WP_CLI_Command {
 		foreach ( $logs as $log_message ) {
 			$message = $log_message['message'];
 			if ( ! empty( $log_message['data'] ) ) {
-				$message .= ' ' . wp_json_encode( $log_message['data'] );
+				$message .= ' ' . (string) wp_json_encode( $log_message['data'] );
 			}
 
 			switch ( $log_message['level'] ) {
@@ -88,7 +88,7 @@ class Sensei_Import_Job_CLI extends WP_CLI_Command {
 	/**
 	 * Collect the files from passed arguments.
 	 *
-	 * @param array $assoc_args Arguments passed to the command.
+	 * @param array<string, string> $assoc_args Arguments passed to the command.
 	 *
 	 * @return array
 	 */
@@ -98,7 +98,13 @@ class Sensei_Import_Job_CLI extends WP_CLI_Command {
 		$file_keys = [ 'questions', 'courses', 'lessons' ];
 		foreach ( $file_keys as $file_key ) {
 			if ( ! empty( $assoc_args[ $file_key ] ) ) {
-				$file_path = getcwd() . DIRECTORY_SEPARATOR . $assoc_args[ $file_key ];
+				$file_path   = $assoc_args[ $file_key ];
+				$is_absolute = '/' === $file_path[0]
+					|| ( '\\' === DIRECTORY_SEPARATOR && path_is_absolute( str_replace( '/', '\\', $file_path ) ) );
+
+				if ( ! $is_absolute ) {
+					$file_path = getcwd() . DIRECTORY_SEPARATOR . $file_path;
+				}
 
 				if ( file_exists( $file_path ) && is_readable( $file_path ) ) {
 					$files[ $file_key ] = $file_path;

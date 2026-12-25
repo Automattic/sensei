@@ -1,6 +1,9 @@
 <?php
 
+require_once SENSEI_TEST_FRAMEWORK_DIR . '/trait-sensei-progress-insert-failure-helpers.php';
+
 class Sensei_Class_Course_Test extends WP_UnitTestCase {
+	use Sensei_Progress_Insert_Failure_Helpers;
 	use Sensei_Course_Enrolment_Test_Helpers;
 	use Sensei_Course_Enrolment_Manual_Test_Helpers;
 	use Sensei_Test_Login_Helpers;
@@ -54,6 +57,26 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 
 		// test if the global sensei quiz class is loaded
 		$this->assertTrue( isset( Sensei()->course ), 'Sensei Course class is not loaded' );
+	}
+
+	/**
+	 * Trashing a course through REST clears it as a prerequisite of other courses.
+	 *
+	 * @covers Sensei_Course::clear_prerequisite_references
+	 */
+	public function testClearPrerequisiteReferences_CourseTrashedViaRest_RemovesDependentCoursePrerequisite(): void {
+		/* Arrange. */
+		$this->login_as_admin();
+		$prerequisite_id = $this->factory->course->create();
+		$course_id       = $this->factory->course->create();
+		update_post_meta( $course_id, '_course_prerequisite', $prerequisite_id );
+
+		/* Act. */
+		$response = rest_do_request( new WP_REST_Request( 'DELETE', '/wp/v2/courses/' . $prerequisite_id ) );
+
+		/* Assert. */
+		self::assertSame( 200, $response->get_status(), 'The REST request should succeed.' );
+		self::assertFalse( metadata_exists( 'post', $course_id, '_course_prerequisite' ), 'The dependent course should no longer require the trashed course.' );
 	}
 
 	/**
@@ -259,11 +282,13 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 			]
 		);
 
-		// Add some lessons to the course.
+		// Add some lessons to the course, and one to another (unpublished) course.
 		$lesson_ids = $this->factory->lesson->create_many( 2 );
 		foreach ( $lesson_ids as $lesson_id ) {
 			add_post_meta( $lesson_id, '_lesson_course', $course_id );
 		}
+		$other_course_id = $this->factory->course->create( array( 'post_status' => 'draft' ) );
+		Sensei()->course_lessons_repository->attach_lesson( $this->factory->lesson->create(), $other_course_id );
 
 		// Publish course.
 		wp_update_post(
@@ -427,6 +452,106 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 		$this->manuallyEnrolStudentInCourse( $user_id, $course_id );
 
 		$this->assertTrue( $course_instance->can_access_course_content( $course_id, $user_id ), 'Standard users who are enrolled should have access to course content' );
+	}
+
+	/**
+	 * Completing the last lesson of a course completes the course for the student.
+	 *
+	 * @covers Sensei_Course::update_status_after_lesson_change
+	 */
+	public function testUpdateStatusAfterLessonChange_WhenLessonHadCourse_CompletesCourse() {
+		/* Arrange */
+		$course_lessons = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		$user_id        = $this->factory->user->create();
+		$progress       = Sensei()->lesson_progress_repository->create( $course_lessons['lesson_ids'][0], $user_id );
+		$progress->complete();
+		Sensei()->lesson_progress_repository->save( $progress );
+
+		/* Act */
+		Sensei()->course->update_status_after_lesson_change( $user_id, $course_lessons['lesson_ids'][0] );
+
+		/* Assert */
+		self::assertTrue( Sensei_Utils::user_completed_course( $course_lessons['course_id'], $user_id ) );
+	}
+
+	/**
+	 * Existing callers can continue after course progress creation fails.
+	 *
+	 * @dataProvider course_status_hooks
+	 * @covers Sensei_Course::update_status_after_lesson_change
+	 * @covers Sensei_Course::update_status_after_quiz_submission
+	 */
+	public function testUpdateStatusAfterLessonChange_InsertFailedWithoutGuard_DoesNotInterruptCaller( string $mode, string $hook ): void {
+		$data     = $this->factory->get_course_with_lessons( array( 'question_count' => 1 ) );
+		$user_id  = $this->factory->user->create();
+		$quiz_id  = $data['quiz_ids'][0];
+		$observed = false;
+		$observer = static function () use ( &$observed ) {
+			$observed = true;
+		};
+		update_post_meta( $quiz_id, '_quiz_lesson', $data['lesson_ids'][0] );
+		add_action( $hook, $observer, 20 );
+
+		try {
+			$this->with_failed_progress_insert(
+				$mode,
+				'course',
+				function () use ( $hook, $data, $user_id, $quiz_id ) {
+					$id = false !== strpos( $hook, 'quiz' ) ? $quiz_id : $data['lesson_ids'][0];
+					if ( 'sensei_user_quiz_grade' === $hook ) {
+						do_action( $hook, $user_id, $id, 100, 50, 'auto' );
+					} else {
+						do_action( $hook, $user_id, $id );
+					}
+
+					self::assertNull( Sensei()->course_progress_repository->get( $data['course_id'], $user_id ), 'Failed creation must not leave course progress.' );
+				}
+			);
+			self::assertTrue( $observed, 'Existing hook emitters must still reach later callbacks.' );
+		} finally {
+			remove_action( $hook, $observer, 20 );
+		}
+	}
+
+	/**
+	 * Guarded quiz actions receive failure results without changing hook arguments.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Course::update_status_after_quiz_submission
+	 */
+	public function testUpdateStatusAfterQuizSubmission_InsertFailedWithinGuard_ReportsFailure( string $mode ): void {
+		$data    = $this->factory->get_course_with_lessons( array( 'question_count' => 1 ) );
+		$user_id = $this->factory->user->create();
+		update_post_meta( $data['quiz_ids'][0], '_quiz_lesson', $data['lesson_ids'][0] );
+
+		$result = $this->with_failed_progress_insert(
+			$mode,
+			'course',
+			static function () use ( $data, $user_id ) {
+				return \Sensei\Internal\Course_Status_Updates::run(
+					static function () use ( $data, $user_id ) {
+						do_action( 'sensei_user_quiz_grade', $user_id, $data['quiz_ids'][0], 100, 50, 'auto' );
+					}
+				);
+			}
+		);
+
+		self::assertFalse( $result );
+	}
+
+	/**
+	 * Existing hook emitters across progress storage modes.
+	 *
+	 * @return array
+	 */
+	public static function course_status_hooks(): array {
+		$cases = array();
+		foreach ( self::progress_storage_modes() as $name => $arguments ) {
+			foreach ( array( 'sensei_user_lesson_end', 'sensei_user_lesson_reset', 'sensei_user_quiz_grade' ) as $hook ) {
+				$cases[ $name . ' ' . $hook ] = array( $arguments[0], $hook );
+			}
+		}
+		return $cases;
 	}
 
 	/**
@@ -938,7 +1063,8 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 	/**
 	 * A secondary query that returns courses — whether `post_type` is `course` (e.g. the Course List
 	 * block / Query Loop) or an array that includes `course` (e.g. teacher author archives, which merge
-	 * `course` into the existing post types) — must skip object term cache priming so the large
+	 * `course` into the existing post types) or `any` (e.g. Jetpack Search, which loads its results with
+	 * `post_type => any`) — must skip object term cache priming so the large
 	 * `sensei_learner` taxonomy is not loaded into memory.
 	 *
 	 * @dataProvider data_postTypesIncludingCourse
@@ -970,6 +1096,7 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 		return array(
 			'course post type'                => array( 'course' ),
 			'array of post types with course' => array( array( 'post', 'course' ) ),
+			'any post type'                   => array( 'any' ),
 		);
 	}
 
@@ -988,5 +1115,212 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 		// Assert.
 		self::assertNotFalse( $query->get( 'update_post_term_cache' ), 'Non-course queries should keep term cache priming enabled.' );
 		self::assertNotFalse( wp_cache_get( $post_id, 'category_relationships' ), 'Non-course queries should still prime the term cache.' );
+	}
+
+	/**
+	 * The lessons of a course come back in the order of their course positions, whatever their dates.
+	 *
+	 * @covers Sensei_Course::course_lessons
+	 */
+	public function testCourseLessons_PositionsStored_ReturnsTheLessonsInPositionOrder() {
+		/* Arrange. */
+		$course_id  = $this->factory->course->create();
+		$lesson_ids = array();
+		foreach ( array( 3, 1, 2 ) as $index => $position ) {
+			$lesson_ids[ $position ] = $this->factory->lesson->create(
+				array(
+					'post_date'  => '2020-01-0' . ( $index + 1 ) . ' 00:00:00',
+					'meta_input' => array(
+						'_lesson_course'       => $course_id,
+						'_order_' . $course_id => $position,
+					),
+				)
+			);
+		}
+
+		/* Act. */
+		$actual = Sensei()->course->course_lessons( $course_id, 'publish', 'ids' );
+
+		/* Assert. */
+		self::assertSame( array( $lesson_ids[1], $lesson_ids[2], $lesson_ids[3] ), $actual );
+	}
+
+	/**
+	 * A lesson whose course position is zero or empty sorts after the lessons with a position.
+	 *
+	 * @covers Sensei_Course::course_lessons
+	 * @dataProvider data_unpositionedCoursePositions
+	 *
+	 * @param string|null $position Value stored as the course position, or null for no meta.
+	 */
+	public function testCourseLessons_UnpositionedValueStored_SortsTheLessonLast( $position ) {
+		/* Arrange. */
+		$course_id  = $this->factory->course->create();
+		$meta_input = array( '_lesson_course' => $course_id );
+		if ( null !== $position ) {
+			$meta_input[ '_order_' . $course_id ] = $position;
+		}
+		$unpositioned_lesson = $this->factory->lesson->create(
+			array(
+				'post_date'  => '2020-01-01 00:00:00',
+				'meta_input' => $meta_input,
+			)
+		);
+		$positioned_lesson   = $this->factory->lesson->create(
+			array(
+				'post_date'  => '2020-01-02 00:00:00',
+				'meta_input' => array(
+					'_lesson_course'       => $course_id,
+					'_order_' . $course_id => 1,
+				),
+			)
+		);
+
+		/* Act. */
+		$actual = Sensei()->course->course_lessons( $course_id, 'publish', 'ids' );
+
+		/* Assert. */
+		self::assertSame( array( $positioned_lesson, $unpositioned_lesson ), $actual );
+	}
+
+	/**
+	 * Course position values that count as no position.
+	 *
+	 * @return array
+	 */
+	public function data_unpositionedCoursePositions() {
+		return array(
+			'no meta'      => array( null ),
+			'zero'         => array( '0' ),
+			'empty string' => array( '' ),
+		);
+	}
+
+	/**
+	 * The legacy single course page lists the lessons in the stored root lesson order.
+	 *
+	 * @covers Sensei_Course::load_single_course_lessons_query
+	 */
+	public function testLoadSingleCourseLessonsQuery_RootLessonOrderStored_QueriesTheLessonsInThatOrder() {
+		/* Arrange. */
+		global $post, $wp_query;
+		$course       = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 3,
+				'question_count' => 0,
+			)
+		);
+		$lesson_order = array_reverse( $course['lesson_ids'] );
+		Sensei()->course_lessons_repository->set_root_lesson_order( $course['course_id'], $lesson_order );
+		$post = get_post( $course['course_id'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		/* Act. */
+		Sensei_Course::load_single_course_lessons_query();
+		$actual = wp_list_pluck( $wp_query->posts, 'ID' );
+
+		/* Assert. */
+		self::assertSame( $lesson_order, $actual );
+	}
+
+	/**
+	 * Without a stored root lesson order, the legacy single course page lists the lessons of that course only.
+	 *
+	 * @covers Sensei_Course::load_single_course_lessons_query
+	 */
+	public function testLoadSingleCourseLessonsQuery_NoRootLessonOrderStored_QueriesTheCourseLessonsOnly() {
+		/* Arrange. */
+		global $post, $wp_query;
+		$course = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 2,
+				'question_count' => 0,
+			)
+		);
+		$this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		Sensei()->course_lessons_repository->set_root_lesson_order( $course['course_id'], array() );
+		$post = get_post( $course['course_id'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		/* Act. */
+		Sensei_Course::load_single_course_lessons_query();
+
+		/* Assert. */
+		self::assertEqualsCanonicalizing( $course['lesson_ids'], wp_list_pluck( $wp_query->posts, 'ID' ) );
+	}
+
+	/**
+	 * The legacy single course page lists the course lessons outside its modules only.
+	 *
+	 * @covers Sensei_Course::load_single_course_lessons_query
+	 */
+	public function testLoadSingleCourseLessonsQuery_CourseWithModuleGiven_QueriesTheLessonsOutsideModulesOnly() {
+		/* Arrange. */
+		global $post, $wp_query;
+		$course                = $this->factory->get_course_with_lessons(
+			array(
+				'question_count' => 0,
+				'module_count'   => 1,
+			)
+		);
+		$lesson_outside_module = $this->factory->lesson->create();
+		Sensei()->course_lessons_repository->attach_lesson( $lesson_outside_module, $course['course_id'] );
+		$post = get_post( $course['course_id'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		/* Act. */
+		Sensei_Course::load_single_course_lessons_query();
+
+		/* Assert. */
+		self::assertSame( array( $lesson_outside_module ), wp_list_pluck( $wp_query->posts, 'ID' ) );
+	}
+
+	/**
+	 * The preview lesson count of a course ignores the preview lessons of other courses.
+	 *
+	 * @covers Sensei_Course::course_lesson_preview_count
+	 */
+	public function testCourseLessonPreviewCount_PreviewLessonsInTwoCoursesGiven_CountsTheCourseOnes() {
+		/* Arrange. */
+		$course       = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 2,
+				'question_count' => 0,
+			)
+		);
+		$other_course = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		update_post_meta( $course['lesson_ids'][0], '_lesson_preview', 'preview' );
+		update_post_meta( $other_course['lesson_ids'][0], '_lesson_preview', 'preview' );
+
+		/* Act. */
+		$actual = Sensei()->course->course_lesson_preview_count( $course['course_id'] );
+
+		/* Assert. */
+		self::assertSame( 1, $actual );
+	}
+
+	public function testSaveCourseNotificationMetaBox_UserWhoCannotEditTheCourseGiven_DoesNotSaveTheSetting() {
+		/* Arrange. */
+		$course_id = $this->factory->course->create( array( 'post_author' => $this->get_user_by_role( 'teacher' ) ) );
+		$this->login_as_teacher_b();
+		$_POST['_sensei_course_notification']        = wp_create_nonce( 'update-course-notification-setting' );
+		$_POST['disable_sensei_course_notification'] = 'on';
+
+		/* Act. */
+		Sensei()->course->save_course_notification_meta_box( $course_id );
+
+		/* Assert. */
+		$this->assertSame( '', get_post_meta( $course_id, 'disable_notification', true ) );
+	}
+
+	public function testSaveCourseNotificationMetaBox_CourseAuthorGiven_SavesTheSetting() {
+		/* Arrange. */
+		$course_id = $this->factory->course->create( array( 'post_author' => $this->get_user_by_role( 'teacher' ) ) );
+		$this->login_as_teacher();
+		$_POST['_sensei_course_notification']        = wp_create_nonce( 'update-course-notification-setting' );
+		$_POST['disable_sensei_course_notification'] = 'on';
+
+		/* Act. */
+		Sensei()->course->save_course_notification_meta_box( $course_id );
+
+		/* Assert. */
+		$this->assertSame( '1', get_post_meta( $course_id, 'disable_notification', true ) );
 	}
 }

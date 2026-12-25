@@ -16,6 +16,8 @@ export const areMultipleChoiceAnswersCorrect = (
 
 	return (
 		userAnswers.length === correctAnswers.length &&
-		userAnswers.every( ( answer ) => correctAnswers.includes( answer ) )
+		userAnswers.every( ( answer ) => correctAnswers.includes( answer ) ) &&
+		// Repeating one right answer must not stand in for the others.
+		correctAnswers.every( ( answer ) => userAnswers.includes( answer ) )
 	);
 };

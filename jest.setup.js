@@ -1,3 +1,5 @@
+/* global beforeAll, afterAll */
+
 /**
  * External dependencies
  */
@@ -5,10 +7,6 @@ import nock from 'nock';
 import 'whatwg-fetch';
 import { TextDecoder, TextEncoder } from 'util';
 
-/**
- * WordPress dependencies
- */
-import '@wordpress/jest-preset-default/scripts/setup-globals';
 import '@testing-library/jest-dom';
 
 if ( ! global.TextDecoder ) {
@@ -18,4 +16,11 @@ if ( ! global.TextEncoder ) {
 	global.TextEncoder = TextEncoder;
 }
 
-beforeAll( () => nock.cleanAll() );
+beforeAll( () => {
+	if ( ! nock.isActive() ) {
+		nock.activate();
+	}
+	nock.cleanAll();
+} );
+
+afterAll( () => nock.restore() );
