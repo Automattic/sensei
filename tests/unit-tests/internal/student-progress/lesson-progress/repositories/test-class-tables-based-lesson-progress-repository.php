@@ -3,18 +3,22 @@
 namespace SenseiTest\Internal\Student_Progress\Lesson_Progress\Repositories;
 
 use DateTimeImmutable;
+use Sensei\Internal\Persistence_Exception;
+use Sensei\Internal\Course_Lessons\Repositories\Course_Lessons_Repository_Interface;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Models\Lesson_Progress_Interface;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Models\Tables_Based_Lesson_Progress;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Tables_Based_Lesson_Progress_Repository;
-use Sensei_Course;
+use Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Lesson_Progress_Repository_Interface;
 use wpdb;
+
+require_once __DIR__ . '/test-class-lesson-progress-repository.php';
 
 /**
  * Tests for Tables_Based_Lesson_Progress_Repository.
  *
  * @covers \Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Tables_Based_Lesson_Progress_Repository
  */
-class Tables_Based_Lesson_Progress_Repository_Test extends \WP_UnitTestCase {
+class Tables_Based_Lesson_Progress_Repository_Test extends Lesson_Progress_Repository_Test {
 	/**
 	 * Sensei factory.
 	 *
@@ -38,8 +42,9 @@ class Tables_Based_Lesson_Progress_Repository_Test extends \WP_UnitTestCase {
 
 	public function testCreate_ParamsGiven_InsertsToWpdb(): void {
 		/* Arrange. */
-		$wpdb       = $this->createMock( wpdb::class );
-		$repository = new Tables_Based_Lesson_Progress_Repository( $wpdb );
+		$wpdb            = $this->createMock( wpdb::class );
+		$wpdb->insert_id = 1;
+		$repository      = new Tables_Based_Lesson_Progress_Repository( $wpdb );
 
 		/* Expect & Act. */
 		$wpdb
@@ -90,6 +95,25 @@ class Tables_Based_Lesson_Progress_Repository_Test extends \WP_UnitTestCase {
 			'status'    => 'in-progress',
 		];
 		self::assertSame( $expected, $this->export_progress( $progress ) );
+	}
+
+	/**
+	 * An insert response without a positive ID must not create a model.
+	 *
+	 * @covers \Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Tables_Based_Lesson_Progress_Repository::create
+	 */
+	public function testCreate_InsertReturnedWithoutId_Throws(): void {
+		$repository = $this->get_repository();
+		$this->expectException( Persistence_Exception::class );
+
+		// SELECT 1 succeeds without inserting a row, leaving no valid insert ID.
+		$this->with_failed_cached_insert(
+			$this->get_insert_table(),
+			function () use ( $repository ) {
+				$repository->create( 123, 456 );
+			},
+			'SELECT 1'
+		);
 	}
 
 	public function testGet_NotFound_ReturnsNull(): void {
@@ -615,11 +639,11 @@ class Tables_Based_Lesson_Progress_Repository_Test extends \WP_UnitTestCase {
 
 	public function testCount_ParamsGiven_ReturnsMatchingValue(): void {
 		/* Arrange. */
-		$course = $this->createMock( Sensei_Course::class );
-		$course->method( 'course_lessons' )->with( 1, 'publish', 'ids' )->willReturn( [ 2, 3, 4 ] );
+		$course_lessons_repository = $this->createMock( Course_Lessons_Repository_Interface::class );
+		$course_lessons_repository->method( 'get_lesson_ids' )->with( 1 )->willReturn( array( 2, 3, 4 ) );
 
-		$initial_course  = Sensei()->course;
-		Sensei()->course = $course;
+		$initial_course_lessons_repository  = Sensei()->course_lessons_repository;
+		Sensei()->course_lessons_repository = $course_lessons_repository;
 
 		$wpdb = $this->createMock( wpdb::class );
 		$wpdb
@@ -643,7 +667,35 @@ class Tables_Based_Lesson_Progress_Repository_Test extends \WP_UnitTestCase {
 		/* Assert. */
 		self::assertSame( 5, $actual );
 
-		Sensei()->course = $initial_course;
+		Sensei()->course_lessons_repository = $initial_course_lessons_repository;
+	}
+
+	public function testCount_LessonsHiddenByQueryFilters_CountsTheStartedLessons(): void {
+		/* Arrange. */
+		global $wpdb;
+		$course_id  = $this->factory->course->create();
+		$lesson_id  = $this->factory->lesson->create( array( 'meta_input' => array( '_lesson_course' => $course_id ) ) );
+		$user_id    = $this->factory->user->create();
+		$repository = new Tables_Based_Lesson_Progress_Repository( $wpdb );
+		$repository->create( $lesson_id, $user_id );
+
+		add_filter(
+			'posts_where',
+			function ( $where, $query ) {
+				if ( 'lesson' === $query->get( 'post_type' ) ) {
+					$where .= ' AND 1=0';
+				}
+				return $where;
+			},
+			10,
+			2
+		);
+
+		/* Act. */
+		$count = $repository->count( $course_id, $user_id );
+
+		/* Assert. */
+		self::assertSame( 1, $count );
 	}
 
 	public function testIntegrationFind_ArgumentsGiven_ReturnsMatchingProgress(): void {
@@ -753,5 +805,40 @@ class Tables_Based_Lesson_Progress_Repository_Test extends \WP_UnitTestCase {
 			'started_at'   => $progress->get_started_at()->format( 'Y-m-d H:i:s' ),
 			'completed_at' => $progress->get_completed_at()->format( 'Y-m-d H:i:s' ),
 		];
+	}
+
+	/**
+	 * Construct the tables-backed repository.
+	 *
+	 * @return Lesson_Progress_Repository_Interface The repository.
+	 */
+	protected function get_repository(): Lesson_Progress_Repository_Interface {
+		return new Tables_Based_Lesson_Progress_Repository( $GLOBALS['wpdb'] );
+	}
+
+	/**
+	 * Identify the progress insertion table.
+	 *
+	 * @return string Table name.
+	 */
+	protected function get_insert_table(): string {
+		return $GLOBALS['wpdb']->prefix . 'sensei_lms_progress';
+	}
+
+	/**
+	 * Set the timestamp used to sort table-backed progress.
+	 *
+	 * @param int    $progress_id Progress record ID.
+	 * @param string $timestamp Update time.
+	 */
+	protected function set_progress_update_time( int $progress_id, string $timestamp ): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Set a fixed timestamp because save() uses the current time.
+		$wpdb->update(
+			$this->get_insert_table(),
+			array( 'updated_at' => $timestamp ),
+			array( 'id' => $progress_id )
+		);
 	}
 }

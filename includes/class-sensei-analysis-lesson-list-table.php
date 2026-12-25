@@ -38,9 +38,9 @@ class Sensei_Analysis_Lesson_List_Table extends Sensei_List_Table {
 	 */
 	public function __construct( $lesson_id = 0, ?Reports_Listing_Service_Interface $reports_listing_service = null ) {
 		$this->lesson_id               = intval( $lesson_id );
-		$this->course_id               = intval( get_post_meta( $this->lesson_id, '_lesson_course', true ) );
+		$this->course_id               = Sensei()->course_lessons_repository->get_course_id( $this->lesson_id ) ?? 0;
 		$this->page_slug               = Sensei_Analysis::PAGE_SLUG;
-		$this->reports_listing_service = $reports_listing_service ?? ( new Progress_Query_Service_Factory() )->create_reports_listing_service();
+		$this->reports_listing_service = $reports_listing_service ?? ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )->create_reports_listing_service();
 
 		// Load Parent token into constructor
 		parent::__construct( 'analysis_lesson' );
@@ -57,7 +57,7 @@ class Sensei_Analysis_Lesson_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, string> $columns, the array of columns to use with the table
 	 */
 	function get_columns() {
 		$columns = array(
@@ -84,7 +84,7 @@ class Sensei_Analysis_Lesson_List_Table extends Sensei_List_Table {
 	 * get_columns Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, array<int, bool|string>|string> $columns, the array of columns to use with the table
 	 */
 	function get_sortable_columns() {
 		$columns = array(
@@ -114,21 +114,21 @@ class Sensei_Analysis_Lesson_List_Table extends Sensei_List_Table {
 		// Handle orderby (needs work)
 		$orderby = '';
 		if ( ! empty( $_GET['orderby'] ) ) {
-			if ( array_key_exists( esc_html( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
-				$orderby = esc_html( $_GET['orderby'] );
+			if ( array_key_exists( sensei_request_text( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
+				$orderby = sensei_request_text( $_GET['orderby'] );
 			}
 		}
 
 		// Handle order
 		$order = 'ASC';
 		if ( ! empty( $_GET['order'] ) ) {
-			$order = ( 'ASC' == strtoupper( $_GET['order'] ) ) ? 'ASC' : 'DESC';
+			$order = ( 'ASC' == strtoupper( sensei_request_text( $_GET['order'] ) ) ) ? 'ASC' : 'DESC';
 		}
 
 		// Handle search, need 4.1 version of WP to be able to restrict statuses to known post_ids
 		$search = false;
 		if ( ! empty( $_GET['s'] ) ) {
-			$search = esc_html( $_GET['s'] );
+			$search = sensei_request_text( $_GET['s'] );
 		}
 		$this->search = $search;
 
@@ -188,21 +188,21 @@ class Sensei_Analysis_Lesson_List_Table extends Sensei_List_Table {
 		// Handle orderby
 		$orderby = '';
 		if ( ! empty( $_GET['orderby'] ) ) {
-			if ( array_key_exists( esc_html( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
-				$orderby = esc_html( $_GET['orderby'] );
+			if ( array_key_exists( sensei_request_text( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
+				$orderby = sensei_request_text( $_GET['orderby'] );
 			}
 		}
 
 		// Handle order
 		$order = 'ASC';
 		if ( ! empty( $_GET['order'] ) ) {
-			$order = ( 'ASC' == strtoupper( $_GET['order'] ) ) ? 'ASC' : 'DESC';
+			$order = ( 'ASC' == strtoupper( sensei_request_text( $_GET['order'] ) ) ) ? 'ASC' : 'DESC';
 		}
 
 		// Handle search
 		$search = false;
 		if ( ! empty( $_GET['s'] ) ) {
-			$search = esc_html( $_GET['s'] );
+			$search = sensei_request_text( $_GET['s'] );
 		}
 		$this->search = $search;
 

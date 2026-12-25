@@ -72,7 +72,7 @@ function sensei_all_access( $user_id = null ) {
 		$course_id = Sensei_Utils::get_current_course();
 
 		if ( $course_id ) {
-			$teacher = (int) get_post( $course_id )->post_author;
+			$teacher = (int) get_post_field( 'post_author', $course_id, 'raw' );
 			$access  = $user_id === $teacher;
 		}
 	}
@@ -417,7 +417,7 @@ function sensei_user_login_url( string $redirect = '' ) {
 	$my_courses_page_id = Sensei()->settings->get_my_courses_page_id();
 	$page               = get_post( $my_courses_page_id );
 
-	if ( $my_courses_page_id && isset( $page->ID ) && 'page' == get_post_type( $page->ID ) ) {
+	if ( $my_courses_page_id && $page && 'page' === $page->post_type ) {
 		$my_courses_url = get_permalink( $page->ID );
 		if ( ! empty( $redirect ) ) {
 			$my_courses_url = add_query_arg( 'redirect_to', $redirect, $my_courses_url );
@@ -547,4 +547,24 @@ function sensei_log_jetpack_event( $event_name, $properties = [] ) {
  */
 function sensei_has_translation_or_is_english( $text ) {
 	return get_locale() === 'en_US' || ( function_exists( 'has_translation' ) && has_translation( $text, 'sensei-lms' ) );
+}
+
+/**
+ * Unslash and sanitize a raw request value into a plain-text string.
+ *
+ * Intended for values read from the request superglobals ($_GET/$_POST/$_REQUEST),
+ * which WordPress slashes and which may arrive as arrays. Arrays are treated as
+ * empty so the return value is always a string: callers expecting a single value
+ * get one, and array input is discarded.
+ *
+ * Do not use for data that is not slashed by WordPress (e.g. database or option
+ * values), since it runs wp_unslash() on the input.
+ *
+ * @since 4.26.4
+ *
+ * @param mixed $raw Raw request value, e.g. `$_GET['orderby'] ?? ''`.
+ * @return string The unslashed, sanitized value, or '' when an array is given.
+ */
+function sensei_request_text( $raw ): string {
+	return is_array( $raw ) ? '' : sanitize_text_field( wp_unslash( $raw ) );
 }

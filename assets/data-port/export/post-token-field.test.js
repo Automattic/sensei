@@ -57,7 +57,7 @@ describe( '<PostTokenField />', () => {
 	beforeAll( () => {
 		// FormTokenField calls scrollIntoView on the auto-selected suggestion;
 		// jsdom doesn't implement it.
-		// eslint-disable-next-line no-undef
+
 		Element.prototype.scrollIntoView = jest.fn();
 	} );
 
@@ -73,6 +73,18 @@ describe( '<PostTokenField />', () => {
 
 		expect( apiFetch.mock.calls[ 0 ][ 0 ].path ).toMatch(
 			/^\/wp\/v2\/lessons\?/
+		);
+	} );
+
+	it( 'does not request relevance ordering when there is no search term', async () => {
+		renderField( { type: 'lesson' } );
+
+		await waitFor( () => expect( apiFetch ).toHaveBeenCalled() );
+
+		// WP core rejects `orderby=relevance` without a `search` param, so the
+		// initial (empty-search) fetch must fall back to the default ordering.
+		expect( apiFetch.mock.calls[ 0 ][ 0 ].path ).not.toContain(
+			'orderby=relevance'
 		);
 	} );
 

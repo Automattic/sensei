@@ -34,6 +34,7 @@ class Sensei_Feature_Flags {
 		'production'  => [
 			'enrolment_provider_tooltip' => false,
 			'tables_based_progress'      => false,
+			'course_lessons_table'       => false,
 			'email_customization'        => true,
 			'course_outline_ai'          => true,
 			'tutor_ai'                   => true,
@@ -43,6 +44,7 @@ class Sensei_Feature_Flags {
 		'development' => [
 			'enrolment_provider_tooltip' => false,
 			'tables_based_progress'      => false,
+			'course_lessons_table'       => false,
 			'email_customization'        => true,
 			'course_outline_ai'          => true,
 			'experimental_features_ui'   => true,
@@ -67,7 +69,7 @@ class Sensei_Feature_Flags {
 	 * @since 4.16.0
 	 */
 	public function register_scripts() {
-		wp_register_script( 'sensei-feature-flags', '' ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters -- Intended, this is a placeholder script.
+		wp_register_script( 'sensei-feature-flags', false ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters -- Intended, this is a placeholder script.
 
 		wp_add_inline_script(
 			'sensei-feature-flags',
@@ -82,7 +84,7 @@ class Sensei_Feature_Flags {
 	 * @return array Default feature settings.
 	 */
 	private function get_default_feature_flags() {
-		$env = wp_get_environment_type();
+		$env = $this->get_environment_type();
 
 		/**
 		 * Filters the default feature flag settings.
@@ -98,6 +100,17 @@ class Sensei_Feature_Flags {
 			'sensei_default_feature_flag_settings',
 			static::DEFAULT_FEATURE_FLAGS[ $env ] ?? static::DEFAULT_FEATURE_FLAGS['production']
 		);
+	}
+
+	/**
+	 * Get the current WordPress environment type.
+	 *
+	 * @since 4.27.0
+	 *
+	 * @return string The current environment type.
+	 */
+	protected function get_environment_type(): string {
+		return wp_get_environment_type();
 	}
 
 	/**
@@ -134,6 +147,11 @@ class Sensei_Feature_Flags {
 			$feature_define                  = strtoupper( $full_feature_name );
 			$value                           = defined( $feature_define ) ? (bool) constant( $feature_define ) : $default_feature_flags[ $feature ];
 			$this->feature_flags[ $feature ] = $value;
+		}
+
+		if ( 'onboarding_tour' === $feature ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Feature flag hooks use the prefixed name constructed above.
+			return (bool) apply_filters_deprecated( $full_feature_name, array( $this->feature_flags[ $feature ] ), '4.26.3' );
 		}
 
 		return (bool) apply_filters( $full_feature_name, $this->feature_flags[ $feature ] );

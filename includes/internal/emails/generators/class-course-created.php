@@ -61,9 +61,8 @@ class Course_Created extends Email_Generators_Abstract {
 			return;
 		}
 
-		$course     = get_post( $course_id );
-		$teacher_id = $course->post_author;
-		$teacher    = new \WP_User( $course->post_author );
+		$teacher_id = (int) $post->post_author;
+		$teacher    = new \WP_User( $teacher_id );
 		$recipient  = get_option( 'admin_email', true );
 
 		// Don't send if the course is created by admin.
@@ -84,7 +83,7 @@ class Course_Created extends Email_Generators_Abstract {
 		$this->send_email_action(
 			[
 				$recipient => [
-					'teacher:id'          => (int) $teacher_id,
+					'teacher:id'          => $teacher_id,
 					'teacher:displayname' => $teacher->display_name,
 					'course:id'           => (int) $course_id,
 					'course:name'         => get_the_title( $course_id ),

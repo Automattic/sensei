@@ -26,7 +26,8 @@ export default class PostType {
 
 		// MAPPING THE INTERFACE
 		this.dialogCloseButton = page.locator( '[aria-label="Close dialog"]' );
-		this.addBlockButton = page.locator( '[aria-label="Add block"]' );
+		this.addBlockButton = page.getByRole( 'toolbar', { name: 'Document tools' } )
+			.getByRole( 'button', { name: /^(Block Inserter|Add block)$/i } );
 		this.searchBlock = page.locator( '[placeholder="Search"]' );
 		this.previewURL = null;
 	}
@@ -41,9 +42,14 @@ export default class PostType {
 
 	async addQueryLoop( blockName: string ): Promise< QueryLoop > {
 		await this.addBlock( blockName );
+		await this.page
+			.getByRole( 'button', { name: 'Close Block Inserter' } )
+			.click();
 
 		return new QueryLoop(
-			this.page.locator( `[aria-label="Block: ${ blockName }"]` ),
+			this.page
+				.frameLocator( '[name="editor-canvas"]' )
+				.locator( `[aria-label="Block: ${ blockName }"]` ),
 			this.page
 		);
 	}
@@ -65,18 +71,22 @@ export default class PostType {
 
 		const [ previewPage ] = await Promise.all( [
 			this.page.waitForEvent( 'popup' ),
-			this.page.locator( 'text=Preview in new tab' ).click(),
+			this.page.getByRole( 'menuitem', { name: /^Preview\b/ } ).click(),
 		] );
 		await previewPage.waitForLoadState();
 		return previewPage;
 	}
 
 	async viewPage(): Promise< Page > {
-		await this.page
-			.locator( '[aria-label="Editor publish"]' )
-			.locator( 'text=View Page' )
-			.click();
-		return this.page;
+		const [ publishedPage ] = await Promise.all( [
+			this.page.waitForEvent( 'popup' ),
+			this.page
+				.getByRole( 'region', { name: 'Editor publish' } )
+				.getByRole( 'link', { name: /^View Page\b/ } )
+				.click(),
+		] );
+
+		return publishedPage;
 	}
 
 	async saveDraft(): Promise< void > {

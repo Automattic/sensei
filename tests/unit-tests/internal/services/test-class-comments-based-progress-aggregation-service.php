@@ -3,25 +3,16 @@
 namespace SenseiTest\Internal\Services;
 
 use Sensei\Internal\Services\Comments_Based_Progress_Aggregation_Service;
+use Sensei\Internal\Services\Progress_Aggregation_Service_Interface;
+
+require_once __DIR__ . '/test-class-progress-aggregation-service.php';
 
 /**
  * Class Comments_Based_Progress_Aggregation_Service_Test.
  *
  * @covers \Sensei\Internal\Services\Comments_Based_Progress_Aggregation_Service
  */
-class Comments_Based_Progress_Aggregation_Service_Test extends \WP_UnitTestCase {
-
-	/**
-	 * Sensei factory.
-	 *
-	 * @var \Sensei_Factory
-	 */
-	private $sensei_factory;
-
-	public function setUp(): void {
-		parent::setUp();
-		$this->sensei_factory = new \Sensei_Factory();
-	}
+class Comments_Based_Progress_Aggregation_Service_Test extends \Progress_Aggregation_Service_Test {
 
 	public function testCountStatuses_LessonType_ReturnsStatusCounts(): void {
 		/* Arrange. */
@@ -193,6 +184,91 @@ class Comments_Based_Progress_Aggregation_Service_Test extends \WP_UnitTestCase 
 		/* Assert. */
 		$this->assertSame( 1, $result['complete'], 'Expected filtered user to have complete status.' );
 		$this->assertArrayNotHasKey( 'in-progress', $result, 'Excluded user status should not appear.' );
+	}
+
+	/**
+	 * Status totals count every matching comment across lessons.
+	 *
+	 * @covers \Sensei\Internal\Services\Comments_Based_Progress_Aggregation_Service::count_statuses
+	 */
+	public function testCountStatuses_RepeatedStatusesAcrossLessonsGiven_CountsEveryMatchingComment(): void {
+		global $wpdb;
+
+		$lesson_ids = $this->sensei_factory->lesson->create_many( 2 );
+		$post_ids   = array(
+			$lesson_ids[0],
+			$lesson_ids[0],
+			$lesson_ids[1],
+		);
+
+		foreach ( $post_ids as $post_id ) {
+			$this->factory->comment->create(
+				array(
+					'comment_post_ID'  => $post_id,
+					'comment_type'     => 'sensei_lesson_status',
+					'comment_approved' => 'complete',
+				)
+			);
+		}
+
+		$service = new Comments_Based_Progress_Aggregation_Service( $wpdb );
+
+		$result = $service->count_statuses( array( 'type' => 'lesson' ) );
+
+		$this->assertSame( array( 'complete' => 3 ), $result );
+	}
+
+	public function testGetLessonStudentCount_WithStudentProgress_ReturnsCount(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$user1     = $this->sensei_factory->user->create();
+		$user2     = $this->sensei_factory->user->create();
+		$lesson_id = $this->sensei_factory->lesson->create();
+
+		\Sensei_Utils::update_lesson_status( $user1, $lesson_id, 'complete' );
+		\Sensei_Utils::update_lesson_status( $user2, $lesson_id, 'in-progress' );
+
+		$service = new Comments_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->get_lesson_student_count(
+			array(
+				'post_id' => $lesson_id,
+				'type'    => 'sensei_lesson_status',
+				'status'  => 'any',
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 2, $result );
+	}
+
+	public function testGetLessonCompletionCount_WithStudentProgress_ReturnsCompletedOnly(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$user1     = $this->sensei_factory->user->create();
+		$user2     = $this->sensei_factory->user->create();
+		$lesson_id = $this->sensei_factory->lesson->create();
+
+		\Sensei_Utils::update_lesson_status( $user1, $lesson_id, 'complete' );
+		\Sensei_Utils::update_lesson_status( $user2, $lesson_id, 'in-progress' );
+
+		$service = new Comments_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->get_lesson_completion_count(
+			array(
+				'post_id' => $lesson_id,
+				'type'    => 'sensei_lesson_status',
+				'status'  => array( 'complete', 'graded', 'passed', 'failed' ),
+				'count'   => true,
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 1, $result );
 	}
 
 	/**
@@ -493,6 +569,104 @@ class Comments_Based_Progress_Aggregation_Service_Test extends \WP_UnitTestCase 
 		$this->assertSame( 1, $result['complete'], 'Completed lesson with quiz but no answers should be included by default.' );
 	}
 
+	public function testCountStatusesByUser_CourseType_ReturnsCountsGroupedByUser(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$user_a     = $this->sensei_factory->user->create();
+		$user_b     = $this->sensei_factory->user->create();
+		$course_id1 = $this->sensei_factory->course->create();
+		$course_id2 = $this->sensei_factory->course->create();
+
+		\Sensei_Utils::update_course_status( $user_a, $course_id1, 'complete' );
+		\Sensei_Utils::update_course_status( $user_a, $course_id2, 'in-progress' );
+		\Sensei_Utils::update_course_status( $user_b, $course_id1, 'in-progress' );
+
+		$service = new Comments_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->count_statuses_by_user(
+			array(
+				'type'    => 'course',
+				'user_id' => array( $user_a, $user_b ),
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 1, $result[ $user_a ]['complete'], 'User A should have one completed course.' );
+		$this->assertSame( 1, $result[ $user_a ]['in-progress'], 'User A should have one in-progress course.' );
+		$this->assertSame( 1, $result[ $user_b ]['in-progress'], 'User B should have one in-progress course.' );
+		$this->assertArrayNotHasKey( 'complete', $result[ $user_b ], 'User B should have no completed course.' );
+	}
+
+	public function testCountStatusesByUser_WithUserIdArray_FiltersToSpecifiedUsers(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$included_user = $this->sensei_factory->user->create();
+		$excluded_user = $this->sensei_factory->user->create();
+		$course_id     = $this->sensei_factory->course->create();
+
+		\Sensei_Utils::update_course_status( $included_user, $course_id, 'complete' );
+		\Sensei_Utils::update_course_status( $excluded_user, $course_id, 'in-progress' );
+
+		$service = new Comments_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->count_statuses_by_user(
+			array(
+				'type'    => 'course',
+				'user_id' => array( $included_user ),
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 1, $result[ $included_user ]['complete'], 'Requested user should be counted.' );
+		$this->assertArrayNotHasKey( $excluded_user, $result, 'User not in user_id should be excluded.' );
+	}
+
+	public function testCountStatusesByUser_TrashedCourse_ExcludedFromCounts(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$user_id   = $this->sensei_factory->user->create();
+		$published = $this->sensei_factory->course->create();
+		$trashed   = $this->sensei_factory->course->create();
+
+		\Sensei_Utils::update_course_status( $user_id, $published, 'complete' );
+		\Sensei_Utils::update_course_status( $user_id, $trashed, 'in-progress' );
+		wp_trash_post( $trashed );
+
+		$service = new Comments_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->count_statuses_by_user(
+			array(
+				'type'    => 'course',
+				'user_id' => array( $user_id ),
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 1, $result[ $user_id ]['complete'], 'Published course should be counted.' );
+		$this->assertArrayNotHasKey( 'in-progress', $result[ $user_id ], 'Trashed course should be excluded.' );
+	}
+
+	public function testCountStatusesByUser_LessonType_ReturnsEmptyArray(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$this->setExpectedIncorrectUsage( 'Sensei\Internal\Services\Comments_Based_Progress_Aggregation_Service::count_statuses_by_user' );
+
+		$service = new Comments_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->count_statuses_by_user( array( 'type' => 'lesson' ) );
+
+		/* Assert. */
+		$this->assertSame( array(), $result );
+	}
+
 	public function testCountUngradedQuizzes_NoUngradedComments_ReturnsZero(): void {
 		/* Arrange. */
 		global $wpdb;
@@ -635,5 +809,30 @@ class Comments_Based_Progress_Aggregation_Service_Test extends \WP_UnitTestCase 
 		/* Act & Assert. */
 		$this->assertSame( 1, $service->count_ungraded_quizzes( array( 'exclude_user_login_prefixes' => array( 'sensei_guest_' ) ) ), 'Matching prefix should exclude the guest user.' );
 		$this->assertSame( 2, $service->count_ungraded_quizzes( array( 'exclude_user_login_prefixes' => array( 'no_match_' ) ) ), 'Non-matching prefix should leave both users counted.' );
+	}
+
+	protected function get_service(): Progress_Aggregation_Service_Interface {
+		global $wpdb;
+		return new Comments_Based_Progress_Aggregation_Service( $wpdb );
+	}
+
+	protected function seed_progress( int $post_id, int $user_id, string $type, string $status, ?string $started_at = '2022-01-01 00:00:00', ?string $completed_at = '2022-01-02 00:00:00' ): void {
+		$comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post_id,
+				'comment_author'   => get_userdata( $user_id )->user_login,
+				'user_id'          => $user_id,
+				'comment_type'     => 'course' === $type ? 'sensei_course_status' : 'sensei_lesson_status',
+				'comment_approved' => $status,
+				'comment_date'     => $completed_at,
+			)
+		);
+		if ( null !== $started_at ) {
+			update_comment_meta( $comment_id, 'start', $started_at );
+		}
+	}
+
+	protected function seed_ungraded_quiz( int $lesson_id, int $quiz_id, int $user_id ): void {
+		$this->seed_progress( $lesson_id, $user_id, 'lesson', 'ungraded' );
 	}
 }

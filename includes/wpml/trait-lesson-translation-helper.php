@@ -28,7 +28,7 @@ trait Lesson_Translation_Helper {
 	 * @param int $new_course_id New course ID.
 	 */
 	private function update_lesson_course( $new_lesson_id, $new_course_id ) {
-		update_post_meta( $new_lesson_id, '_lesson_course', $new_course_id );
+		Sensei()->course_lessons_repository->attach_lesson( (int) $new_lesson_id, (int) $new_course_id );
 	}
 
 	/**
@@ -58,7 +58,7 @@ trait Lesson_Translation_Helper {
 			$this->sync_custom_field( $master_lesson_id, '_lesson_course' );
 		}
 
-		$this->set_lesson_order( $new_lesson_id, $master_lesson_id, $details );
+		$this->set_lesson_order( $master_lesson_id, $details );
 		$this->set_module_taxonomies( $new_lesson_id, $master_lesson_id, $details );
 	}
 
@@ -70,46 +70,83 @@ trait Lesson_Translation_Helper {
 	 * @param array $details Language details.
 	 */
 	private function set_module_taxonomies( $new_lesson_id, $master_lesson_id, $details ) {
-		$terms = wp_get_object_terms( $master_lesson_id, 'module', array( 'fields' => 'ids' ) );
-		if ( empty( $terms ) || is_wp_error( $terms ) || ! is_array( $terms ) ) {
+		$repository = Sensei()->course_lessons_repository;
+
+		// Read the original lesson's own module, not WPML's swap to the admin
+		// language, since its order is stored under the original's term. The
+		// callback is our own so that removing it leaves any other in place.
+		$disable_term_adjustment = static function (): bool {
+			return true;
+		};
+
+		add_filter( 'wpml_disable_term_adjust_id', $disable_term_adjustment );
+		$module = $repository->get_lesson_module( (int) $master_lesson_id );
+		remove_filter( 'wpml_disable_term_adjust_id', $disable_term_adjustment );
+
+		if ( ! $module ) {
 			return;
 		}
 
-		$new_terms = array();
-		foreach ( $terms as $term_id ) {
-			$term_id = (int) $term_id;
+		$term_id  = (int) $module->term_id;
+		$new_term = $this->get_object_id( $term_id, 'module', false, $details['language_code'] );
+		$repository->delete_lesson_module_order( (int) $new_lesson_id, $term_id );
 
-			$new_term = $this->get_object_id( $term_id, 'module', false, $details['language_code'] );
-			delete_post_meta( $new_lesson_id, '_order_module_' . intval( $term_id ) );
-
-			$order = get_post_meta( $master_lesson_id, '_order_module_' . intval( $term_id ), true );
-			update_post_meta( $new_lesson_id, '_order_module_' . intval( $new_term ), $order );
-			$new_terms[] = $new_term;
-		}
-
-		wp_set_object_terms( $new_lesson_id, $new_terms, 'module' );
+		$order = $repository->get_lesson_module_order( (int) $master_lesson_id, $term_id );
+		$repository->set_lesson_module_order( (int) $new_lesson_id, $new_term, $order ?? 0 );
+		$repository->set_lesson_module( (int) $new_lesson_id, $new_term );
 	}
 
 	/**
-	 * Set lesson order for the translated lesson.
+	 * Set the lesson order for the master lesson's course translation.
 	 *
-	 * @param int   $new_lesson_id New lesson ID.
 	 * @param int   $master_lesson_id Original lesson ID.
 	 * @param array $details Language details.
 	 */
-	private function set_lesson_order( $new_lesson_id, $master_lesson_id, $details ) {
-		$master_course_id = get_post_meta( $master_lesson_id, '_lesson_course', true );
+	private function set_lesson_order( $master_lesson_id, $details ) {
+		$master_course_id = Sensei()->course_lessons_repository->get_course_id( (int) $master_lesson_id );
 		if ( ! $master_course_id ) {
 			return;
 		}
 
-		$order = (int) get_post_meta( $master_lesson_id, '_order_' . $master_course_id, true );
-
 		$new_course_id = $this->get_object_id( $master_course_id, 'course', false, $details['language_code'] );
-		if ( ! $new_course_id ) {
+		if ( ! $new_course_id || $new_course_id === $master_course_id ) {
 			return;
 		}
 
-		update_post_meta( $new_lesson_id, '_order_' . $new_course_id, $order );
+		$this->sync_course_lesson_order( $master_course_id, $new_course_id, $details['language_code'] );
+	}
+
+	/**
+	 * Mirror the master course's lesson order onto the translated course.
+	 *
+	 * Copying the order meta only to the lesson being translated is not enough:
+	 * lessons translated before this sync existed (or through flows that never
+	 * ran it, like the WordPress editor or WPML duplicates) have no
+	 * `_order_{course_id}` meta and fall back to the end of the course, so a
+	 * newly translated lesson would jump in front of all of them. Rewriting the
+	 * order of every lesson keeps the translated course consistent with the
+	 * master regardless of how each translation was created.
+	 *
+	 * @param int    $master_course_id Original course ID.
+	 * @param int    $new_course_id    Translated course ID.
+	 * @param string $language_code    Language of the translated course.
+	 */
+	private function sync_course_lesson_order( $master_course_id, $new_course_id, $language_code ) {
+		// Translations of the master course's lessons, in the master's order.
+		$lesson_ids = array();
+		foreach ( array_map( 'intval', Sensei()->course->course_lessons( $master_course_id, 'any', 'ids' ) ) as $master_lesson_id ) {
+			$translated_lesson_id = $this->get_object_id( $master_lesson_id, 'lesson', false, $language_code );
+			if ( $translated_lesson_id && $translated_lesson_id !== $master_lesson_id ) {
+				$lesson_ids[] = (int) $translated_lesson_id;
+			}
+		}
+
+		// Lessons of the translated course with no counterpart in the master
+		// course keep their current relative order, after the mirrored ones.
+		$lesson_ids = array_merge( $lesson_ids, array_map( 'intval', Sensei()->course->course_lessons( $new_course_id, 'any', 'ids' ) ) );
+
+		foreach ( array_values( array_unique( $lesson_ids ) ) as $index => $lesson_id ) {
+			Sensei()->course_lessons_repository->set_lesson_order( $lesson_id, (int) $new_course_id, $index + 1 );
+		}
 	}
 }

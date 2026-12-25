@@ -1,5 +1,7 @@
 body.post-type-question {
-	.edit-post-visual-editor__post-title-wrapper, .editor-post-title {
+
+	.edit-post-visual-editor__post-title-wrapper,
+	.editor-post-title {
 		display: none;
 	}
 
@@ -7,7 +9,8 @@ body.post-type-question {
 		display: none;
 	}
 
-	.editor-styles-wrapper {
+	.editor-styles-wrapper,
+	&.editor-styles-wrapper {
 		padding: 64px 0;
 	}
 }

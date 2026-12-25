@@ -472,7 +472,7 @@ abstract class Sensei_Usage_Tracking_Base {
 	 * @return string
 	 */
 	private function get_site_id() {
-		return str_replace( 'www.', '', wp_parse_url( site_url(), PHP_URL_HOST ) );
+		return str_replace( 'www.', '', (string) wp_parse_url( site_url(), PHP_URL_HOST ) );
 	}
 
 	/**

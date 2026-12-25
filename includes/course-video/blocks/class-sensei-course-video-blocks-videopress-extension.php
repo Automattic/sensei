@@ -64,7 +64,7 @@ class Sensei_Course_Video_Blocks_VideoPress_Extension extends Sensei_Course_Vide
 	protected function is_supported( string $url ): bool {
 		_deprecated_function( __METHOD__, '4.6.4' );
 
-		$host = wp_parse_url( $url, PHP_URL_HOST );
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
 
 		return strpos( $host, 'videopress.com' ) !== false || strpos( $host, 'video.wordpress.com' ) !== false;
 	}

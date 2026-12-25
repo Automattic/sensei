@@ -1,7 +1,7 @@
 <?php
 
 class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
-	use Sensei_Test_Login_Helpers, Sensei_HPPS_Helpers;
+	use Sensei_Test_Login_Helpers, Sensei_HPPS_Helpers, Sensei_Test_Redirect_Helpers;
 
 	/**
 	 * Factory object.
@@ -34,7 +34,9 @@ class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
 	 */
 	public function tearDown(): void {
 		parent::tearDown();
+		unset( $_REQUEST['form'], $_REQUEST['_wpnonce'], $_REQUEST['_wp_http_referer'], $_REQUEST['log'], $_REQUEST['pwd'], $_REQUEST['redirect_to'], $_SERVER['HTTP_REFERER'] );
 		$this->factory->tearDown();
+		unset( $GLOBALS['wp_rest_server'] );
 
 		// remove all courses
 		$lessons = get_posts( 'post_type=course' );
@@ -205,7 +207,7 @@ class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
 	/**
 	 * Testing Sensei_Teacher::update_course_modules_author
 	 * Test to see if the lessons in the course was assigned to
-	 * a new author.
+	 * a new author and keep their order in the new modules.
 	 *
 	 * @since 1.8.0
 	 */
@@ -252,6 +254,8 @@ class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
 			wp_set_object_terms( $lesson_id, $test_module_2['term_id'], 'module', false );
 		}
 
+		Sensei()->course_lessons_repository->set_lesson_module_order( $lesson_in_module_1[0], $test_module_1['term_id'], 1 );
+
 		// Do the update changing the author
 		Sensei_Teacher::update_course_modules_author( $test_course_id, $test_teacher_id );
 
@@ -264,6 +268,10 @@ class Sensei_Class_Teacher_Test extends WP_UnitTestCase {
 			$this->assertEquals( $expected_module_1_slug, $term_after_update[0]->slug, 'Lesson module was not updated, ID: ' . $lesson_id );
 
 		}
+
+		$new_module_1_id = Sensei()->course_lessons_repository->get_lesson_module( $lesson_in_module_1[0] )->term_id;
+		$this->assertSame( 1, Sensei()->course_lessons_repository->get_lesson_module_order( $lesson_in_module_1[0], $new_module_1_id ), 'The lesson should keep its order in the new module.' );
+		$this->assertNull( Sensei()->course_lessons_repository->get_lesson_module_order( $lesson_in_module_1[0], $test_module_1['term_id'] ), 'The lesson order in the old module should have been deleted.' );
 
 		// do the lessons for module 2 group now belong to ta new module term with the new teacher as owner?
 		$expected_module_2_slug = $test_teacher_id . '-' . str_ireplace( ' ', '-', strtolower( trim( 'Lesson Test Module 2' ) ) );
@@ -689,5 +697,163 @@ AND comments.comment_type = 'sensei_course_status'";
 		}
 
 		$this->assertSame( array( $own_learner ), $learner_ids, 'Only learners from the teacher-owned course should be exported.' );
+	}
+
+	/**
+	 * Teachers who log in on the My Courses page are redirected to the dashboard once the login finishes.
+	 *
+	 * @covers Sensei_Teacher::teacher_login_redirect
+	 */
+	public function testTeacherLoginRedirect_TeacherLoggedInOnMyCoursesPageGiven_RedirectsToDashboard() {
+		/* Arrange. */
+		$this->factory->user->create(
+			array(
+				'role'       => 'teacher',
+				'user_login' => 'teacher_login_redirect',
+				'user_pass'  => 'password',
+			)
+		);
+		$my_courses_page_id = $this->factory->post->create( array( 'post_type' => 'page' ) );
+		Sensei()->settings->set( 'my_course_page', $my_courses_page_id );
+		$my_courses_url = get_permalink( $my_courses_page_id );
+
+		wp_set_current_user( 0 );
+		$_SERVER['HTTP_REFERER']      = $my_courses_url;
+		$_REQUEST['form']             = 'sensei-login';
+		$_REQUEST['_wpnonce']         = wp_create_nonce( 'sensei-login' );
+		$_REQUEST['_wp_http_referer'] = $my_courses_url;
+		$_REQUEST['log']              = 'teacher_login_redirect';
+		$_REQUEST['pwd']              = 'password';
+
+		$this->prevent_wp_redirect();
+
+		// Stands in for Two Factor, which shows its code screen from a later `wp_login` handler.
+		$later_login_handler_ran = false;
+		$later_login_handler     = function () use ( &$later_login_handler_ran ) {
+			$later_login_handler_ran = true;
+		};
+		add_action( 'wp_login', $later_login_handler, PHP_INT_MAX );
+
+		/* Act. */
+		$redirect_url = null;
+		try {
+			Sensei()->frontend->sensei_handle_login_request();
+		} catch ( Sensei_WP_Redirect_Exception $e ) {
+			$redirect_url = $e->getMessage();
+		}
+
+		/* Assert. */
+		remove_action( 'wp_login', $later_login_handler, PHP_INT_MAX );
+		$this->assertTrue( $later_login_handler_ran, 'Later login handlers should run.' );
+		$this->assertSame( admin_url(), $redirect_url, 'The teacher should be redirected to the dashboard.' );
+	}
+
+	public function testRestrictCommentModerationCapability_TeacherOutsideTheAdminGiven_DeniesModerateComments() {
+		/* Arrange. */
+		$this->login_as_teacher();
+		set_current_screen( 'front' );
+
+		/* Act. */
+		$actual = current_user_can( 'moderate_comments' );
+
+		/* Assert. */
+		$this->assertFalse( $actual );
+	}
+
+	public function testRestrictCommentModerationCapability_TeacherOnTheCommentsScreenGiven_AllowsModerateComments() {
+		/* Arrange. */
+		$this->login_as_teacher();
+		set_current_screen( 'edit-comments' );
+		$GLOBALS['pagenow'] = 'edit-comments.php';
+
+		/* Act. */
+		$actual = current_user_can( 'moderate_comments' );
+
+		/* Clean up & Assert. */
+		unset( $GLOBALS['pagenow'] );
+		$this->assertTrue( $actual );
+	}
+
+	public function testRestrictCommentModerationCapability_TeacherOnAnotherAdminScreenGiven_DeniesModerateComments() {
+		/* Arrange. */
+		$this->login_as_teacher();
+		set_current_screen( 'edit-post' );
+		$GLOBALS['pagenow'] = 'edit.php';
+
+		/* Act. */
+		$actual = current_user_can( 'moderate_comments' );
+
+		/* Clean up & Assert. */
+		unset( $GLOBALS['pagenow'] );
+		$this->assertFalse( $actual );
+	}
+
+	public function testRestrictCommentModerationCapability_TeacherWhoIsAlsoAnEditorGiven_KeepsModerateComments() {
+		/* Arrange. */
+		$this->login_as_editor();
+		wp_get_current_user()->add_role( 'teacher' );
+		set_current_screen( 'edit-post' );
+		$GLOBALS['pagenow'] = 'edit.php';
+
+		/* Act. */
+		$actual = current_user_can( 'moderate_comments' );
+
+		/* Clean up & Assert. */
+		unset( $GLOBALS['pagenow'] );
+		wp_get_current_user()->remove_role( 'teacher' );
+		$this->assertTrue( $actual );
+	}
+
+	public function testRestrictCommentModerationCapability_TeacherWithDirectlyGrantedCapabilityGiven_KeepsModerateComments() {
+		/* Arrange. */
+		$this->login_as_teacher();
+		wp_get_current_user()->add_cap( 'moderate_comments' );
+
+		/* Act. */
+		$actual = current_user_can( 'moderate_comments' );
+
+		/* Clean up & Assert. */
+		wp_get_current_user()->remove_cap( 'moderate_comments' );
+		$this->assertTrue( $actual );
+	}
+
+	public function testRestrictCommentModerationCapability_TeacherRequestedForeignCommentInEditContextGiven_ReturnsForbidden() {
+		/* Arrange. */
+		$post_id    = $this->factory->post->create();
+		$comment_id = $this->factory->comment->create( array( 'comment_post_ID' => $post_id ) );
+		$this->login_as_teacher();
+		$request = new WP_REST_Request( 'GET', '/wp/v2/comments/' . $comment_id );
+		$request->set_param( 'context', 'edit' );
+
+		/* Act. */
+		$response = rest_do_request( $request );
+
+		/* Assert. */
+		$this->assertSame( 403, $response->get_status() );
+	}
+
+	public function testRestrictCommentModerationCapability_TeacherApprovedCommentOnOwnLessonGiven_ReturnsOk() {
+		/* Arrange. */
+		$this->login_as_teacher();
+		$lesson_id  = $this->factory->post->create(
+			array(
+				'post_type'   => 'lesson',
+				'post_author' => get_current_user_id(),
+			)
+		);
+		$comment_id = $this->factory->comment->create(
+			array(
+				'comment_post_ID'  => $lesson_id,
+				'comment_approved' => 0,
+			)
+		);
+		$request    = new WP_REST_Request( 'POST', '/wp/v2/comments/' . $comment_id );
+		$request->set_param( 'status', 'approved' );
+
+		/* Act. */
+		$response = rest_do_request( $request );
+
+		/* Assert. */
+		$this->assertSame( 200, $response->get_status() );
 	}
 }

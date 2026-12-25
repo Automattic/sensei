@@ -31,7 +31,7 @@ export const registerCourseCompletedActionsBlock = () => {
 			[ 'core/button', moreCoursesAttributes ],
 		] ),
 		attributes: {
-			contentJustification: 'center',
+			layout: { type: 'flex', justifyContent: 'center' },
 			anchor: 'course-completed-actions',
 		},
 		isActive: ( blockAttributes, variationAttributes ) =>

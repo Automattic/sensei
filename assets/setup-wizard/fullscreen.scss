@@ -37,19 +37,23 @@ body.sensei-wp-admin-fullscreen {
 	}
 
 	@media (min-width: 783px) {
+
 		#wpbody-content {
 			padding-left: 0;
 		}
 	}
 	@media (max-width: 782px) {
+
 		.wp-responsive-open #wpbody {
 			position: relative;
 			right: -14.5em;
 		}
+
 		#wpbody-content,
 		#wpcontent {
 			min-height: calc(100vh - 46px);
 		}
+
 		#wpbody {
 			padding: 0;
 		}

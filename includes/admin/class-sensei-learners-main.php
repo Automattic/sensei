@@ -5,6 +5,10 @@
  * @package sensei
  */
 
+use Sensei\Internal\Services\Progress_Query_Service_Factory;
+use Sensei\Internal\Services\Student_Management_Listing_Service_Interface;
+use Sensei\Internal\Services\Students_Item;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -20,6 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 1.3.0
  */
 class Sensei_Learners_Main extends Sensei_List_Table {
+
+	/**
+	 * Student listing service for the active progress storage.
+	 *
+	 * @var Student_Management_Listing_Service_Interface
+	 */
+	private Student_Management_Listing_Service_Interface $student_listing_service;
 
 	/**
 	 * The course id of the current view.
@@ -60,8 +71,13 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 	 * Constructor
 	 *
 	 * @since  1.6.0
+	 * @since 4.27.0 Accepts an optional student listing service.
+	 *
+	 * @param Student_Management_Listing_Service_Interface|null $student_listing_service Student listing service.
 	 */
-	public function __construct() {
+	public function __construct( ?Student_Management_Listing_Service_Interface $student_listing_service = null ) {
+		$this->student_listing_service = $student_listing_service
+			?? ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )->create_student_management_listing_service();
 
 		// phpcs:disable WordPress.Security.NonceVerification -- No data are modified.
 		if ( isset( $_GET['course_id'] ) ) {
@@ -97,14 +113,14 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		}
 
 		if ( isset( $_GET['view'] ) && in_array( $_GET['view'], array( 'lessons', 'learners' ), true ) ) {
-			$this->view = sanitize_text_field( wp_unslash( $_GET['view'] ) );
+			$this->view = sensei_request_text( $_GET['view'] );
 		} else {
 			$this->view = '';
 		}
 
 		$this->enrolment_status = 'all';
 		if ( isset( $_GET['enrolment_status'] ) ) {
-			$this->enrolment_status = sanitize_text_field( wp_unslash( $_GET['enrolment_status'] ) );
+			$this->enrolment_status = sensei_request_text( $_GET['enrolment_status'] );
 
 			$valid_enrolment_statuses = [ 'all', 'enrolled', 'unenrolled' ];
 
@@ -158,7 +174,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, string> $columns, the array of columns to use with the table
 	 */
 	public function get_columns() {
 		$columns = array();
@@ -215,7 +231,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, array<int, bool|string>|string> $columns, the array of columns to use with the table
 	 */
 	public function get_sortable_columns() {
 
@@ -270,7 +286,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		// Handle orderby.
 		$orderby = '';
 		if ( ! empty( $_GET['orderby'] ) ) {
-			$orderby_arg = sanitize_text_field( wp_unslash( $_GET['orderby'] ) );
+			$orderby_arg = sensei_request_text( $_GET['orderby'] );
 			if ( array_key_exists( $orderby_arg, $this->get_sortable_columns() ) ) {
 				$orderby = $orderby_arg;
 			}
@@ -279,7 +295,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		// Handle order.
 		$order = 'DESC';
 		if ( ! empty( $_GET['order'] ) ) {
-			$order = 'ASC' === strtoupper( sanitize_text_field( wp_unslash( $_GET['order'] ) ) ) ? 'ASC' : 'DESC';
+			$order = 'ASC' === strtoupper( sensei_request_text( $_GET['order'] ) ) ? 'ASC' : 'DESC';
 		}
 
 		// Handle category selection.
@@ -291,7 +307,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		// Handle search.
 		$search = false;
 		if ( ! empty( $_GET['s'] ) ) {
-			$search = sanitize_text_field( wp_unslash( $_GET['s'] ) );
+			$search = sensei_request_text( $_GET['s'] );
 		}
 		// phpcs:enable WordPress.Security.NonceVerification
 
@@ -352,6 +368,8 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 	 * @param object $item The current item.
 	 *
 	 * @return array Escaped column data.
+	 *
+	 * @psalm-suppress InternalProperty This global table consumes the internal student row model.
 	 */
 	protected function get_row_data( $item ) {
 		if ( ! $item ) {
@@ -367,11 +385,15 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 
 		switch ( $this->view ) {
 			case 'learners':
-				// in this case the item passed in is actually the users activity on course of lesson.
-				$user_activity = $item;
-				$post_id       = false;
-				$post_type     = false;
-				$object_type   = false;
+				/**
+				 * Student progress for this row.
+				 *
+				 * @var Students_Item $student
+				 */
+				$student     = $item;
+				$post_id     = false;
+				$post_type   = false;
+				$object_type = false;
 
 				if ( $this->lesson_id ) {
 
@@ -387,16 +409,16 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 
 				}
 
-				if ( in_array( $user_activity->comment_approved, [ 'complete', 'graded', 'passed' ], true ) ) {
+				if ( in_array( $student->status, [ 'complete', 'graded', 'passed' ], true ) ) {
 					$progress_status_html = esc_html__( 'Completed', 'sensei-lms' );
 				} else {
-					$user_not_started     = 'course' === $post_type && 0 === Sensei_Utils::user_started_lesson_count( $post_id, $user_activity->user_id );
+					$user_not_started     = 'course' === $post_type && 0 === Sensei_Utils::user_started_lesson_count( $post_id, $student->user_id );
 					$progress_status_html = $user_not_started ? esc_html__( 'Not Started', 'sensei-lms' ) : esc_html__( 'In Progress', 'sensei-lms' );
 				}
 
-				$is_user_enrolled       = Sensei_Course::is_user_enrolled( $this->course_id, $user_activity->user_id );
+				$is_user_enrolled       = Sensei_Course::is_user_enrolled( $this->course_id, $student->user_id );
 				$course_enrolment       = Sensei_Course_Enrolment::get_course_instance( $this->course_id );
-				$enrolment_results      = $course_enrolment->get_enrolment_check_results( $user_activity->user_id );
+				$enrolment_results      = $course_enrolment->get_enrolment_check_results( $student->user_id );
 				$provider_results       = $enrolment_results ? $enrolment_results->get_provider_results() : [];
 				$enrolment_tooltip_html = '';
 
@@ -428,10 +450,10 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 						esc_html( $enrolment_label ) .
 					'</span>';
 
-				$title = Sensei_Learner::get_full_name( $user_activity->user_id );
+				$title = Sensei_Learner::get_full_name( $student->user_id );
 				// translators: Placeholder is the item title/name.
 				$a_title              = sprintf( __( 'Edit &#8220;%s&#8221;', 'sensei-lms' ), $title );
-				$edit_start_date_form = $this->get_edit_start_date_form( $user_activity, $post_id, $post_type );
+				$edit_start_date_form = $this->get_edit_start_date_form( $student, $post_id, $post_type );
 
 				$actions     = [];
 				$row_actions = [];
@@ -452,7 +474,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 									'view'             => 'learners',
 									'learner_action'   => 'withdraw',
 									'course_id'        => $this->course_id,
-									'user_id'          => $user_activity->user_id,
+									'user_id'          => $student->user_id,
 									'enrolment_status' => $this->enrolment_status,
 								),
 								admin_url( 'admin.php' )
@@ -462,14 +484,14 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 
 						$row_actions[] =
 							'<span class="delete">' .
-								'<a class="learner-action delete" data-user-id="' . esc_attr( $user_activity->user_id ) . '" data-action="withdraw" ' . $providers_attr . ' href="' . esc_url( $withdraw_action_url ) . '">' .
+								'<a class="learner-action delete" data-user-id="' . esc_attr( (string) $student->user_id ) . '" data-action="withdraw" ' . $providers_attr . ' href="' . esc_url( $withdraw_action_url ) . '">' .
 									esc_html__( 'Remove Enrollment', 'sensei-lms' ) .
 								'</a>' .
 							'</span>';
 
 						$row_actions[] =
 							'<span class="delete">' .
-								'<a class="learner-async-action delete" data-user-id="' . esc_attr( $user_activity->user_id ) . '" data-action="reset_progress" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" href="#">' .
+								'<a class="learner-async-action delete" data-user-id="' . esc_attr( (string) $student->user_id ) . '" data-action="reset_progress" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" href="#">' .
 									esc_html__( 'Reset Progress', 'sensei-lms' ) .
 								'</a>' .
 							'</span>';
@@ -493,7 +515,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 									'view'             => 'learners',
 									'learner_action'   => $enrol_data_action,
 									'course_id'        => $this->course_id,
-									'user_id'          => $user_activity->user_id,
+									'user_id'          => $student->user_id,
 									'enrolment_status' => $this->enrolment_status,
 								),
 								admin_url( 'admin.php' )
@@ -503,14 +525,14 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 
 						$row_actions[] =
 							'<span>' .
-								'<a class="learner-action" data-user-id="' . esc_attr( $user_activity->user_id ) . '" data-action="' . $enrol_data_action . '" ' . $restore_providers_attr . ' href="' . esc_url( $enrol_action_url ) . '">' .
+								'<a class="learner-action" data-user-id="' . esc_attr( (string) $student->user_id ) . '" data-action="' . $enrol_data_action . '" ' . $restore_providers_attr . ' href="' . esc_url( $enrol_action_url ) . '">' .
 									$enrol_label .
 								'</a>' .
 							'</span>';
 
 						$row_actions[] =
 							'<span class="delete">' .
-								'<a class="learner-async-action delete" data-user-id="' . esc_attr( $user_activity->user_id ) . '" data-action="remove_progress" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" href="#">' .
+								'<a class="learner-async-action delete" data-user-id="' . esc_attr( (string) $student->user_id ) . '" data-action="remove_progress" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" href="#">' .
 									esc_html__( 'Remove Progress', 'sensei-lms' ) .
 								'</a>' .
 							'</span>';
@@ -519,14 +541,14 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 					// Lessons.
 					$row_actions[] =
 						'<span class="delete">' .
-							'<a class="learner-async-action delete" data-user-id="' . esc_attr( $user_activity->user_id ) . '" data-action="reset_progress" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" href="#">' .
+							'<a class="learner-async-action delete" data-user-id="' . esc_attr( (string) $student->user_id ) . '" data-action="reset_progress" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" href="#">' .
 								esc_html__( 'Reset Progress', 'sensei-lms' ) .
 							'</a>' .
 						'</span>';
 
 					$row_actions[] =
 						'<span class="delete">' .
-							'<a class="learner-async-action delete" data-user-id="' . esc_attr( $user_activity->user_id ) . '" data-action="remove_progress" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" href="#">' .
+							'<a class="learner-async-action delete" data-user-id="' . esc_attr( (string) $student->user_id ) . '" data-action="remove_progress" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" href="#">' .
 								esc_html__( 'Remove Progress', 'sensei-lms' ) .
 							'</a>' .
 						'</span>';
@@ -536,14 +558,24 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 					$actions[] = $edit_start_date_form;
 				}
 
-				$date_started = get_comment_meta( $user_activity->comment_ID, 'start', true );
-				$date_input   = '<input class="edit-date-date-picker" data-name="start-date" type="text" value="' . esc_attr( $date_started ) . '">';
+				$student_progress = null;
+				if ( $post_id ) {
+					$progress_repository = 'course' === $post_type
+						? Sensei()->course_progress_repository_factory->create()
+						: Sensei()->lesson_progress_repository_factory->create();
+					$student_progress    = $progress_repository->get( (int) $post_id, $student->user_id );
+				}
+				$student_started_at = $student_progress ? $student_progress->get_started_at() : null;
+				$date_started       = $student_started_at ? (string) wp_date( 'Y-m-d H:i:s', $student_started_at->getTimestamp() ) : '';
+				$date_input         = '<input class="edit-date-date-picker" data-name="start-date" type="text" value="' . esc_attr( $date_started ) . '">';
 
 				/**
 				 * Filter sensei_learners_main_column_data
 				 *
 				 * This filter runs on the learner management screen for a specific course.
-				 * It provides the learner row column details.
+				 * It provides the student row column details.
+				 *
+				 * @since 4.27.0 The $item argument is a Students_Item.
 				 *
 				 * @param {array}   $columns {
 				 *   @type {string}   $title             Learner name.
@@ -553,7 +585,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 				 *   @type {string}   $enrolment_status  Enrolment status.
 				 *   @type {string}   $action_buttons    Actions that can be taken for this learner.
 				 * }
-				 * @param {object}  $item       Current WP_Comment item.
+				 * @param {Students_Item} $item Current student row.
 				 * @param {int}     $post_id    Course ID.
 				 * @param {string}  $post_type  Post type.
 				 *
@@ -564,7 +596,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 					array(
 						'title'            =>
 							'<strong>' .
-								'<a class="row-title" href="' . esc_url( admin_url( 'user-edit.php?user_id=' . $user_activity->user_id ) ) . '" title="' . esc_attr( $a_title ) . '">' .
+								'<a class="row-title" href="' . esc_url( admin_url( 'user-edit.php?user_id=' . $student->user_id ) ) . '" title="' . esc_attr( $a_title ) . '">' .
 									esc_html( $title ) .
 								'</a>' .
 							'</strong>' .
@@ -572,7 +604,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 								implode( ' | ', $row_actions ) .
 							'</div>',
 						'date_started'     => $date_input,
-						'date_completed'   => ( 'complete' === $user_activity->comment_approved ) ? $user_activity->comment_date : '-',
+						'date_completed'   => ( 'complete' === $student->status ) ? $student->completed_at : '-',
 						'user_status'      => $progress_status_html,
 						'enrolment_status' => $enrolment_status_html,
 						'actions'          => implode( ' ', $actions ),
@@ -611,17 +643,20 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 
 				break;
 			case 'lessons':
-				$lesson_learners = Sensei_Utils::sensei_check_for_activity(
-					apply_filters(
-						'sensei_learners_lesson_learners',
-						array(
-							'post_id' => $item->ID,
-							'type'    => 'sensei_lesson_status',
-							'status'  => 'any',
-						)
+				$lesson_args = apply_filters(
+					'sensei_learners_lesson_learners',
+					array(
+						'post_id' => $item->ID,
+						'type'    => 'sensei_lesson_status',
+						'status'  => 'any',
 					)
 				);
-				$title           = get_the_title( $item );
+
+				$lesson_learners = $this->can_view_students( $lesson_args )
+					? $this->student_listing_service->count_students( $lesson_args )
+					: 0;
+
+				$title = get_the_title( $item );
 				// translators: Placeholder is the item title/name.
 				$a_title = sprintf( __( 'Edit &#8220;%s&#8221;', 'sensei-lms' ), $title );
 
@@ -648,7 +683,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 									esc_html( $title ) .
 								'</a>' .
 							'</strong>',
-						'num_learners' => esc_html( $lesson_learners ),
+						'num_learners' => esc_html( (string) $lesson_learners ),
 						'updated'      => esc_html( $item->post_modified ),
 						'actions'      => '<a class="button" href="' . esc_url(
 							add_query_arg(
@@ -677,17 +712,19 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 	/**
 	 * Generates the edit start date form.
 	 *
-	 * @param WP_Comment $user_activity The sensei user activity.
-	 * @param integer    $post_id       The post id.
-	 * @param string     $post_type     The post type (lesson or course).
+	 * @param Students_Item $student   The student row.
+	 * @param int           $post_id   The post ID.
+	 * @param string        $post_type The post type (lesson or course).
 	 *
 	 * @return string The form.
+	 *
+	 * @psalm-suppress InternalProperty This global table consumes the internal student row model.
 	 */
-	private function get_edit_start_date_form( $user_activity, $post_id, $post_type ) : string {
+	private function get_edit_start_date_form( Students_Item $student, $post_id, $post_type ): string {
 		$submit_button_text = __( 'Update Student', 'sensei-lms' );
 
 		return '<form class="edit-start-date">
-				<a class="edit-start-date-submit button" data-user-id="' . esc_attr( $user_activity->user_id ) . '" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '" data-comment-id="' . esc_attr( $user_activity->comment_ID ) . '">' . esc_html( $submit_button_text ) . '</a>
+				<a class="edit-start-date-submit button" data-user-id="' . esc_attr( (string) $student->user_id ) . '" data-post-id="' . esc_attr( $post_id ) . '" data-post-type="' . esc_attr( $post_type ) . '">' . esc_html( $submit_button_text ) . '</a>
 			</form>';
 	}
 
@@ -733,7 +770,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		$courses_query = new WP_Query( apply_filters( 'sensei_learners_filter_courses', $course_args ) );
 
 		$this->total_items = $courses_query->found_posts;
-		return $courses_query->posts;
+		return $courses_query->posts ?? array();
 	}
 
 	/**
@@ -756,10 +793,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		);
 
 		if ( $this->course_id ) {
-			$lesson_args['meta_query'][] = array(
-				'key'   => '_lesson_course',
-				'value' => $this->course_id,
-			);
+			$lesson_args['sensei_course'] = $this->course_id;
 		}
 
 		if ( $args['search'] ) {
@@ -769,15 +803,47 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		/**
 		 * Filter arguments for the lesson query on the student management screen.
 		 *
-		 * @hook sensei_learners_filter_lessons
+		 * @since 4.28.0
 		 *
-		 * @param {array} $lesson_args Lesson query arguments.
+		 * @hook sensei_students_filter_lessons_query_args
+		 *
+		 * @param {array} $lesson_args Lesson query arguments. The course, if any, is in the `sensei_course` argument.
 		 * @return {array} The modified arguments.
 		 */
-		$lessons_query = new WP_Query( apply_filters( 'sensei_learners_filter_lessons', $lesson_args ) );
+		$lesson_args = apply_filters( 'sensei_students_filter_lessons_query_args', $lesson_args );
+
+		if ( has_filter( 'sensei_learners_filter_lessons' ) ) {
+			// The deprecated filter gets the course in a `_lesson_course` meta clause, as it always did.
+			if ( isset( $lesson_args['sensei_course'] ) ) {
+				$lesson_args['meta_query'][] = array(
+					'key'   => '_lesson_course',
+					'value' => $lesson_args['sensei_course'],
+				);
+				unset( $lesson_args['sensei_course'] );
+			}
+
+			/**
+			 * Filter arguments for the lesson query on the student management screen.
+			 *
+			 * @deprecated 4.28.0 Use sensei_students_filter_lessons_query_args instead.
+			 *
+			 * @hook sensei_learners_filter_lessons
+			 *
+			 * @param {array} $lesson_args Lesson query arguments.
+			 * @return {array} The modified arguments.
+			 */
+			$lesson_args = apply_filters_deprecated(
+				'sensei_learners_filter_lessons',
+				array( $lesson_args ),
+				'4.28.0',
+				'sensei_students_filter_lessons_query_args'
+			);
+		}
+
+		$lessons_query = new WP_Query( $lesson_args );
 
 		$this->total_items = $lessons_query->found_posts;
-		return $lessons_query->posts;
+		return $lessons_query->posts ?? array();
 	}
 
 	/**
@@ -837,29 +903,15 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 		 */
 		$activity_args = apply_filters( 'sensei_learners_filter_users', $activity_args );
 
-		// WP_Comment_Query doesn't support SQL_CALC_FOUND_ROWS, so instead do this twice.
-		$total_learners = Sensei_Utils::sensei_check_for_activity(
-			array_merge(
-				$activity_args,
-				array(
-					'count'  => true,
-					'offset' => 0,
-					'number' => 0,
-				)
-			)
-		);
-		// Ensure we change our range to fit (in case a search threw off the pagination) - Should this be added to all views?
-		if ( $total_learners < $activity_args['offset'] ) {
-			$new_paged               = floor( $total_learners / $activity_args['number'] );
-			$activity_args['offset'] = $new_paged * $activity_args['number'];
+		if ( ! $this->can_view_students( $activity_args ) ) {
+			$this->total_items = 0;
+			return array();
 		}
-		$learners = Sensei_Utils::sensei_check_for_activity( $activity_args, true );
-		// Need to always return an array, even with only 1 item.
-		if ( ! is_array( $learners ) ) {
-			$learners = array( $learners );
-		}
-		$this->total_items = $total_learners;
-		return $learners;
+
+		$result            = $this->student_listing_service->get_students( $activity_args );
+		$this->total_items = (int) $result['total_count'];
+
+		return $result['items'];
 	}
 
 	/**
@@ -986,7 +1038,7 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 	/**
 	 * Gets the list of views available on this table.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function get_views() {
 		$menu = array();
@@ -1250,6 +1302,20 @@ class Sensei_Learners_Main extends Sensei_List_Table {
 	 */
 	public function get_view() : string {
 		return $this->view;
+	}
+
+	/**
+	 * Check access to the final course or lesson selected by activity filters.
+	 *
+	 * @param array $args Filtered student activity arguments.
+	 * @return bool Whether the current user can view students for the target.
+	 */
+	private function can_view_students( array $args ): bool {
+		$type      = 'sensei_course_status' === ( $args['type'] ?? '' ) ? 'course' : 'lesson';
+		$post_id   = (int) ( $args['post_id'] ?? 0 );
+		$post_type = get_post_type_object( $type );
+
+		return $post_id && $post_type && current_user_can( $post_type->cap->edit_post, $post_id );
 	}
 }
 

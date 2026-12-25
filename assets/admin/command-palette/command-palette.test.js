@@ -14,8 +14,15 @@ import { useSelect } from '@wordpress/data';
  */
 import CommandPalette from './command-palette';
 
-jest.mock( '@wordpress/commands' );
-jest.mock( '@wordpress/data' );
+jest.mock( '@wordpress/commands', () => ( {
+	useCommand: jest.fn(),
+	useCommandLoader: jest.fn(),
+} ) );
+jest.mock( '@wordpress/data', () =>
+	require( '../../../tests/mocks/wordpress-data' )( {
+		useSelect: jest.fn(),
+	} )
+);
 
 describe( '<CommandPalette />', () => {
 	beforeEach( () => {

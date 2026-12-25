@@ -1,0 +1,4 @@
+Significance: minor
+Type: deprecated
+
+Passing a course to `Sensei_Admin::delete_content()` is deprecated. Use `Sensei()->course->clear_prerequisite_references( $course_id )` instead.
