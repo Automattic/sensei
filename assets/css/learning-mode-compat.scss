@@ -1,7 +1,8 @@
 /*
 	This file is only loaded for classic themes that don't provide their own
-	Learning Mode customizations. Block themes inherit their styles from theme.json,
-	and themes that declare add_theme_support('sensei-learning-mode') are skipped too.
+	Learning Mode customizations. Block themes inherit their styles from
+	theme.json, and themes that declare add_theme_support('sensei-learning-mode')
+	are skipped too.
 */
 
 $breakpoint: 782px;
