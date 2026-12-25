@@ -66,6 +66,10 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 				return $course_with_lessons['lesson_ids'][0];
 			}
 
+			if ( $course_with_lessons['lesson_ids'][0] === $object_id && 'lesson' === $element_type ) {
+				return $new_lesson_id;
+			}
+
 			if ( $course_with_lessons['course_id'] === $object_id && 'course' === $element_type ) {
 				return $new_course_id;
 			}
@@ -180,6 +184,7 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 		$translated_quiz = get_post( $translated_quiz_id );
 		$this->assertSame( 'Lección 1', $translated_quiz->post_title, 'The translated quiz title should be synced from the translated lesson.' );
 		$this->assertSame( 'leccion-1', $translated_quiz->post_name, 'The translated quiz slug should be synced from the translated lesson.' );
+		$this->assertSame( $translated_lesson_id, $translated_quiz->post_parent, 'The translated quiz should be a child of the translated lesson.' );
 	}
 
 	public function testUpdateLessonTranslationsOnLessonTranslationCreated_TranslatedContentWrittenAfterCreation_UpdatesTranslatedQuestion() {
@@ -326,6 +331,73 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * A quiz or a question translated after its lesson is linked to the translated lesson's quiz.
+	 *
+	 * @covers \Sensei\WPML\Lesson_Translation::update_quiz_translations_on_quiz_or_question_translation_created
+	 *
+	 * @dataProvider providerPostTypeTranslatedAfterItsLesson
+	 *
+	 * @param string $completed_post_type Post type whose translation completes last.
+	 */
+	public function testUpdateQuizTranslationsOnQuizOrQuestionTranslationCreated_TranslationCompletedAfterTheLessonGiven_LinksTheTranslatedQuizToItsLessonAndQuestion( $completed_post_type ) {
+		/* Arrange. */
+		$course_with_lessons  = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 1,
+				'question_count' => 1,
+			)
+		);
+		$original_lesson_id   = $course_with_lessons['lesson_ids'][0];
+		$original_quiz_id     = $course_with_lessons['quiz_ids'][0];
+		$original_question_id = \Sensei()->quiz->get_questions( $original_quiz_id )[0]->ID;
+
+		$translated_ids = array(
+			'lesson'   => $this->factory->lesson->create(),
+			'quiz'     => $this->factory->quiz->create(),
+			'question' => $this->factory->post->create( array( 'post_type' => 'question' ) ),
+		);
+
+		$this->simulate_wpml_language_pair(
+			array(
+				$original_lesson_id   => $translated_ids['lesson'],
+				$original_quiz_id     => $translated_ids['quiz'],
+				$original_question_id => $translated_ids['question'],
+			)
+		);
+		// Every post already has its translation, so nothing is copied.
+		add_filter( 'wpml_element_trid', '__return_true' );
+		$existing_translations = function () {
+			return array( 'es' => new \stdClass() );
+		};
+		add_filter( 'wpml_get_element_translations', $existing_translations );
+
+		$lesson_translation = new Lesson_Translation();
+
+		/* Act. */
+		$lesson_translation->update_quiz_translations_on_quiz_or_question_translation_created( $translated_ids[ $completed_post_type ] );
+
+		/* Clean up & Assert. */
+		$this->remove_wpml_language_pair_filters();
+		remove_filter( 'wpml_element_trid', '__return_true' );
+		remove_filter( 'wpml_get_element_translations', $existing_translations );
+		$this->assertSame( $translated_ids['quiz'], (int) get_post_meta( $translated_ids['question'], '_quiz_id', true ), 'The translated question should belong to the translated quiz.' );
+		$this->assertSame( $translated_ids['lesson'], (int) get_post_meta( $translated_ids['quiz'], '_quiz_lesson', true ), 'The translated quiz should point to the translated lesson.' );
+		$this->assertSame( $translated_ids['quiz'], (int) get_post_meta( $translated_ids['lesson'], '_lesson_quiz', true ), 'The translated lesson should point to the translated quiz.' );
+	}
+
+	/**
+	 * Post types whose translation can complete after their lesson's.
+	 *
+	 * @return array
+	 */
+	public function providerPostTypeTranslatedAfterItsLesson() {
+		return array(
+			'question translated last' => array( 'question' ),
+			'quiz translated last'     => array( 'quiz' ),
+		);
+	}
+
 	public function testUpdateLessonPropertiesOnLessonDuplicated_DuplicatedLessonGiven_AttachesItToTranslatedCourse() {
 		/* Arrange. */
 		$master_course_id     = $this->factory->course->create();
@@ -349,6 +421,7 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 		/* Clean up & Assert. */
 		$this->remove_wpml_language_pair_filters();
 		$this->assertSame( $translated_course_id, (int) get_post_meta( $duplicated_lesson_id, '_lesson_course', true ) );
+		$this->assertFalse( metadata_exists( 'post', $duplicated_lesson_id, '_order_' . $master_course_id ), 'The order copied from the master lesson belongs to the master course and should be removed.' );
 	}
 
 	public function testUpdateQuizOnLessonDuplicated_DuplicatedLessonGiven_GivesItItsOwnQuiz() {
@@ -432,6 +505,60 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * A lesson duplicated by WPML lands in the translated module with the original lesson's module order.
+	 *
+	 * @covers \Sensei\WPML\Lesson_Translation::update_lesson_properties_on_lesson_duplicated
+	 * @dataProvider module_orders
+	 */
+	public function testUpdateLessonPropertiesOnLessonDuplicated_OriginalLessonInAModuleGiven_PlacesTheDuplicateInTheTranslatedModuleWithTheOriginalOrder( $original_order, $expected_order ) {
+		/* Arrange. */
+		$master_course_id     = $this->factory->course->create();
+		$translated_course_id = $this->factory->course->create();
+		$master_lesson_ids    = $this->create_course_lessons( $master_course_id, array( '2024-01-11 10:00:00' ), true );
+		$duplicated_lesson_id = $this->create_lesson_duplicate( $master_lesson_ids[0], $master_course_id );
+		$master_module_id     = $this->factory->term->create( array( 'taxonomy' => 'module' ) );
+		$translated_module_id = $this->factory->term->create( array( 'taxonomy' => 'module' ) );
+
+		$repository = Sensei()->course_lessons_repository;
+		$repository->set_lesson_module( $master_lesson_ids[0], $master_module_id );
+		if ( null !== $original_order ) {
+			$repository->set_lesson_module_order( $master_lesson_ids[0], $master_module_id, $original_order );
+			// WPML copies the original's module order onto the duplicate.
+			$repository->set_lesson_module_order( $duplicated_lesson_id, $master_module_id, $original_order );
+		}
+
+		$this->simulate_wpml_language_pair(
+			array(
+				$master_lesson_ids[0] => $duplicated_lesson_id,
+				$master_course_id     => $translated_course_id,
+			),
+			array( $master_module_id => $translated_module_id )
+		);
+
+		$lesson_translation = new Lesson_Translation();
+
+		/* Act. */
+		$lesson_translation->update_lesson_properties_on_lesson_duplicated( $master_lesson_ids[0], 'es', array(), $duplicated_lesson_id );
+
+		/* Clean up & Assert. */
+		$this->remove_wpml_language_pair_filters();
+		$this->assertSame( array( $translated_module_id ), wp_get_object_terms( $duplicated_lesson_id, 'module', array( 'fields' => 'ids' ) ), 'The duplicate should be in the translated module only.' );
+		$this->assertSame( $expected_order, get_post_meta( $duplicated_lesson_id, '_order_module_' . $translated_module_id, true ), 'The duplicate should get the original order in the translated module.' );
+		$this->assertFalse( metadata_exists( 'post', $duplicated_lesson_id, '_order_module_' . $master_module_id ), 'The order copied for the original module should be removed.' );
+	}
+
+	/**
+	 * Module order of the original lesson and the one its duplicate should get. The module archive and
+	 * the course outline list only lessons with a module order row, so a missing one gives 0.
+	 */
+	public function module_orders(): array {
+		return array(
+			'original with order'    => array( 2, '2' ),
+			'original without order' => array( null, '0' ),
+		);
+	}
+
+	/**
 	 * Create lessons attached to a course, one per post date, in the given order.
 	 *
 	 * @param int      $course_id  Course the lessons belong to.
@@ -491,8 +618,10 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 	 * map resolving each post to its counterpart in the other language.
 	 *
 	 * @param array $counterparts Map of post ID to counterpart post ID (registered in both directions).
+	 * @param array $term_counterparts Original term id => translated term id, one way only (so the stub
+	 *                                 never swaps a translated term), resolved for taxonomy element types.
 	 */
-	private function simulate_wpml_language_pair( $counterparts ) {
+	private function simulate_wpml_language_pair( $counterparts, $term_counterparts = array() ) {
 		add_filter(
 			'wpml_element_language_details',
 			function () {
@@ -513,12 +642,29 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 
 		add_filter(
 			'wpml_object_id',
-			function ( $object_id, $element_type ) use ( $map ) {
+			function ( $object_id, $element_type ) use ( $map, $term_counterparts ) {
+				if ( taxonomy_exists( $element_type ) ) {
+					return $term_counterparts[ $object_id ] ?? 0;
+				}
+
 				$counterpart_id = $map[ $object_id ] ?? 0;
 				return $counterpart_id && get_post_type( $counterpart_id ) === $element_type ? $counterpart_id : 0;
 			},
 			10,
 			2
+		);
+
+		// WPML hands back the translation of a term in the current language, which is the
+		// translation's language here, unless the adjustment is disabled through `wpml_disable_term_adjust_id`.
+		add_filter(
+			'get_term',
+			function ( $term ) use ( $term_counterparts ) {
+				if ( isset( $term_counterparts[ $term->term_id ] ) && ! apply_filters( 'wpml_disable_term_adjust_id', false, $term ) ) {
+					return get_term( $term_counterparts[ $term->term_id ], $term->taxonomy );
+				}
+
+				return $term;
+			}
 		);
 	}
 
@@ -528,6 +674,7 @@ class Lesson_Translation_Test extends \WP_UnitTestCase {
 	private function remove_wpml_language_pair_filters() {
 		remove_all_filters( 'wpml_element_language_details' );
 		remove_all_filters( 'wpml_object_id' );
+		remove_all_filters( 'get_term' );
 	}
 
 	/**

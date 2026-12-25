@@ -43,7 +43,7 @@ class Sensei_Update_Remove_Abandoned_Multiple_Question extends Sensei_Background
 		$query     = $this->get_multiple_question_query( $offset );
 		$remaining = $query->found_posts - $offset;
 
-		foreach ( $query->posts as $question ) {
+		foreach ( ( $query->posts ?? array() ) as $question ) {
 			if ( 'multiple_question' === $question->post_type && $this->is_abandoned( $question ) ) {
 				wp_delete_post( $question->ID, true );
 			}

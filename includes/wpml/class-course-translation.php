@@ -121,16 +121,17 @@ class Course_Translation {
 	 * to its translation. Lessons of the translated course with no original
 	 * are left alone.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.26.4
 	 *
 	 * @param int    $original_course_id   Original course ID.
 	 * @param int    $translated_course_id Translated course ID.
 	 * @param string $source_language_code Language code of the original course.
 	 */
 	private function detach_lessons_removed_from_original_course( $original_course_id, $translated_course_id, $source_language_code ) {
-		$original_lesson_ids = $this->get_course_lesson_ids( $original_course_id );
+		$original_lesson_ids   = Sensei()->course_lessons_repository->get_lesson_ids( (int) $original_course_id, 'any' );
+		$translated_lesson_ids = Sensei()->course_lessons_repository->get_lesson_ids( (int) $translated_course_id, 'any' );
 
-		foreach ( $this->get_course_lesson_ids( $translated_course_id ) as $translated_lesson_id ) {
+		foreach ( $translated_lesson_ids as $translated_lesson_id ) {
 			$original_lesson_id = $this->get_object_id( $translated_lesson_id, 'lesson', false, $source_language_code );
 
 			if ( ! $original_lesson_id || $original_lesson_id === $translated_lesson_id || in_array( $original_lesson_id, $original_lesson_ids, true ) ) {
@@ -148,14 +149,16 @@ class Course_Translation {
 	 * removed from it, plus the lesson's order in the course, which the
 	 * outline leaves behind.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.26.4
 	 *
 	 * @param int $lesson_id Lesson ID.
 	 * @param int $course_id Course ID.
 	 */
 	private function detach_lesson_from_course( $lesson_id, $course_id ) {
-		delete_post_meta( $lesson_id, '_lesson_course' );
-		delete_post_meta( $lesson_id, '_order_' . $course_id );
+		$repository = Sensei()->course_lessons_repository;
+
+		$repository->detach_lesson( (int) $lesson_id );
+		$repository->delete_lesson_order( (int) $lesson_id, (int) $course_id );
 
 		// WPML swaps term IDs for their translation in the current language,
 		// which during a translation job is not the lesson's language, so the
@@ -167,43 +170,10 @@ class Course_Translation {
 
 		add_filter( 'wpml_disable_term_adjust_id', $disable_term_adjustment );
 
-		$modules = get_the_terms( $lesson_id, 'module' );
-		if ( is_array( $modules ) ) {
-			foreach ( $modules as $module ) {
-				delete_post_meta( $lesson_id, '_order_module_' . $module->term_id );
-			}
-		}
-
-		wp_set_object_terms( $lesson_id, array(), 'module' );
+		$repository->delete_all_lesson_module_orders( (int) $lesson_id );
+		$repository->unset_lesson_module( (int) $lesson_id );
 
 		remove_filter( 'wpml_disable_term_adjust_id', $disable_term_adjustment );
-	}
-
-	/**
-	 * Get the IDs of the lessons attached to a course, whatever their language.
-	 *
-	 * WPML filters queries by the current language, which during a translation
-	 * job is not the language of the course, so the query runs without filters.
-	 *
-	 * @since $$next-version$$
-	 *
-	 * @param int $course_id Course ID.
-	 * @return int[]
-	 */
-	private function get_course_lesson_ids( $course_id ) {
-		$lesson_ids = get_posts(
-			array(
-				'post_type'        => 'lesson',
-				'post_status'      => 'any',
-				'numberposts'      => -1,
-				'fields'           => 'ids',
-				'suppress_filters' => true,
-				'meta_key'         => '_lesson_course', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Lessons are attached to their course by meta.
-				'meta_value'       => (int) $course_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- See above.
-			)
-		);
-
-		return array_map( 'intval', $lesson_ids );
 	}
 
 	/**
@@ -214,7 +184,7 @@ class Course_Translation {
 	 * at another language's content and a later editor save adopts it. Remapping the
 	 * stored outline right after delivery keeps every consumer of the content safe.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.26.4
 	 *
 	 * @internal
 	 *
@@ -238,7 +208,7 @@ class Course_Translation {
 	/**
 	 * Rewrite a duplicated course outline to the lesson and module IDs of the duplicate's language.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.26.4
 	 *
 	 * @internal
 	 *

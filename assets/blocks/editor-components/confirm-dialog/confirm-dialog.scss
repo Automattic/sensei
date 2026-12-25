@@ -8,10 +8,12 @@
 	&__message {
 		padding: 0 0 40px;
 	}
+
 	&__button-container {
 		display: flex;
 		justify-content: end;
 	}
+
 	&__button {
 		margin-left: 15px;
 	}
@@ -21,7 +23,7 @@
 
 		.components-modal__header-heading {
 			font-size: 1.2rem;
-			font-weight: normal;
+			font-weight: 400;
 		}
 
 		.components-button svg {

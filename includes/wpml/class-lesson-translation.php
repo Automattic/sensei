@@ -32,6 +32,8 @@ class Lesson_Translation {
 	public function init() {
 		// Update lesson properties on lesson translation created in UI.
 		add_action( 'wpml_pro_translation_completed', array( $this, 'update_lesson_translations_on_lesson_translation_created' ) );
+		// Link a quiz or a question whose translation completes after its lesson's.
+		add_action( 'wpml_pro_translation_completed', array( $this, 'update_quiz_translations_on_quiz_or_question_translation_created' ) );
 		// Run the deferred question sync when WPML writes the translated lesson content.
 		add_action( 'wp_after_insert_post', array( $this, 'update_question_translations_on_lesson_content_written' ), 10, 2 );
 		// Attach lesson duplicates to the translated course.
@@ -49,7 +51,7 @@ class Lesson_Translation {
 	 * would point at the master lesson's quiz and any edit made from the duplicate
 	 * would land on the master's quiz and questions.
 	 *
-	 * @since $$next-version$$
+	 * @since 4.26.4
 	 *
 	 * @internal
 	 *
@@ -100,6 +102,49 @@ class Lesson_Translation {
 	}
 
 	/**
+	 * Link a translated quiz or question to the translated lesson's quiz.
+	 *
+	 * A quiz or a question sent to translation together with its lesson can
+	 * complete after the lesson does. The lesson's completion could not link
+	 * a post that did not exist yet, so the links are updated again here.
+	 *
+	 * @since 4.29.0
+	 *
+	 * @internal
+	 *
+	 * @param int $new_post_id Translated quiz or question ID.
+	 */
+	public function update_quiz_translations_on_quiz_or_question_translation_created( $new_post_id ) {
+		$post_type = get_post_type( $new_post_id );
+		if ( ! in_array( $post_type, array( 'quiz', 'question', 'multiple_question' ), true ) ) {
+			return;
+		}
+
+		$details = $this->get_element_language_details( $new_post_id, $post_type );
+		if ( empty( $details['language_code'] ) || empty( $details['source_language_code'] ) ) {
+			return;
+		}
+
+		$original_id = $this->get_object_id( $new_post_id, $post_type, false, $details['source_language_code'] );
+		if ( empty( $original_id ) || $original_id === (int) $new_post_id ) {
+			return;
+		}
+
+		$original_quiz_ids = 'quiz' === $post_type
+			? array( $original_id )
+			: get_post_meta( $original_id, '_quiz_id', false );
+
+		foreach ( $original_quiz_ids as $original_quiz_id ) {
+			$original_quiz = get_post( (int) $original_quiz_id );
+			if ( ! $original_quiz || ! $original_quiz->post_parent ) {
+				continue;
+			}
+
+			$this->update_quiz_translations( $original_quiz->post_parent, $details['language_code'] );
+		}
+	}
+
+	/**
 	 * Attach a duplicated lesson to the translated course.
 	 *
 	 * WPML's duplicate flow copies custom fields verbatim, which leaves the
@@ -120,7 +165,7 @@ class Lesson_Translation {
 			return;
 		}
 
-		$master_course_id = (int) get_post_meta( $master_post_id, '_lesson_course', true );
+		$master_course_id = Sensei()->course_lessons_repository->get_course_id( (int) $master_post_id );
 		if ( ! $master_course_id ) {
 			return;
 		}
@@ -131,7 +176,7 @@ class Lesson_Translation {
 		}
 
 		// The order meta copied from the master belongs to the master course.
-		delete_post_meta( $new_lesson_id, '_order_' . $master_course_id );
+		Sensei()->course_lessons_repository->delete_lesson_order( (int) $new_lesson_id, $master_course_id );
 
 		$this->update_lesson_course( $new_lesson_id, $new_course_id );
 		$this->update_translated_lesson_properties( $new_lesson_id, $master_post_id );

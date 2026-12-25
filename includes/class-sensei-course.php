@@ -3,6 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
 
+use Sensei\Internal\Course_Status_Updates;
 use Sensei\Internal\Services\Sensei_Pro_Upsell;
 
 /**
@@ -63,6 +64,8 @@ class Sensei_Course {
 
 		add_action( 'init', [ $this, 'set_up_meta_fields' ] );
 		add_action( 'rest_api_init', [ $this, 'add_author_support' ] );
+
+		add_action( 'trash_course', array( $this, 'clear_prerequisite_references' ) );
 
 		// Admin actions
 		if ( is_admin() ) {
@@ -182,6 +185,33 @@ class Sensei_Course {
 	 */
 	public static function can_current_user_edit_course( $course_id ) {
 		return current_user_can( get_post_type_object( 'course' )->cap->edit_post, $course_id );
+	}
+
+	/**
+	 * Remove a trashed course from the prerequisites of other courses.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param int $course_id Trashed course ID.
+	 * @return void
+	 */
+	public function clear_prerequisite_references( int $course_id ): void {
+		$dependent_ids = get_posts(
+			array(
+				'post_type'      => 'course',
+				'post_status'    => 'any',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				// phpcs:disable WordPress.DB.SlowDBQuery -- Prerequisites are stored only in post meta. This lookup runs when a course is trashed.
+				'meta_key'       => '_course_prerequisite',
+				'meta_value'     => $course_id,
+				// phpcs:enable WordPress.DB.SlowDBQuery
+			)
+		);
+
+		foreach ( $dependent_ids as $dependent_id ) {
+			delete_post_meta( $dependent_id, '_course_prerequisite', $course_id );
+		}
 	}
 
 	/**
@@ -529,7 +559,7 @@ class Sensei_Course {
 					'post_status'      => 'any',
 				]
 			),
-			'author'      => absint( get_post( $course_id )->post_author ),
+			'author'      => absint( get_post_field( 'post_author', $course_id, 'raw' ) ),
 		];
 	}
 
@@ -659,10 +689,12 @@ class Sensei_Course {
 	 */
 	public function update_status_after_lesson_change( $user_id, $lesson_id ) {
 		if ( intval( $user_id ) > 0 && intval( $lesson_id ) > 0 ) {
-			$course_id = get_post_meta( $lesson_id, '_lesson_course', true );
-			if ( intval( $course_id ) > 0 ) {
+			$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $lesson_id );
+			if ( $course_id ) {
 				// Updates the Course status and it's meta data
-				Sensei_Utils::user_complete_course( $course_id, $user_id );
+				if ( false === Sensei_Utils::user_complete_course( $course_id, $user_id ) ) {
+					Course_Status_Updates::mark_failed();
+				}
 			}
 		}
 	}
@@ -872,7 +904,7 @@ class Sensei_Course {
 			$html .= '<select id="course-prerequisite-options" name="course_prerequisite" class="chosen_select widefat">' . "\n";
 			$html .= '<option value="">' . esc_html__( 'None', 'sensei-lms' ) . '</option>';
 			foreach ( $posts_array as $post_item ) {
-				$html .= '<option value="' . esc_attr( absint( $post_item->ID ) ) . '"' . selected( $post_item->ID, $select_course_prerequisite, false ) . '>' . esc_html( $post_item->post_title ) . '</option>' . "\n";
+				$html .= '<option value="' . esc_attr( (string) absint( $post_item->ID ) ) . '"' . selected( $post_item->ID, $select_course_prerequisite, false ) . '>' . esc_html( $post_item->post_title ) . '</option>' . "\n";
 			}
 			$html .= '</select>' . "\n";
 		} else {
@@ -1329,7 +1361,7 @@ class Sensei_Course {
 
 			$learner_manager = Sensei_Learner::instance();
 
-			return $learner_manager->get_enrolled_courses_query( get_current_user_id(), $base_query )->posts;
+			return $learner_manager->get_enrolled_courses_query( get_current_user_id(), $base_query )->posts ?? array();
 		}
 
 		$results_array = [];
@@ -1626,7 +1658,7 @@ class Sensei_Course {
 		 */
 		$courses_query = new WP_Query( apply_filters( 'sensei_course_count', $post_args ) );
 
-		return count( $courses_query->posts );
+		return count( $courses_query->posts ?? array() );
 	}
 
 
@@ -1660,17 +1692,10 @@ class Sensei_Course {
 			]
 		);
 
-		if ( ! isset( $query_args['meta_query'] ) ) {
-			$query_args['meta_query'] = [];
-		}
-
-		$query_args['meta_query'][] = [
-			'key'   => '_lesson_course',
-			'value' => intval( $course_id ),
-		];
+		$query_args['sensei_course'] = (int) $course_id;
 
 		$query_results = new WP_Query( $query_args );
-		$lessons       = $query_results->posts;
+		$lessons       = $query_results->posts ?? array();
 
 		// re order the lessons. This could not be done via the OR meta query as there may be lessons
 		// with the course order for a different course and this should not be included. It could also not
@@ -1681,7 +1706,7 @@ class Sensei_Course {
 			$lesson_order = array();
 			foreach ( $lessons as $lesson ) {
 
-				$order = intval( get_post_meta( $lesson->ID, '_order_' . $course_id, true ) );
+				$order = Sensei()->course_lessons_repository->get_lesson_order( $lesson->ID, (int) $course_id );
 				// for lessons with no order set it to be 10000 so that it show up at the end
 				$lesson_order[ $lesson->ID ] = $order ? $order : 100000;
 			}
@@ -1788,8 +1813,7 @@ class Sensei_Course {
 			'post_type'        => 'lesson',
 			'posts_per_page'   => -1,
 			'author'           => $author_id,
-			'meta_key'         => '_lesson_course',
-			'meta_value'       => $course_id,
+			'sensei_course'    => (int) $course_id,
 			'post_status'      => 'publish',
 			'suppress_filters' => 0,
 			'fields'           => 'ids', // less data to retrieve
@@ -1811,8 +1835,7 @@ class Sensei_Course {
 		$lesson_args   = [
 			'post_type'        => 'lesson',
 			'posts_per_page'   => -1,
-			'meta_key'         => '_lesson_course',
-			'meta_value'       => $course_id,
+			'sensei_course'    => (int) $course_id,
 			'post_status'      => 'publish',
 			'suppress_filters' => 0,
 			'fields'           => 'ids', // less data to retrieve
@@ -1838,11 +1861,8 @@ class Sensei_Course {
 			'posts_per_page'   => -1,
 			'post_status'      => 'publish',
 			'suppress_filters' => 0,
+			'sensei_course'    => (int) $course_id,
 			'meta_query'       => [
-				[
-					'key'   => '_lesson_course',
-					'value' => $course_id,
-				],
 				[
 					'key'   => '_lesson_preview',
 					'value' => 'preview',
@@ -1952,7 +1972,7 @@ class Sensei_Course {
 				'posts_per_page' => $per_page,
 			];
 			$active_courses_query = $learner_manager->get_enrolled_active_courses_query( $user->ID, $active_query_args );
-			$active_courses       = $active_courses_query->posts;
+			$active_courses       = $active_courses_query->posts ?? array();
 			$active_count         = $active_courses_query->found_posts;
 
 			$completed_query_args    = [
@@ -1961,7 +1981,7 @@ class Sensei_Course {
 				'posts_per_page' => $per_page,
 			];
 			$completed_courses_query = $learner_manager->get_enrolled_completed_courses_query( $user->ID, $completed_query_args );
-			$completed_courses       = $completed_courses_query->posts;
+			$completed_courses       = $completed_courses_query->posts ?? array();
 			$completed_count         = $completed_courses_query->found_posts;
 
 			foreach ( $active_courses as $course_item ) {
@@ -2046,7 +2066,7 @@ class Sensei_Course {
 
 					$active_html .= '<input type="hidden" name="' . esc_attr( 'woothemes_sensei_complete_course_noonce' ) . '" id="' . esc_attr( 'woothemes_sensei_complete_course_noonce' ) . '" value="' . esc_attr( wp_create_nonce( 'woothemes_sensei_complete_course_noonce' ) ) . '" />';
 
-					$active_html .= '<input type="hidden" name="course_complete_id" id="course-complete-id" value="' . esc_attr( absint( $course_item->ID ) ) . '" />';
+					$active_html .= '<input type="hidden" name="course_complete_id" id="course-complete-id" value="' . esc_attr( (string) absint( $course_item->ID ) ) . '" />';
 
 					if ( 0 < absint( count( $course_lessons ) )
 						&& Sensei()->settings->settings['course_completion'] == 'complete' ) {
@@ -2723,7 +2743,8 @@ class Sensei_Course {
 	public function save_course_notification_meta_box( $course_id ) {
 
 		if ( ! isset( $_POST['_sensei_course_notification'] )
-			|| ! wp_verify_nonce( sensei_request_text( $_POST['_sensei_course_notification'] ), 'update-course-notification-setting' ) ) {
+			|| ! wp_verify_nonce( sensei_request_text( $_POST['_sensei_course_notification'] ), 'update-course-notification-setting' )
+			|| ! current_user_can( 'edit_post', $course_id ) ) {
 			return;
 		}
 
@@ -2746,8 +2767,11 @@ class Sensei_Course {
 	 * @param integer $course_id
 	 */
 	public function the_course_free_lesson_preview( $course_id ) {
-		// Meta data
-		$course                = get_post( $course_id );
+		$course = get_post( $course_id );
+		if ( ! $course ) {
+			return;
+		}
+
 		$preview_lesson_count  = intval( Sensei()->course->course_lesson_preview_count( $course->ID ) );
 		$is_user_taking_course = self::is_user_enrolled( $course->ID, get_current_user_id() );
 
@@ -2775,9 +2799,14 @@ class Sensei_Course {
 	 * @param integer $course_id
 	 */
 	public function the_course_meta( $course_id ) {
-		$course              = get_post( $course_id );
+		$course = get_post( $course_id );
+		if ( ! $course ) {
+			return;
+		}
+
+		$author_id           = (int) $course->post_author;
 		$category_output     = get_the_term_list( $course->ID, 'course-category', '', ', ', '' );
-		$author_display_name = get_the_author_meta( 'display_name', $course->post_author );
+		$author_display_name = get_the_author_meta( 'display_name', $author_id );
 		$lesson_count        = Sensei()->course->course_lesson_count( $course_id );
 
 		if ( isset( Sensei()->settings->settings['course_author'] ) && ( Sensei()->settings->settings['course_author'] ) ) {
@@ -2786,7 +2815,7 @@ class Sensei_Course {
 					sprintf(
 						// translators: %1$s is the author posts URL, %2$s and %3$s are the author name.
 						__( 'by <a href="%1$s" title="%2$s">%3$s</a>', 'sensei-lms' ),
-						esc_url( get_author_posts_url( $course->post_author ) ),
+						esc_url( get_author_posts_url( $author_id ) ),
 						esc_attr( $author_display_name ),
 						esc_html( $author_display_name )
 					),
@@ -3041,6 +3070,10 @@ class Sensei_Course {
 	 * course listings such as the Query Loop / Course List block. Those listings do not need the learner
 	 * terms, so priming is skipped here; the remaining course taxonomies are queried lazily where rendered.
 	 *
+	 * Queries for the `any` post type are included because they can return courses too. Jetpack Search,
+	 * for example, loads the matched posts with `post_type => any` and `post__in`, so searching for a
+	 * popular course would otherwise prime every learner term of every matched course.
+	 *
 	 * @since 4.26.0
 	 *
 	 * @access private
@@ -3051,7 +3084,7 @@ class Sensei_Course {
 		// `post_type` may be a single slug or an array (e.g. teacher author archives merge
 		// `course` into the existing post types), so treat any query that can return courses as one.
 		$post_types = (array) $query->get( 'post_type' );
-		if ( ! in_array( 'course', $post_types, true ) ) {
+		if ( ! in_array( 'course', $post_types, true ) && ! in_array( 'any', $post_types, true ) ) {
 			return;
 		}
 
@@ -3559,7 +3592,7 @@ class Sensei_Course {
 		$default_title = __( 'Courses', 'sensei-lms' );
 
 		if ( Sensei()->course->course_archive_page_has_query_block() ) {
-			$archive_page_title = get_post( Sensei()->settings->get( 'course_page' ) )->post_title;
+			$archive_page_title = get_post_field( 'post_title', Sensei()->settings->get( 'course_page' ), 'raw' );
 			$default_title      = 'Courses' === $archive_page_title ? $default_title : $archive_page_title;
 		}
 
@@ -3599,12 +3632,15 @@ class Sensei_Course {
 			if ( empty( $content ) ) {
 				remove_filter( 'the_content', [ 'Sensei_Course', 'single_course_content' ] );
 				$course = get_post( get_the_ID() );
+				if ( ! $course ) {
+					return $content;
+				}
 
 				$content = apply_filters( 'the_content', $course->post_content );
 			}
 			return $content;
 		} else {
-			return '<p class="course-excerpt">' . get_post( get_the_ID() )->post_excerpt . '</p>';
+			return '<p class="course-excerpt">' . get_post_field( 'post_excerpt', get_the_ID(), 'raw' ) . '</p>';
 		}
 	}
 
@@ -3698,12 +3734,7 @@ class Sensei_Course {
 			'posts_per_page'   => 500,
 			'orderby'          => 'date',
 			'order'            => 'ASC',
-			'meta_query'       => [
-				[
-					'key'   => '_lesson_course',
-					'value' => intval( $course_id ),
-				],
-			],
+			'sensei_course'    => intval( $course_id ),
 			'suppress_filters' => 0,
 		];
 
@@ -3718,30 +3749,22 @@ class Sensei_Course {
 
 			}
 
-			$course_lesson_query_args['tax_query'] = [
-				[
-					'taxonomy' => 'module',
-					'field'    => 'id',
-					'terms'    => $terms_ids,
-					'operator' => 'NOT IN',
-				],
-			];
+			$course_lesson_query_args['sensei_module__not_in'] = $terms_ids;
 		}
 
 		// setting lesson order
-		$course_lesson_order = get_post_meta( $course_id, '_lesson_order', true );
+		$course_lesson_order = Sensei()->course_lessons_repository->get_root_lesson_order( $course_id );
 		$all_ids             = get_posts(
 			[
 				'post_type'      => 'lesson',
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
-				'meta_key'       => '_lesson_course',
-				'meta_value'     => intval( $course_id ),
+				'sensei_course'  => intval( $course_id ),
 			]
 		);
 		if ( ! empty( $course_lesson_order ) ) {
 
-			$course_lesson_query_args['post__in'] = array_merge( explode( ',', $course_lesson_order ), $all_ids );
+			$course_lesson_query_args['post__in'] = array_merge( $course_lesson_order, $all_ids );
 			$course_lesson_query_args['orderby']  = 'post__in';
 			unset( $course_lesson_query_args['order'] );
 
@@ -4301,7 +4324,7 @@ class Sensei_Course {
 			. sprintf(
 				// translators: Placeholder is the item title.
 				esc_attr__( 'You must first complete: %1$s', 'sensei-lms' ),
-				$course_title
+				esc_attr( $course_title )
 			)
 			. '">' . $course_title . '</a>';
 
@@ -4653,7 +4676,7 @@ class Sensei_Course {
 		$sensei_settings_course_page = get_post( Sensei()->settings->get( 'course_page' ) );
 
 		if (
-			$this->course_archive_page_has_query_block()
+			$sensei_settings_course_page && $this->course_archive_page_has_query_block()
 		) {
 			echo wp_kses(
 				do_blocks( $sensei_settings_course_page->post_content ),
@@ -4710,20 +4733,20 @@ class Sensei_Course {
 			return;
 		}
 
-		$my_courses_url     = null;
-		$my_courses_page_id = Sensei()->settings->get_my_courses_page_id();
-		if ( 0 < $my_courses_page_id ) {
-			$my_courses_url = get_permalink( $my_courses_page_id );
-		}
-
-		$redirect_to_url = $my_courses_url ?? home_url( '/wp-login.php' );
-
 		$redirect_after_login_url = remove_query_arg(
 			array( '_wp_http_referer', '_wpnonce' ),
 			isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''
 		);
 
-		wp_safe_redirect( add_query_arg( 'redirect_to', $redirect_after_login_url, $redirect_to_url ), 303 );
+		$my_courses_page_id = Sensei()->settings->get_my_courses_page_id();
+		if ( 0 < $my_courses_page_id && $my_courses_page_id !== $completed_page_id ) {
+			$my_courses_url  = get_permalink( $my_courses_page_id );
+			$redirect_to_url = add_query_arg( 'redirect_to', rawurlencode( $redirect_after_login_url ), $my_courses_url );
+		} else {
+			$redirect_to_url = wp_login_url( $redirect_after_login_url );
+		}
+
+		wp_safe_redirect( $redirect_to_url, 303 );
 	}
 }
 

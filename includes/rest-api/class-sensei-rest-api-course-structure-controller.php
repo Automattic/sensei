@@ -113,27 +113,33 @@ class Sensei_REST_API_Course_Structure_Controller extends \WP_REST_Controller {
 			);
 		}
 
-		if ( ! $this->can_current_user_edit_course( $course->ID ) ) {
-			return false;
+		// A malformed body has nothing to authorize; save_course_structure() rejects it with a 400.
+		$structure = $this->get_request_structure( $request ) ?? array();
+
+		return Sensei_Course_Structure::can_current_user_save( $course->ID, $structure );
+	}
+
+	/**
+	 * Get the structure from the request body.
+	 *
+	 * Both the permission check and the save read the structure through here so they always act on the
+	 * same data. Reading the raw body (rather than get_param()) means the content type cannot change what
+	 * is authorized versus what is saved.
+	 *
+	 * @since 4.26.4
+	 *
+	 * @param WP_REST_Request $request WordPress request object.
+	 *
+	 * @return array[]|null The structure, or null when the body is missing or malformed.
+	 */
+	private function get_request_structure( WP_REST_Request $request ) {
+		$input = json_decode( $request->get_body(), true );
+
+		if ( ! is_array( $input ) || ! isset( $input['structure'] ) || ! is_array( $input['structure'] ) ) {
+			return null;
 		}
 
-		$structure = (array) $request->get_param( 'structure' );
-		foreach ( $structure as $item ) {
-			$type = $item['type'] ?? null;
-			$id   = $item['id'] ?? null;
-
-			if ( ! $type || ! $id ) {
-				continue;
-			}
-
-			if ( 'lesson' === $type ) {
-				if ( ! current_user_can( 'edit_post', $id ) ) {
-					return false;
-				}
-			}
-		}
-
-		return true;
+		return $input['structure'];
 	}
 
 	/**
@@ -181,16 +187,14 @@ class Sensei_REST_API_Course_Structure_Controller extends \WP_REST_Controller {
 		$course           = $this->get_course( intval( $request->get_param( 'course_id' ) ) );
 		$course_structure = Sensei_Course_Structure::instance( $course->ID );
 
-		$input = json_decode( $request->get_body(), true );
-		if ( ! is_array( $input ) || ! isset( $input['structure'] ) || ! is_array( $input['structure'] ) ) {
+		$raw_structure = $this->get_request_structure( $request );
+		if ( null === $raw_structure ) {
 			return new WP_Error(
 				'sensei_course_structure_invalid_input',
 				__( 'Input for course structure was invalid.', 'sensei-lms' ),
 				[ 'status' => 400 ]
 			);
 		}
-
-		$raw_structure = $input['structure'];
 
 		$result = $course_structure->save( $raw_structure );
 		if ( is_wp_error( $result ) ) {
@@ -223,6 +227,11 @@ class Sensei_REST_API_Course_Structure_Controller extends \WP_REST_Controller {
 	 * @return WP_Post|null
 	 */
 	private function get_course( int $course_id ) {
+		// get_post( 0 ) falls back to the global post, which must never stand in for a course id.
+		if ( $course_id <= 0 ) {
+			return null;
+		}
+
 		$course = get_post( $course_id );
 
 		return $course ? $course : null;
