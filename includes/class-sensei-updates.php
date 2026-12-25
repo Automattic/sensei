@@ -352,7 +352,7 @@ class Sensei_Updates {
 			]
 		);
 
-		return array_map( 'intval', $query->posts );
+		return array_map( 'intval', $query->posts ?? array() );
 	}
 
 	/**

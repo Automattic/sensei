@@ -9,6 +9,7 @@ require_once SENSEI_TEST_FRAMEWORK_DIR . '/trait-sensei-course-enrolment-test-he
  */
 class Sensei_Learners_Admin_Bulk_Actions_Controller_Test extends WP_UnitTestCase {
 	use Sensei_Course_Enrolment_Test_Helpers;
+	use Sensei_Course_Enrolment_Manual_Test_Helpers;
 	use Sensei_Test_Login_Helpers;
 
 	private $controller;
@@ -18,6 +19,7 @@ class Sensei_Learners_Admin_Bulk_Actions_Controller_Test extends WP_UnitTestCase
 
 		$this->factory = new Sensei_Factory();
 		self::resetEnrolmentProviders();
+		self::resetLearnerTerms();
 
 		$this->controller = $this->getMockBuilder( Sensei_Learners_Admin_Bulk_Actions_Controller::class )
 			->setConstructorArgs( [ new Sensei_Learner_Management( '' ), Sensei_Learner::instance() ] )
@@ -279,7 +281,7 @@ class Sensei_Learners_Admin_Bulk_Actions_Controller_Test extends WP_UnitTestCase
 	 */
 	private function registerMockProvider( $mock_provider ) {
 		$property = new ReflectionProperty( 'Sensei_Course_Enrolment_Manager', 'enrolment_providers' );
-		$property->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $property );
 		$property->setValue( Sensei_Course_Enrolment_Manager::instance(), [ $mock_provider->get_id() => $mock_provider ] );
 	}
 
@@ -300,14 +302,14 @@ class Sensei_Learners_Admin_Bulk_Actions_Controller_Test extends WP_UnitTestCase
 		$mock->method( 'is_enrolled' )->willReturn( $is_enrolled );
 
 		$instances_property = new ReflectionProperty( 'Sensei_Course_Enrolment', 'instances' );
-		$instances_property->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $instances_property );
 
 		$instances               = $instances_property->getValue();
 		$instances[ $course_id ] = $mock;
-		$instances_property->setValue( $instances );
+		$instances_property->setValue( null, $instances );
 
 		$course_id_property = new ReflectionProperty( 'Sensei_Course_Enrolment', 'course_id' );
-		$course_id_property->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $course_id_property );
 		$course_id_property->setValue( $mock, $course_id );
 	}
 }

@@ -135,7 +135,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, string> $columns, the array of columns to use with the table
 	 */
 	function get_columns() {
 
@@ -206,7 +206,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, array<int, bool|string>|string> $columns, the array of columns to use with the table
 	 */
 	function get_sortable_columns() {
 
@@ -608,13 +608,14 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			'status'  => 'any',
 		);
 		/**
-		 * Filter the lesson learners activity arguments for the Course Analysis list table.
+		 * Filter the lesson student count arguments for the Course Analysis list table.
+		 * The type key remains for compatibility; the count always uses lesson status activity.
 		 *
 		 * @hook sensei_analysis_lesson_learners
 		 *
-		 * @param {array}  $lesson_args The lesson learners activity arguments.
+		 * @param {array}  $lesson_args The lesson student count arguments.
 		 * @param {object} $item The current item.
-		 * @return {array} The lesson learners activity arguments.
+		 * @return {array} Filtered lesson student count arguments.
 		 */
 		$lesson_students = $this->aggregation_service->get_lesson_student_count(
 			apply_filters( 'sensei_analysis_lesson_learners', $lesson_args, $item )
@@ -628,6 +629,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		);
 		/**
 		 * Filter the lesson completions activity arguments for the Course Analysis list table.
+		 * The count uses post_id and status. The type and count keys remain for compatibility.
 		 *
 		 * @hook sensei_analysis_lesson_completions
 		 *
@@ -769,12 +771,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			'offset'           => $args['offset'],
 			'order'            => $args['order'],
 			'orderby'          => $args['orderby'],
-			'meta_query'       => array(
-				array(
-					'key'   => '_lesson_course',
-					'value' => intval( $this->course_id ),
-				),
-			),
+			'sensei_course'    => intval( $this->course_id ),
 			'post_status'      => array( 'publish', 'private' ),
 			'suppress_filters' => 0,
 		);
@@ -785,17 +782,49 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 
 		// Using WP_Query as get_posts() doesn't support 'found_posts'
 		/**
-		 * Filter the lessons arguments for the Course Analysis list table.
+		 * Filter the lessons arguments for the lessons table of a course on the Reports screen.
 		 *
-		 * @hook sensei_analysis_course_filter_lessons
+		 * @since 4.28.0
 		 *
-		 * @param {array} $lessons_args The lessons arguments.
+		 * @hook sensei_reports_course_filter_lessons_query_args
+		 *
+		 * @param {array} $lessons_args The lessons arguments. The course is in the `sensei_course` argument.
 		 * @return {array} The lessons arguments.
 		 */
-		$lessons_query     = new WP_Query( apply_filters( 'sensei_analysis_course_filter_lessons', $lessons_args ) );
+		$lessons_args = apply_filters( 'sensei_reports_course_filter_lessons_query_args', $lessons_args );
+
+		if ( has_filter( 'sensei_analysis_course_filter_lessons' ) ) {
+			// The deprecated filter gets the course in a `_lesson_course` meta clause, as it always did.
+			if ( isset( $lessons_args['sensei_course'] ) ) {
+				$lessons_args['meta_query'][] = array(
+					'key'   => '_lesson_course',
+					'value' => $lessons_args['sensei_course'],
+				);
+				unset( $lessons_args['sensei_course'] );
+			}
+
+			/**
+			 * Filter the lessons arguments for the Course Analysis list table.
+			 *
+			 * @deprecated 4.28.0 Use sensei_reports_course_filter_lessons_query_args instead.
+			 *
+			 * @hook sensei_analysis_course_filter_lessons
+			 *
+			 * @param {array} $lessons_args The lessons arguments.
+			 * @return {array} The lessons arguments.
+			 */
+			$lessons_args = apply_filters_deprecated(
+				'sensei_analysis_course_filter_lessons',
+				array( $lessons_args ),
+				'4.28.0',
+				'sensei_reports_course_filter_lessons_query_args'
+			);
+		}
+
+		$lessons_query     = new WP_Query( $lessons_args );
 		$this->total_items = $lessons_query->found_posts;
 
-		return $lessons_query->posts;
+		return $lessons_query->posts ?? array();
 	}
 
 	/**

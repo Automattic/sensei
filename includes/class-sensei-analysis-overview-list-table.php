@@ -44,7 +44,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, string> $columns, the array of columns to use with the table
 	 */
 	function get_columns() {
 		if ( $this->columns ) {
@@ -206,15 +206,14 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, array<int, bool|string>|string> $columns, the array of columns to use with the table
 	 */
 	function get_sortable_columns() {
 
 		switch ( $this->type ) {
 			case 'courses':
 				$columns = array(
-					'title'       => array( 'title', false ),
-					'completions' => array( 'count_of_completions', false ),
+					'title' => array( 'title', false ),
 				);
 				break;
 
@@ -866,10 +865,6 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 
 		add_filter( 'posts_clauses', [ $this, 'filter_courses_by_last_activity' ] );
 		add_filter( 'posts_clauses', [ $this, 'add_days_to_completion_to_courses_queries' ] );
-		if ( isset( $args['orderby'] ) && ( 'count_of_completions' === $args['orderby'] ) ) {
-			add_filter( 'posts_orderby', array( $this, 'add_orderby_custom_field_to_non_user_query' ), 10, 2 );
-		}
-
 		/**
 		 * Filter the query arguments for courses in the Analysis Overview list table.
 		 *
@@ -882,13 +877,12 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 
 		$courses_query = new WP_Query( $course_args );
 
-		remove_filter( 'posts_orderby', array( $this, 'add_orderby_custom_field_to_non_user_query' ), 10, 2 );
 		remove_filter( 'posts_clauses', [ $this, 'filter_courses_by_last_activity' ] );
 		remove_filter( 'posts_clauses', [ $this, 'add_days_to_completion_to_courses_queries' ] );
 
 		$this->total_items = $courses_query->found_posts;
 
-		return $courses_query->posts;
+		return $courses_query->posts ?? array();
 
 	}
 
@@ -940,7 +934,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 		$lessons_query = new WP_Query( $lessons_args );
 		remove_filter( 'posts_clauses', [ $this, 'add_days_to_complete_to_lessons_query' ] );
 		$this->total_items = $lessons_query->found_posts;
-		return $lessons_query->posts;
+		return $lessons_query->posts ?? array();
 	}
 
 	/**
@@ -1543,11 +1537,7 @@ class Sensei_Analysis_Overview_List_Table extends Sensei_List_Table {
 			$lesson_ids = implode( ',', $lessons );
 		};
 
-		$default_args  = array(
-			'fields' => 'ids',
-		);
-		$modules       = wp_get_object_terms( $lessons, 'module', $default_args );
-		$modules_count = is_countable( $modules ) ? count( $modules ) : 0;
+		$modules_count = count( Sensei()->course_lessons_repository->get_lesson_module_ids( $lessons ) );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Performance improvement.
 		$lesson_completion_info                      = $wpdb->get_row(
 			$wpdb->prepare(

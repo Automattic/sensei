@@ -16,7 +16,7 @@ $MOBILE_HEADER_SIZE: 32px;
 	padding: 16px 20px;
 }
 
-.wp-block-site-logo img{
+.wp-block-site-logo img {
 	border: none;
 	max-height: $HEADER_SIZE;
 	width: auto;
@@ -40,31 +40,33 @@ $MOBILE_HEADER_SIZE: 32px;
 	box-sizing: border-box;
 }
 
-.has-global-padding{
-	padding: 0px;
+.has-global-padding {
+	padding: 0;
 }
 
 .inline-block {
 	display: inline-block;
 }
 
-.has-border-color, .has-border {
+.has-border-color,
+.has-border {
 	border-style: solid;
 }
 
-.has-text-align-center{
-	text-align:center;
+.has-text-align-center {
+	text-align: center;
 }
 
-.has-text-align-left{
-	text-align:left;
+.has-text-align-left {
+	text-align: left;
 }
 
-.has-text-align-right{
-	text-align:right;
+.has-text-align-right {
+	text-align: right;
 }
 
-.wp-element-button, .editor-styles-wrapper .wp-block-button__link {
+.wp-element-button,
+.editor-styles-wrapper .wp-block-button__link {
 	text-transform: capitalize;
 }
 
@@ -109,7 +111,7 @@ figure {
 		font-size: 15px !important;
 	}
 
-	.wp-block-site-logo img{
+	.wp-block-site-logo img {
 		max-height: $MOBILE_HEADER_SIZE !important;
 	}
 
@@ -125,14 +127,16 @@ figure {
 		text-align: center !important;
 	}
 
-	.email-notification__header, .email-notification__footer, .email-notification__content {
+	.email-notification__header,
+	.email-notification__footer,
+	.email-notification__content {
 		padding-left: 24px !important;
 		padding-right: 24px !important;
 	}
 
 	.email-notification__title {
 		margin-bottom: 32px !important;
-		padding-top: 0px !important;
+		padding-top: 0 !important;
 		font-size: 28px !important;
 	}
 
