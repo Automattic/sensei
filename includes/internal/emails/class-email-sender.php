@@ -198,8 +198,6 @@ class Email_Sender {
 	 *
 	 * @param WP_Post $email_post The email post.
 	 * @param array   $placeholders The placeholders.
-	 *
-	 * @return string
 	 */
 	public function get_email_subject( WP_Post $email_post, array $placeholders = [] ): string {
 		foreach ( $placeholders as $placeholder => $value ) {
@@ -221,8 +219,6 @@ class Email_Sender {
 	 *
 	 * @param WP_Post $email_post The email post.
 	 * @param array   $placeholders The placeholders.
-	 *
-	 * @return string
 	 */
 	public function get_email_body( WP_Post $email_post, array $placeholders = [] ): string {
 
@@ -253,8 +249,6 @@ class Email_Sender {
 	 *
 	 * @param string $content Content to replace the placeholders in.
 	 * @param array  $placeholders The placeholders.
-	 *
-	 * @return string
 	 */
 	private function replace_placeholders( string $content, array $placeholders ): string {
 		$replacements = array();
@@ -274,8 +268,6 @@ class Email_Sender {
 	 * Load the emails styles that should overwrite the Gutebenrg styles
 	 *
 	 * @internal
-	 *
-	 * @return string
 	 */
 	private function load_email_styles(): string {
 		$styles = wp_get_global_stylesheet();

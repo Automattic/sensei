@@ -347,8 +347,6 @@ class Sensei_Guest_User {
 	 * Delete a guest user and remove their course progress.
 	 *
 	 * @param int $user_id User ID.
-	 *
-	 * @return void
 	 */
 	public static function delete_guest_user( $user_id ): void {
 
@@ -503,8 +501,6 @@ class Sensei_Guest_User {
 	 * Check if the given user is a guest user.
 	 *
 	 * @param WP_User|int $user User object or ID.
-	 *
-	 * @return bool
 	 */
 	private static function is_guest_user( $user ): bool {
 		if ( is_numeric( $user ) ) {

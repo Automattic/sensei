@@ -175,8 +175,6 @@ class Email_List_Table extends Sensei_List_Table {
 	 * Get the CSS class of the row.
 	 *
 	 * @param \WP_Post $post The current item.
-	 *
-	 * @return string
 	 */
 	protected function get_row_class( $post ): string {
 		$is_published = 'publish' === get_post_status( $post );
@@ -191,8 +189,6 @@ class Email_List_Table extends Sensei_List_Table {
 	 * Get the row actions that are visible when hovering over the row.
 	 *
 	 * @param \WP_Post $post The email post.
-	 *
-	 * @return array
 	 */
 	private function get_row_actions( $post ): array {
 		$title        = _draft_or_post_title( $post );

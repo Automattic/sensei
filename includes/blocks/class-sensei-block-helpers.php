@@ -122,8 +122,6 @@ class Sensei_Block_Helpers {
 	 * and `hsl()` colours.
 	 *
 	 * @param mixed $value CSS value or declaration.
-	 *
-	 * @return bool
 	 */
 	private static function is_safe_css_value( $value ): bool {
 		return is_scalar( $value ) && ! preg_match( '/[;{}]/', (string) $value );

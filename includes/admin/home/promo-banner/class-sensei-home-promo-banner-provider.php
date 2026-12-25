@@ -13,8 +13,6 @@ class Sensei_Home_Promo_Banner_Provider {
 
 	/**
 	 * Returns all the information for the promotional banner.
-	 *
-	 * @return array
 	 */
 	public function get(): array {
 

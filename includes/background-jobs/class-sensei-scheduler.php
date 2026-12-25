@@ -47,8 +47,6 @@ class Sensei_Scheduler {
 	 * Run a stateful job.
 	 *
 	 * @param array $args The job arguments.
-	 *
-	 * @return bool
 	 */
 	public static function run_stateful_job( $args ) : bool {
 		if (

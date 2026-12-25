@@ -57,8 +57,6 @@ interface Lesson_Progress_Interface {
 	 * Returns the progress identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int;
 
@@ -66,8 +64,6 @@ interface Lesson_Progress_Interface {
 	 * Returns the lesson identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_lesson_id(): int;
 
@@ -75,8 +71,6 @@ interface Lesson_Progress_Interface {
 	 * Returns the user identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_user_id(): int;
 
@@ -84,8 +78,6 @@ interface Lesson_Progress_Interface {
 	 * Returns the lesson progress status.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_status(): ?string;
 
@@ -93,8 +85,6 @@ interface Lesson_Progress_Interface {
 	 * Returns the lesson start date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface|null
 	 */
 	public function get_started_at(): ?DateTimeInterface;
 
@@ -102,8 +92,6 @@ interface Lesson_Progress_Interface {
 	 * Returns the lesson completion date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface|null
 	 */
 	public function get_completed_at(): ?DateTimeInterface;
 
@@ -111,8 +99,6 @@ interface Lesson_Progress_Interface {
 	 * Returns if the lesson progress is complete.
 	 *
 	 * @internal
-	 *
-	 * @return bool
 	 */
 	public function is_complete(): bool;
 
@@ -120,8 +106,6 @@ interface Lesson_Progress_Interface {
 	 * Returns the lesson progress created date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_created_at(): DateTimeInterface;
 
@@ -129,8 +113,6 @@ interface Lesson_Progress_Interface {
 	 * Returns the lesson progress updated date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_updated_at(): DateTimeInterface;
 

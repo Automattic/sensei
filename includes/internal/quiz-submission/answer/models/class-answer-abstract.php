@@ -95,8 +95,6 @@ class Answer_Abstract implements Answer_Interface {
 	 * Get the answer ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int {
 		return $this->id;
@@ -106,8 +104,6 @@ class Answer_Abstract implements Answer_Interface {
 	 * Get the submission ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_submission_id(): int {
 		return $this->submission_id;
@@ -117,8 +113,6 @@ class Answer_Abstract implements Answer_Interface {
 	 * Get the question ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_question_id(): int {
 		return $this->question_id;
@@ -128,8 +122,6 @@ class Answer_Abstract implements Answer_Interface {
 	 * Get the answer value.
 	 *
 	 * @internal
-	 *
-	 * @return string
 	 */
 	public function get_value(): string {
 		return $this->value;

@@ -163,8 +163,6 @@ class Quiz_Progress_Abstract implements Quiz_Progress_Interface {
 	 * Get the progress identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int {
 		return $this->id;
@@ -174,8 +172,6 @@ class Quiz_Progress_Abstract implements Quiz_Progress_Interface {
 	 * Get the quiz identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_quiz_id(): int {
 		return $this->quiz_id;
@@ -185,8 +181,6 @@ class Quiz_Progress_Abstract implements Quiz_Progress_Interface {
 	 * Get the user identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_user_id(): int {
 		return $this->user_id;
@@ -196,8 +190,6 @@ class Quiz_Progress_Abstract implements Quiz_Progress_Interface {
 	 * Get the progress status.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_status(): ?string {
 		return $this->status;
@@ -207,8 +199,6 @@ class Quiz_Progress_Abstract implements Quiz_Progress_Interface {
 	 * Returns whether the quiz is submitted.
 	 *
 	 * @internal
-	 *
-	 * @return bool
 	 */
 	public function is_quiz_submitted(): bool {
 		$submitted_statuses = array(
@@ -224,8 +214,6 @@ class Quiz_Progress_Abstract implements Quiz_Progress_Interface {
 	 * Returns whether the quiz is completed.
 	 *
 	 * @internal
-	 *
-	 * @return bool
 	 */
 	public function is_quiz_completed(): bool {
 		$completed_statuses = array(

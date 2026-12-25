@@ -508,8 +508,6 @@ class Sensei_Preview_User {
 	 * @param int $teacher_user_id Teacher user ID.
 	 * @param int $preview_user_id Preview user ID.
 	 * @param int $course_id Course ID.
-	 *
-	 * @return void
 	 */
 	private static function delete_meta( $teacher_user_id, int $preview_user_id, $course_id ): void {
 		delete_user_meta(
@@ -525,8 +523,6 @@ class Sensei_Preview_User {
 	 * Check if the given user is a preview user.
 	 *
 	 * @param WP_User|int $user User object or ID.
-	 *
-	 * @return bool
 	 */
 	private static function is_preview_user( $user ): bool {
 		if ( is_numeric( $user ) ) {

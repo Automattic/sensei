@@ -95,8 +95,6 @@ class Sensei_REST_API_Course_Students_Controller extends \WP_REST_Controller {
 	 * Remove users from courses.
 	 *
 	 * @param WP_REST_Request $request Request object.
-	 *
-	 * @return WP_REST_Response
 	 */
 	public function batch_remove_items( WP_REST_Request $request ) : WP_REST_Response {
 		$params     = $request->get_params();

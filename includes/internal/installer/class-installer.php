@@ -80,7 +80,6 @@ class Installer {
 	 * @since 4.16.1
 	 *
 	 * @param string|null $version Current Sensei version.
-	 * @return self
 	 */
 	public static function instance( ?string $version = null ): self {
 		if ( ! self::$instance ) {
@@ -160,8 +159,6 @@ class Installer {
 	 * @internal
 	 *
 	 * @since 4.16.1
-	 *
-	 * @return Schema
 	 */
 	public function get_schema(): Schema {
 		return $this->schema;
@@ -171,8 +168,6 @@ class Installer {
 	 * Check if the installer is running.
 	 *
 	 * @since 4.16.1
-	 *
-	 * @return bool
 	 */
 	private function is_installing(): bool {
 		return 'yes' === get_transient( 'sensei_lms_installing' );
@@ -182,8 +177,6 @@ class Installer {
 	 * Determine if the installer needs to be run by checking the plugin's version.
 	 *
 	 * @since 4.16.1
-	 *
-	 * @return bool
 	 */
 	private function requires_install(): bool {
 		$version = get_option( self::SENSEI_VERSION_OPTION_NAME );
@@ -213,8 +206,6 @@ class Installer {
 	 * Checks if the plugin is being installed for the first time.
 	 *
 	 * @param mixed $current_version The current version of the plugin, based on settings.
-	 *
-	 * @return bool
 	 */
 	private function is_new_install( $current_version ): bool {
 		global $wpdb;

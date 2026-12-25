@@ -2367,8 +2367,6 @@ class Sensei_Course_Structure_Test extends WP_UnitTestCase {
 
 	/**
 	 * Module titles an id-less module may resolve to.
-	 *
-	 * @return array
 	 */
 	public function idLessModuleTitles(): array {
 		return array(

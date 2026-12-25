@@ -340,8 +340,6 @@ class Sensei_Analysis_Test extends WP_UnitTestCase {
 	 *
 	 * @param string $class_name The class to mock.
 	 * @param string $method The method to skip.
-	 *
-	 * @return MockObject
 	 */
 	private function createMockWithExcludedMethod( string $class_name, string $method ): MockObject {
 		$class_methods = get_class_methods( $class_name );
@@ -354,8 +352,6 @@ class Sensei_Analysis_Test extends WP_UnitTestCase {
 
 	/**
 	 * Create the analysis controller with composed query services.
-	 *
-	 * @return Sensei_Analysis
 	 */
 	private function create_analysis(): Sensei_Analysis {
 		$query_service_factory = new \Sensei\Internal\Services\Progress_Query_Service_Factory( Sensei()->progress_storage_configuration );

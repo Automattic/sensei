@@ -48,8 +48,6 @@ abstract class Sensei_Reports_Overview_List_Table_Abstract extends Sensei_List_T
 
 	/**
 	 * Return additional filters for current report.
-	 *
-	 * @return array
 	 */
 	abstract protected function get_additional_filters(): array;
 

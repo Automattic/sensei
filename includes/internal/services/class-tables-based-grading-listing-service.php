@@ -51,8 +51,6 @@ class Tables_Based_Grading_Listing_Service implements Grading_Listing_Service_In
 	 * Get the progress table name.
 	 *
 	 * @since 4.26.0
-	 *
-	 * @return string
 	 */
 	private function get_progress_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_progress';

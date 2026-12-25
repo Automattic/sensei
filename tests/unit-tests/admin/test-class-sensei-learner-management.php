@@ -246,8 +246,6 @@ class Sensei_Learner_Management_Test extends WP_UnitTestCase {
 
 	/**
 	 * Course and lesson date edits in each progress storage configuration.
-	 *
-	 * @return array
 	 */
 	public static function date_edit_storage_modes(): array {
 		$cases = array();

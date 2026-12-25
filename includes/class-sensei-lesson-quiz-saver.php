@@ -31,8 +31,6 @@ class Sensei_Lesson_Quiz_Saver {
 	 * Check whether the current user may save the quiz of a lesson.
 	 *
 	 * @param int $lesson_id Lesson post ID.
-	 *
-	 * @return bool
 	 */
 	public static function can_current_user_save( int $lesson_id ): bool {
 		// get_post( 0 ) falls back to the global post, which must never stand in for a lesson id.
@@ -395,8 +393,6 @@ class Sensei_Lesson_Quiz_Saver {
 
 	/**
 	 * Get the options schema defaults.
-	 *
-	 * @return array
 	 */
 	public function get_default_options(): array {
 		$defaults = array();
@@ -421,8 +417,6 @@ class Sensei_Lesson_Quiz_Saver {
 	 * displayed default, so that saving them back leaves them unset.
 	 *
 	 * @param WP_Post $quiz The quiz.
-	 *
-	 * @return array
 	 */
 	public function get_stored_options( WP_Post $quiz ): array {
 		$options = $this->get_quiz_options( $quiz );
@@ -440,8 +434,6 @@ class Sensei_Lesson_Quiz_Saver {
 	 *
 	 * @param WP_Post $quiz   The quiz post.
 	 * @param WP_Post $lesson The lesson post.
-	 *
-	 * @return array
 	 */
 	public function get_quiz_data( WP_Post $quiz, WP_Post $lesson ): array {
 		$quiz_data = array(
@@ -467,8 +459,6 @@ class Sensei_Lesson_Quiz_Saver {
 	 * Read the quiz options from the quiz meta.
 	 *
 	 * @param WP_Post $quiz The quiz post.
-	 *
-	 * @return array
 	 */
 	private function get_quiz_options( WP_Post $quiz ): array {
 		$post_meta = get_post_meta( $quiz->ID );

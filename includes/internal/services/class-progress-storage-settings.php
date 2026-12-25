@@ -54,8 +54,6 @@ class Progress_Storage_Settings {
 
 	/**
 	 * Returns true if the HPPS feature is enabled.
-	 *
-	 * @return bool
 	 */
 	public static function is_hpps_enabled(): bool {
 		return Sensei()->settings->settings['experimental_progress_storage'] ?? false;
@@ -63,8 +61,6 @@ class Progress_Storage_Settings {
 
 	/**
 	 * Returns current storage repository.
-	 *
-	 * @return string
 	 */
 	public static function get_current_repository(): string {
 		return Sensei()->settings->settings['experimental_progress_storage_repository'] ?? self::COMMENTS_STORAGE;
@@ -72,8 +68,6 @@ class Progress_Storage_Settings {
 
 	/**
 	 * Returns true if the comments repository is enabled.
-	 *
-	 * @return bool
 	 */
 	public static function is_comments_repository(): bool {
 		return self::COMMENTS_STORAGE === self::get_current_repository();
@@ -81,8 +75,6 @@ class Progress_Storage_Settings {
 
 	/**
 	 * Returns true if the tables repository is enabled.
-	 *
-	 * @return bool
 	 */
 	public static function is_tables_repository(): bool {
 		return self::TABLES_STORAGE === self::get_current_repository();
@@ -90,8 +82,6 @@ class Progress_Storage_Settings {
 
 	/**
 	 * Returns true if the HPPS synchronization is enabled.
-	 *
-	 * @return bool
 	 */
 	public static function is_sync_enabled(): bool {
 		return Sensei()->settings->settings['experimental_progress_storage_synchronization'] ?? false;
@@ -103,8 +93,6 @@ class Progress_Storage_Settings {
 	 * Defaults to true when using tables-based storage. Filterable via `sensei_hpps_cache_enabled`.
 	 *
 	 * @since 4.26.0
-	 *
-	 * @return bool
 	 */
 	public static function is_cache_enabled(): bool {
 		if ( null === self::$cache_enabled ) {

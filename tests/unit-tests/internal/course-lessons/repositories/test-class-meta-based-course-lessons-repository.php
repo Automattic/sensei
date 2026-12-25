@@ -219,8 +219,6 @@ class Meta_Based_Course_Lessons_Repository_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Provides meta values that mean "no value": empty, zero, not numeric and not a scalar.
-	 *
-	 * @return array
 	 */
 	public function noValueMetasProvider(): array {
 		return array(
@@ -254,8 +252,6 @@ class Meta_Based_Course_Lessons_Repository_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Provides stored orders and the order they are read as.
-	 *
-	 * @return array
 	 */
 	public function storedOrdersProvider(): array {
 		return array(

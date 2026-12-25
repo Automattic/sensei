@@ -135,8 +135,6 @@ class Comments_Based_Answer_Repository_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Required metadata for a comment-backed answer.
-	 *
-	 * @return array
 	 */
 	public static function answer_metadata_keys(): array {
 		return array(

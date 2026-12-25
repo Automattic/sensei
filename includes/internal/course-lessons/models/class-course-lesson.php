@@ -79,8 +79,6 @@ class Course_Lesson {
 	 * Get the course ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_course_id(): int {
 		return $this->course_id;
@@ -90,8 +88,6 @@ class Course_Lesson {
 	 * Get the lesson ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_lesson_id(): int {
 		return $this->lesson_id;
@@ -101,8 +97,6 @@ class Course_Lesson {
 	 * Get the module term ID, 0 when the lesson is at the course root.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_module_term_id(): int {
 		return $this->module_term_id;
@@ -123,8 +117,6 @@ class Course_Lesson {
 	 * Get the prerequisite lesson ID, 0 when none.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_prerequisite_lesson_id(): int {
 		return $this->prerequisite_lesson_id;

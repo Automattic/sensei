@@ -233,8 +233,6 @@ class Table_Reading_Aggregate_Submission_Repository_Test extends \WP_UnitTestCas
 
 	/**
 	 * Creates a submission object.
-	 *
-	 * @return Tables_Based_Submission
 	 */
 	public function create_submission(): Tables_Based_Submission {
 		return new Tables_Based_Submission(

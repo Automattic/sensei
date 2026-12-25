@@ -216,7 +216,6 @@ class Tables_Based_Quiz_Progress_Repository implements Quiz_Progress_Repository_
 	 *
 	 * @param int $quiz_id Quiz identifier.
 	 * @param int $user_id User identifier.
-	 * @return bool
 	 */
 	public function has( int $quiz_id, int $user_id ): bool {
 		if ( ! $user_id ) {

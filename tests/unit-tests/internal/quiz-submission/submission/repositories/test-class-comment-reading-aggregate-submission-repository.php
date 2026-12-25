@@ -224,8 +224,6 @@ class Comment_Reading_Aggregate_Submission_Repository_Test extends \WP_UnitTestC
 
 	/**
 	 * Creates a submission object.
-	 *
-	 * @return Comments_Based_Submission
 	 */
 	public function create_submission(): Comments_Based_Submission {
 		return new Comments_Based_Submission(

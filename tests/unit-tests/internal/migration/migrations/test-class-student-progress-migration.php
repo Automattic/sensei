@@ -330,8 +330,6 @@ class Student_Progress_Migration_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Passing requirements determine lesson completion, independently of quiz failure.
-	 *
-	 * @return array
 	 */
 	public static function failed_quiz_completion_cases(): array {
 		return array(

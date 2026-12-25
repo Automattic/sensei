@@ -157,7 +157,6 @@ class Course_Progress {
 	 * @internal
 	 *
 	 * @param int $course_id Course ID.
-	 * @return int
 	 */
 	public function translate_course_id( $course_id ): int {
 		$course_id = (int) $course_id;
@@ -176,7 +175,6 @@ class Course_Progress {
 	 * @internal
 	 *
 	 * @param array $course_ids Course IDs.
-	 * @return array
 	 */
 	public function translate_course_ids( array $course_ids ): array {
 		foreach ( $course_ids as $key => $course_id ) {
@@ -194,7 +192,6 @@ class Course_Progress {
 	 * @internal
 	 *
 	 * @param int $term_id Term ID.
-	 * @return int
 	 */
 	public function translate_term_id( $term_id ): int {
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound

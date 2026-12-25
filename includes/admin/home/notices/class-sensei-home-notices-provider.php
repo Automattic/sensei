@@ -42,8 +42,6 @@ class Sensei_Home_Notices_Provider {
 	 * Fallback for when we're in an environment that doesn't have `Sensei_Admin_Notices`.
 	 *
 	 * @param int|null $max_age The max age (seconds) of the source data.
-	 *
-	 * @return array
 	 */
 	private function local_only( $max_age = null ) : array {
 		/**
@@ -71,8 +69,6 @@ class Sensei_Home_Notices_Provider {
 	 * Returns all the information for the notices section.
 	 *
 	 * @param int|null $max_age The max age (seconds) of the source data.
-	 *
-	 * @return array
 	 */
 	public function get( $max_age = HOUR_IN_SECONDS ): array {
 		$notices = isset( $this->admin_notices ) ? $this->admin_notices->get_notices_to_display( $this->screen_id, $max_age ) : $this->local_only( $max_age );
@@ -82,8 +78,6 @@ class Sensei_Home_Notices_Provider {
 
 	/**
 	 * Get the number of notices for the Sensei Home badge.
-	 *
-	 * @return int
 	 */
 	public function get_badge_count(): int {
 		add_filter( 'sensei_home_remote_data_retry_error', '__return_false' );

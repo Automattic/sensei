@@ -28,8 +28,6 @@ class Sensei_Learner_Management_AJAX_Test extends WP_Ajax_UnitTestCase {
 	 * Runs the search-users AJAX action and returns the decoded response.
 	 *
 	 * @param string $term Search term.
-	 *
-	 * @return array
 	 */
 	private function do_search( string $term ): array {
 		$nonce = wp_create_nonce( 'search-users' );

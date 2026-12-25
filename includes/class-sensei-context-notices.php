@@ -51,8 +51,6 @@ class Sensei_Context_Notices {
 	 * Get an instance of the class.
 	 *
 	 * @param string $context The context of the notices.
-	 *
-	 * @return self
 	 */
 	public static function instance( string $context ) : self {
 		if ( ! isset( self::$instances[ $context ] ) ) {
@@ -106,8 +104,6 @@ class Sensei_Context_Notices {
 
 	/**
 	 * Get notices array.
-	 *
-	 * @return array
 	 */
 	private function get_notices() : array {
 		/**

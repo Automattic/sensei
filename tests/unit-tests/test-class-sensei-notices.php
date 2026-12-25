@@ -66,8 +66,6 @@ class Sensei_Notices_Test extends WP_UnitTestCase {
 
 	/**
 	 * Print the queued notices and return the output.
-	 *
-	 * @return string
 	 */
 	private function print_notices(): string {
 		ob_start();

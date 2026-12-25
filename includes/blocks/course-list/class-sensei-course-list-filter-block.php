@@ -43,8 +43,6 @@ class Sensei_Course_List_Filter_Block {
 	 * @since 4.11.0
 	 * @access private
 	 * @hooked sensei_archive_before_course_loop
-	 *
-	 * @return void
 	 */
 	public function maybe_remove_extra_filters_and_sorting_from_archive_page(): void {
 		if ( Sensei()->course->course_archive_page_has_query_block() ) {
@@ -73,7 +71,6 @@ class Sensei_Course_List_Filter_Block {
 	 * @param Array    $attributes The block's attributes.
 	 * @param string   $content    The block's content.
 	 * @param WP_Block $block      The block instance.
-	 * @return string
 	 */
 	public function render_block( $attributes, $content, WP_Block $block ): string {
 		if (

@@ -174,8 +174,6 @@ class Progress_Validation {
 	 * @internal
 	 *
 	 * @since 4.19.1
-	 *
-	 * @return bool
 	 */
 	public function has_errors(): bool {
 		return (bool) $this->errors;
@@ -218,8 +216,6 @@ class Progress_Validation {
 
 	/**
 	 * Check if the progress migration is complete.
-	 *
-	 * @return bool
 	 */
 	private function is_progress_migration_complete(): bool {
 		return (bool) get_option( Migration_Job_Scheduler::COMPLETED_OPTION_NAME, false );
@@ -272,7 +268,6 @@ class Progress_Validation {
 	 * @param Quiz_Progress_Interface           $tables_progress   Quiz progress in the tables.
 	 * @param Comments_Based_Quiz_Progress|null $comments_progress Quiz progress from the lesson comment.
 	 * @param array|null                        $records           Shared rows for one targeted inspection.
-	 * @return bool
 	 */
 	private function has_expected_quiz_visit_difference( Quiz_Progress_Interface $tables_progress, ?Comments_Based_Quiz_Progress $comments_progress, ?array &$records = null ): bool {
 		if ( Quiz_Progress_Interface::STATUS_IN_PROGRESS !== $tables_progress->get_status() ) {
@@ -313,7 +308,6 @@ class Progress_Validation {
 	 *
 	 * @param Comments_Based_Quiz_Progress $progress Comments-based quiz progress.
 	 * @param array|null                   $records  Shared rows for one targeted inspection.
-	 * @return bool
 	 */
 	private function has_recorded_quiz_activity( Comments_Based_Quiz_Progress $progress, ?array &$records = null ): bool {
 		if ( Quiz_Progress_Interface::STATUS_PASSED === $progress->get_status()
@@ -405,7 +399,6 @@ class Progress_Validation {
 	 *
 	 * @param array $comments Comments progress data.
 	 * @param array $tables   Tables progress data.
-	 * @return bool
 	 */
 	private function has_unverifiable_lesson_start( array $comments, array $tables ): bool {
 		// Comments share one start date for the lesson and quiz. Saving quiz progress can overwrite
@@ -430,7 +423,6 @@ class Progress_Validation {
 	 *
 	 * @param object $progress Progress.
 	 *
-	 * @return array
 	 * @throws \InvalidArgumentException When invalid progress type is provided.
 	 */
 	private function get_progress_data( object $progress ): array {

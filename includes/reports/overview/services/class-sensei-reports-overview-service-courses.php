@@ -42,7 +42,6 @@ class Sensei_Reports_Overview_Service_Courses {
 	 *
 	 * @param Grading_Stats_Service_Interface        $grading_stats_service Grading statistics service.
 	 * @param Progress_Aggregation_Service_Interface $aggregation_service   Progress aggregation service.
-	 * @return self
 	 */
 	public static function create_with_dependencies( Grading_Stats_Service_Interface $grading_stats_service, Progress_Aggregation_Service_Interface $aggregation_service ): self {
 		$instance                        = new self();
@@ -478,8 +477,6 @@ class Sensei_Reports_Overview_Service_Courses {
 
 	/**
 	 * Get the injected grading statistics service or create and retain the default.
-	 *
-	 * @return Grading_Stats_Service_Interface
 	 */
 	private function get_grading_stats_service(): Grading_Stats_Service_Interface {
 		if ( null === $this->grading_stats_service ) {
@@ -491,8 +488,6 @@ class Sensei_Reports_Overview_Service_Courses {
 
 	/**
 	 * Keep older constructor calls working when no aggregation service was supplied.
-	 *
-	 * @return Progress_Aggregation_Service_Interface
 	 */
 	private function get_aggregation_service(): Progress_Aggregation_Service_Interface {
 		if ( null === $this->aggregation_service ) {

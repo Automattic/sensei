@@ -18,8 +18,6 @@ class Eraser {
 
 	/**
 	 * Drop all progress tables.
-	 *
-	 * @return array
 	 */
 	public function drop_tables(): array {
 		global $wpdb;
@@ -50,8 +48,6 @@ class Eraser {
 
 	/**
 	 * Get the tables to delete.
-	 *
-	 * @return array
 	 */
 	public function get_tables(): array {
 		global $wpdb;

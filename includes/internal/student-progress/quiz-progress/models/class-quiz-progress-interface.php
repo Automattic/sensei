@@ -101,8 +101,6 @@ interface Quiz_Progress_Interface {
 	 * Get the progress identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int;
 
@@ -110,8 +108,6 @@ interface Quiz_Progress_Interface {
 	 * Get the quiz identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_quiz_id(): int;
 
@@ -119,8 +115,6 @@ interface Quiz_Progress_Interface {
 	 * Get the user identifier.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_user_id(): int;
 
@@ -128,8 +122,6 @@ interface Quiz_Progress_Interface {
 	 * Get the progress status.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_status(): ?string;
 
@@ -137,8 +129,6 @@ interface Quiz_Progress_Interface {
 	 * Returns whether the quiz is submitted.
 	 *
 	 * @internal
-	 *
-	 * @return bool
 	 */
 	public function is_quiz_submitted(): bool;
 
@@ -146,8 +136,6 @@ interface Quiz_Progress_Interface {
 	 * Returns whether the quiz is completed.
 	 *
 	 * @internal
-	 *
-	 * @return bool
 	 */
 	public function is_quiz_completed(): bool;
 
@@ -155,8 +143,6 @@ interface Quiz_Progress_Interface {
 	 * Get the quiz start date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface|null
 	 */
 	public function get_started_at(): ?DateTimeInterface;
 
@@ -164,8 +150,6 @@ interface Quiz_Progress_Interface {
 	 * Get the quiz completion date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface|null
 	 */
 	public function get_completed_at(): ?DateTimeInterface;
 
@@ -173,8 +157,6 @@ interface Quiz_Progress_Interface {
 	 * Get the quiz progress created date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_created_at(): DateTimeInterface;
 
@@ -182,8 +164,6 @@ interface Quiz_Progress_Interface {
 	 * Get the quiz progress updated date.
 	 *
 	 * @internal
-	 *
-	 * @return DateTimeInterface
 	 */
 	public function get_updated_at(): DateTimeInterface;
 

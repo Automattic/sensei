@@ -343,7 +343,6 @@ class Comment_Reading_Aggregate_Course_Progress_Repository_Test extends \WP_Unit
 	 * Creates a comments-based course progress object.
 	 *
 	 * @param \DateTimeInterface|null $started_at Started at date.
-	 * @return Comments_Based_Course_Progress
 	 */
 	public function create_comments_based_course_progress( $started_at = null ): Comments_Based_Course_Progress {
 		return new Comments_Based_Course_Progress(
@@ -362,7 +361,6 @@ class Comment_Reading_Aggregate_Course_Progress_Repository_Test extends \WP_Unit
 	 * Creates a tables-based course progress object.
 	 *
 	 * @param \DateTimeInterface|null $started_at Started at date.
-	 * @return Tables_Based_Course_Progress
 	 */
 	public function create_tables_based_course_progress( $started_at = null ): Tables_Based_Course_Progress {
 		return new Tables_Based_Course_Progress(

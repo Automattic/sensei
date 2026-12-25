@@ -42,8 +42,6 @@ class Course_Progress_Repository_Factory {
 	 * Create a repository for a course progress.
 	 *
 	 * @internal
-	 *
-	 * @return Course_Progress_Repository_Interface
 	 */
 	public function create(): Course_Progress_Repository_Interface {
 		global $wpdb;
@@ -69,8 +67,6 @@ class Course_Progress_Repository_Factory {
 	 * Create a comments based course progress repository.
 	 *
 	 * @internal
-	 *
-	 * @return Comments_Based_Course_Progress_Repository
 	 */
 	public function create_comments_based_repository(): Comments_Based_Course_Progress_Repository {
 		return new Comments_Based_Course_Progress_Repository();

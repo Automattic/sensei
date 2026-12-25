@@ -125,8 +125,6 @@ class Tables_Based_Quiz_Progress_Repository_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Database failures and successful queries that did not insert a row.
-	 *
-	 * @return array
 	 */
 	public static function failed_insert_responses(): array {
 		return array(

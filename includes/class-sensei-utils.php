@@ -506,8 +506,6 @@ class Sensei_Utils {
 	 * @param  float   $grade   Grade received.
 	 * @param  integer $user_id ID of user being graded.
 	 * @param  string  $quiz_grade_type default 'auto'.
-	 *
-	 * @return boolean
 	 */
 	public static function sensei_grade_quiz( $quiz_id = 0, $grade = 0, $user_id = 0, $quiz_grade_type = 'auto' ): bool {
 		$user_id = $user_id ? $user_id : get_current_user_id();
@@ -918,8 +916,6 @@ class Sensei_Utils {
 	 *
 	 * @param int $quiz_id The quiz ID.
 	 * @param int $user_id The user ID.
-	 *
-	 * @return bool
 	 */
 	public static function sensei_delete_quiz_answers( $quiz_id = 0, $user_id = 0 ): bool {
 		if ( intval( $user_id ) === 0 ) {
@@ -953,8 +949,6 @@ class Sensei_Utils {
 	 *
 	 * @param int $quiz_id The quiz ID.
 	 * @param int $user_id The user ID. Defaults to the current user ID.
-	 *
-	 * @return bool
 	 */
 	public static function sensei_delete_quiz_grade( $quiz_id = 0, $user_id = 0 ): bool {
 		if ( intval( $user_id ) === 0 ) {
@@ -1923,7 +1917,6 @@ class Sensei_Utils {
 	 * @uses  Sensei()
 	 * @param int|WP_Comment|string $lesson  lesson id (int), lesson status (string), or sensei_lesson_status entry (WP_Comment).
 	 * @param int                   $user_id User ID.
-	 * @return boolean
 	 */
 	public static function user_completed_lesson( $lesson = 0, $user_id = 0 ): bool {
 
@@ -2819,8 +2812,6 @@ class Sensei_Utils {
 	 * Check if this is a REST API request.
 	 *
 	 * @since 4.10.0
-	 *
-	 * @return bool
 	 */
 	public static function is_rest_request(): bool {
 		return defined( 'REST_REQUEST' ) && REST_REQUEST;
@@ -2830,8 +2821,6 @@ class Sensei_Utils {
 	 * Check if this is a frontend request.
 	 *
 	 * @since 4.19.2
-	 *
-	 * @return bool
 	 */
 	public static function is_frontend_request(): bool {
 		return ! self::is_rest_request() && ! is_admin();

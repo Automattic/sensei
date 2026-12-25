@@ -14,8 +14,6 @@ chdir( __DIR__ . '/../' );
  * Get the latest changelog entries.
  *
  * @param int $num_entries Number of entries to get.
- *
- * @return array
  */
 function get_latest_changelog_entries( int $num_entries ): array {
 	$changelog = file_get_contents( 'changelog.txt' );

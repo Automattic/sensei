@@ -59,8 +59,6 @@ class Sensei_Course_Video_Blocks_Vimeo_Extension extends Sensei_Course_Video_Blo
 	 * @deprecated 4.6.4
 	 *
 	 * @param string $url
-	 *
-	 * @return bool
 	 */
 	protected function is_supported( string $url ): bool {
 		_deprecated_function( __METHOD__, '4.6.4' );
@@ -73,8 +71,6 @@ class Sensei_Course_Video_Blocks_Vimeo_Extension extends Sensei_Course_Video_Blo
 	 * Returns the class name for the extension.
 	 *
 	 * @deprecated 4.6.4
-	 *
-	 * @return string
 	 */
 	protected function get_extension_class_name(): string {
 		_deprecated_function( __METHOD__, '4.6.4' );

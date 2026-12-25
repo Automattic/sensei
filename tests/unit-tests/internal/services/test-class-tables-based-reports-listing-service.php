@@ -172,8 +172,6 @@ class Tables_Based_Reports_Listing_Service_Test extends \Reports_Listing_Service
 
 	/**
 	 * Status filters that include completed lesson progress.
-	 *
-	 * @return array
 	 */
 	public function lesson_status_filter_provider(): array {
 		return array(

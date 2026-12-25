@@ -91,8 +91,6 @@ class Email_Preview {
 	 * @internal
 	 *
 	 * @param int $post_id The post ID.
-	 *
-	 * @return string
 	 */
 	public static function get_preview_link( int $post_id ): string {
 		return wp_nonce_url(
@@ -127,8 +125,6 @@ class Email_Preview {
 
 	/**
 	 * Get the email post.
-	 *
-	 * @return WP_Post|null
 	 */
 	private function get_email_post(): ?WP_Post {
 		// phpcs:ignore WordPress.Security.NonceVerification -- Nonce validated at a later point.
@@ -140,8 +136,6 @@ class Email_Preview {
 	/**
 	 * Get the email post that should be displayed for preview.
 	 * This might be the latest post revision.
-	 *
-	 * @return WP_Post|null
 	 */
 	private function get_email_post_for_preview(): ?WP_Post {
 		$post = $this->get_email_post();
@@ -212,8 +206,6 @@ class Email_Preview {
 	 *
 	 * @param string  $link The preview link.
 	 * @param WP_Post $post The post object.
-	 *
-	 * @return string
 	 */
 	public function filter_preview_link( $link, $post ): string {
 		if ( Email_Post_Type::POST_TYPE !== $post->post_type ) {

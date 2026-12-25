@@ -280,8 +280,6 @@ class Sensei_Reports_Overview_List_Table_Students extends Sensei_Reports_Overvie
 
 	/**
 	 * Return additional filters for current report.
-	 *
-	 * @return array
 	 */
 	protected function get_additional_filters(): array {
 		return array(

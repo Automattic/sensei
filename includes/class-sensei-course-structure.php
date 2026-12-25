@@ -143,8 +143,6 @@ class Sensei_Course_Structure {
 	 * @param int    $course_id Course post ID.
 	 * @param int    $module_id Module term ID.
 	 * @param string $cap       `edit_term` or `delete_term`.
-	 *
-	 * @return bool
 	 */
 	private static function can_current_user_write_module( int $course_id, int $module_id, string $cap ): bool {
 		return has_term( $module_id, 'module', $course_id ) || current_user_can( $cap, $module_id );
@@ -158,8 +156,6 @@ class Sensei_Course_Structure {
 	 *
 	 * @param WP_Term $module_term   Module term.
 	 * @param WP_User $module_author Module author.
-	 *
-	 * @return bool
 	 */
 	private function is_course_teacher_module( WP_Term $module_term, WP_User $module_author ): bool {
 		return has_term( (int) $module_term->term_id, 'module', $this->course_id )

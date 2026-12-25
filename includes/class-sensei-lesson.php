@@ -5276,8 +5276,6 @@ class Sensei_Lesson {
 	 *
 	 * @param int $lesson_id The lesson id.
 	 * @param int $user_id   The user id. Defaults to current user.
-	 *
-	 * @return bool
 	 */
 	public static function should_show_lesson_actions( int $lesson_id, int $user_id = 0 ): bool {
 		$show_actions = true;

@@ -425,7 +425,6 @@ class Validation_Records {
 	 * @param int        $quiz_id The quiz ID.
 	 * @param int        $user_id The student ID.
 	 * @param array|null $records Shared rows for one targeted inspection, or null for a fresh read.
-	 * @return Comments_Based_Submission|null
 	 */
 	public static function get_comments_submission( int $quiz_id, int $user_id, ?array &$records = null ): ?Comments_Based_Submission {
 		$lesson_id = self::get_lesson_id( $quiz_id );
@@ -460,7 +459,6 @@ class Validation_Records {
 	 * @param int        $quiz_id The quiz ID.
 	 * @param int        $user_id The student ID.
 	 * @param array|null $records Shared rows for one targeted inspection, or null for a fresh read.
-	 * @return Tables_Based_Submission|null
 	 */
 	public static function get_tables_submission( int $quiz_id, int $user_id, ?array &$records = null ): ?Tables_Based_Submission {
 		global $wpdb;
@@ -481,7 +479,6 @@ class Validation_Records {
 	 * @since 4.28.0
 	 *
 	 * @param object $row The stored submission row.
-	 * @return Tables_Based_Submission
 	 */
 	public static function create_tables_submission( object $row ): Tables_Based_Submission {
 		$timezone = new DateTimeZone( 'UTC' );

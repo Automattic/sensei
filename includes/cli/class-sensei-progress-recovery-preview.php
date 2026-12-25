@@ -75,7 +75,6 @@ class Sensei_Progress_Recovery_Preview {
 	 * @param int         $post_id    The stored content ID.
 	 * @param int         $student_id The student ID.
 	 * @param string|null $from       The hypothetical source.
-	 * @return array
 	 */
 	private function inspect_record( string $type, int $post_id, int $student_id, ?string $from ): array {
 		$rows       = array();
@@ -110,7 +109,6 @@ class Sensei_Progress_Recovery_Preview {
 	 * Reject duplicate HPPS identities instead of silently selecting one copy.
 	 *
 	 * @param array $rows Stored records.
-	 * @return bool
 	 */
 	private function has_duplicate_identity( array $rows ): bool {
 		foreach ( array( 'tables', 'submissions' ) as $kind ) {
@@ -138,7 +136,6 @@ class Sensei_Progress_Recovery_Preview {
 	 * @param array       $inspection The validator inspection.
 	 * @param string|null $from       The hypothetical source.
 	 * @param string[]    $fields     Fields eligible for comparison.
-	 * @return array
 	 */
 	private function describe_difference( array $inspection, ?string $from, array $fields ): array {
 		$comments = $inspection['comments'];

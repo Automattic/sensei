@@ -77,8 +77,6 @@ class Sensei_Course_Video_Settings {
 	 *
 	 * @param string $html Embed HTML.
 	 * @param string $url  Embed URL.
-	 *
-	 * @return string
 	 */
 	public function enable_youtube_api( $html, $url ): string {
 		$host = (string) wp_parse_url( $url, PHP_URL_HOST );

@@ -300,8 +300,6 @@ class Course_Navigation {
 	 *
 	 * @param array $lesson        Lesson object.
 	 * @param bool  $locked_lesson Whether lesson is locked.
-	 *
-	 * @return string
 	 */
 	private function get_user_lesson_status( $lesson, $locked_lesson ): string {
 		if ( $locked_lesson ) {

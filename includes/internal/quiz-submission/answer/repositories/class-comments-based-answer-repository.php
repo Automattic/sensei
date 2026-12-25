@@ -138,8 +138,6 @@ class Comments_Based_Answer_Repository implements Answer_Repository_Interface {
 	 * Get the answers map stored in the comment meta.
 	 *
 	 * @param int $submission_id The submission ID.
-	 *
-	 * @return array
 	 */
 	private function get_answers_map( int $submission_id ): array {
 		$comment_answers = get_comment_meta( $submission_id, 'quiz_answers', true );

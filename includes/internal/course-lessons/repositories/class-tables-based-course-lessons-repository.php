@@ -137,8 +137,6 @@ class Tables_Based_Course_Lessons_Repository {
 
 	/**
 	 * Get the table name.
-	 *
-	 * @return string
 	 */
 	private function get_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_course_lessons';
@@ -146,8 +144,6 @@ class Tables_Based_Course_Lessons_Repository {
 
 	/**
 	 * Whether the table exists. The installer creates it on a version bump only, so writes can run before.
-	 *
-	 * @return bool
 	 */
 	private function is_table_installed(): bool {
 		$table = $this->get_table_name();
