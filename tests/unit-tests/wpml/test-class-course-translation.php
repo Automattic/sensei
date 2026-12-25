@@ -101,6 +101,54 @@ class Course_Translation_Test extends \WP_UnitTestCase {
 		$this->assertSame( $expected, $actual, 'Lesson course should be set to the new course in lesson translations' );
 	}
 
+	/**
+	 * A lesson whose translation job has not been applied yet is left alone: neither it nor its quiz is copied,
+	 * or the copy would replace the job.
+	 *
+	 * @covers \Sensei\WPML\Course_Translation::update_lesson_properties_on_course_translation_created
+	 */
+	public function testUpdateLessonPropertiesOnCourseTranslationCreated_LessonWithAPendingTranslationJobGiven_CopiesOnlyTheLessonsWithoutAJob() {
+		/* Arrange. */
+		$original_course       = $this->factory->get_course_with_lessons( array( 'lesson_count' => 2 ) );
+		$lesson_with_job_id    = $original_course['lesson_ids'][0];
+		$lesson_without_job_id = $original_course['lesson_ids'][1];
+		$translated_course_id  = $this->factory->course->create();
+
+		$this->stub_course_language( 'es', 'en' );
+		$this->stub_object_id_map( array( $translated_course_id => $original_course['course_id'] ) );
+		add_filter( 'wpml_post_duplicates', '__return_empty_array' );
+
+		// Outside the admin WPML lists a translation that has no post yet only when every status is asked for.
+		$element_trid = function ( $trid, $element_id ) {
+			return $element_id;
+		};
+		add_filter( 'wpml_element_trid', $element_trid, 10, 2 );
+		$element_translations = function ( $translations, $trid, $element_type, $skip_empty = false, $all_statuses = false ) use ( $lesson_with_job_id ) {
+			return $all_statuses && $lesson_with_job_id === $trid ? array( 'es' => new \stdClass() ) : array();
+		};
+		add_filter( 'wpml_get_element_translations', $element_translations, 10, 5 );
+
+		$copied_ids  = array();
+		$record_copy = function ( $post_id ) use ( &$copied_ids ) {
+			$copied_ids[] = $post_id;
+			return 0;
+		};
+		add_filter( 'wpml_copy_post_to_language', $record_copy );
+
+		$course_translation = new Course_Translation();
+
+		/* Act. */
+		$course_translation->update_lesson_properties_on_course_translation_created( $translated_course_id );
+
+		/* Clean up & Assert. */
+		$this->remove_wpml_stubs();
+		remove_filter( 'wpml_post_duplicates', '__return_empty_array' );
+		remove_filter( 'wpml_element_trid', $element_trid );
+		remove_filter( 'wpml_get_element_translations', $element_translations );
+		remove_filter( 'wpml_copy_post_to_language', $record_copy );
+		$this->assertSame( array( $lesson_without_job_id ), $copied_ids );
+	}
+
 	public function testUpdateLessonPropertiesOnCourseTranslationCreated_TranslatedLessonsWithoutOrderMetaGiven_MirrorsMasterLessonOrder() {
 		/* Arrange. */
 		$master_course_id     = $this->factory->course->create();

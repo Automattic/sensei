@@ -5,7 +5,9 @@ const path = require( 'path' );
 const process = require( 'process' );
 const { fromPairs } = require( 'lodash' );
 const CopyPlugin = require( 'copy-webpack-plugin' );
-const SVGSpritemapPlugin = require( 'svg-spritemap-webpack-plugin' );
+const {
+	default: SVGSpritemapPlugin,
+} = require( 'svg-spritemap-webpack-plugin' );
 const TerserPlugin = require( 'terser-webpack-plugin' );
 // eslint-disable-next-line import/no-extraneous-dependencies -- Leave this dependency to be managed by @wordpress/scripts
 const { DefinePlugin } = require( 'webpack' );
@@ -32,7 +34,6 @@ const files = [
 	'js/admin/course-edit.js',
 	'js/admin/course-index.js',
 	'js/admin/event-logging.js',
-	'js/admin/lesson-bulk-edit.js',
 	'js/admin/lesson-quick-edit.js',
 	'js/admin/message-menu-fix.js',
 	'js/admin/meta-box-quiz-editor.js',
@@ -85,6 +86,7 @@ const files = [
 	'blocks/quiz/quiz.editor.scss',
 	'blocks/quiz/style.scss',
 	'blocks/shared.js',
+	'blocks/button/button.scss',
 	'blocks/shared-style.scss',
 	'blocks/shared-style-editor.scss',
 	'blocks/frontend.js',

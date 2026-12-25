@@ -1,4 +1,5 @@
 [data-sensei-modal] {
+
 	[data-sensei-modal-overlay] {
 		position: fixed;
 		z-index: 1000;
@@ -26,11 +27,12 @@
 		border-radius: 2px;
 		padding: 30px;
 		transition: transform 120ms ease-in-out;
-		box-shadow: rgba(0, 0, 0, 0.2) 0px 11px 15px -7px, rgba(0, 0, 0, 0.14) 0px 24px 38px 3px, rgba(0, 0, 0, 0.12) 0px 9px 46px 8px;
+		box-shadow: rgba(0, 0, 0, 0.2) 0 11px 15px -7px, rgba(0, 0, 0, 0.14) 0 24px 38px 3px, rgba(0, 0, 0, 0.12) 0 9px 46px 8px;
 	}
 }
 
 [data-sensei-modal-is-open] {
+
 	[data-sensei-modal-overlay] {
 		top: 0;
 		background-color: rgba(0, 0, 0, 0.5);

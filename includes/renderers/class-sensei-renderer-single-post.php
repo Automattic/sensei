@@ -171,7 +171,7 @@ class Sensei_Renderer_Single_Post implements Sensei_Renderer_Interface {
 
 		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- Used to render single post.
 		$post         = get_post( $this->post_id );
-		$pages        = array( $post->post_content );
+		$pages        = array( $post->post_content ?? '' );
 		$wp_query     = $this->post_query;
 		$wp_the_query = $wp_query;
 		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited

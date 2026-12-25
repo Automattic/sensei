@@ -78,7 +78,6 @@ class Sensei_Course_Theme_Templates {
 		add_filter( 'theme_quiz_templates', [ $this, 'add_learning_mode_template' ], 10, 4 );
 		add_action( 'init', [ $this, 'load_course_theme_patterns' ] );
 		add_action( 'init', array( $this, 'register_block_templates' ) );
-
 	}
 
 	/**
@@ -318,7 +317,7 @@ class Sensei_Course_Theme_Templates {
 		$templates = $this->remove_registered_placeholders( $templates );
 
 		// Remove the default lesson template for course theme.
-		$templates = $this->filter_single_lesson_template_in_learning_mode( $templates, wp_get_theme()->get( 'Name' ) );
+		$templates = $this->filter_single_lesson_template_in_learning_mode( $templates, (string) wp_get_theme()->get( 'Name' ) );
 
 		$course_theme_templates = $this->get_block_templates();
 		$extra_templates        = array_values( $course_theme_templates );

@@ -18,10 +18,10 @@
 
 	&__lessons {
 		overflow: auto;
-		height: calc( 100vh - 269px );
+		height: calc(100vh - 269px);
 
 		@media ( min-width: 599px ) {
-			max-height: calc( 100vh - 399px );
+			max-height: calc(100vh - 399px);
 			height: 355px;
 		}
 
@@ -35,13 +35,13 @@
 		display: flex;
 		padding-bottom: 10px;
 
-		> li:not( :first-child ) {
+		> li:not(:first-child) {
 			margin-left: 10px;
 			flex-grow: 1;
 		}
 	}
 
-	&__search-input[type='text'] {
+	&__search-input[type="text"] {
 		background-color: #f3f4f5;
 	}
 
@@ -65,6 +65,7 @@
 				vertical-align: top;
 			}
 		}
+
 		td {
 			padding: 8px;
 			vertical-align: middle;
@@ -87,8 +88,9 @@
 	}
 
 	&__course-title {
+
 		&--not-found {
-			color: rgba( 0, 0, 0, 0.5 );
+			color: rgba(0, 0, 0, 0.5);
 		}
 	}
 
@@ -97,7 +99,7 @@
 		justify-content: flex-end;
 		padding-top: 20px;
 
-		> li:not( :first-child ) {
+		> li:not(:first-child) {
 			margin-left: 10px;
 		}
 	}

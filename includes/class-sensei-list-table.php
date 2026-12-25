@@ -6,6 +6,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Generic Data Table parent Class in Sensei.
  *
+ * @method void views()   Display links for the available views.
+ * @method void display() Display the table.
+ *
  * @author Automattic
  *
  * @since 1.2.0
@@ -153,7 +156,7 @@ class Sensei_List_Table extends WP_List_Table {
 	 * get_columns Define the columns that are going to be used in the table
 	 *
 	 * @since  1.2.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, string> $columns, the array of columns to use with the table
 	 */
 	public function get_columns() {
 		return $this->columns;
@@ -163,7 +166,7 @@ class Sensei_List_Table extends WP_List_Table {
 	 * get_sortable_columns Decide which columns to activate the sorting functionality on
 	 *
 	 * @since  1.2.0
-	 * @return array $sortable, the array of columns that can be sorted by the user
+	 * @return array<string, array<int, bool|string>|string> $sortable, the array of columns that can be sorted by the user
 	 */
 	public function get_sortable_columns() {
 		return $this->sortable_columns;
@@ -173,11 +176,17 @@ class Sensei_List_Table extends WP_List_Table {
 	 * Overriding parent WP-List-Table get_column_info()
 	 *
 	 * @since  1.7.0
-	 * @return array
+	 * @return array{array<string, string>, string[], array<string, array<int, bool|string>>, string}
 	 */
 	function get_column_info() {
 		if ( isset( $this->_column_headers ) ) {
-			return $this->_column_headers;
+			/**
+			 * The cached columns, hidden columns, sortable columns, and primary column.
+			 *
+			 * @var array{array<string, string>, string[], array<string, array<int, bool|string>>, string} $headers
+			 */
+			$headers = $this->_column_headers;
+			return $headers;
 		}
 
 		$columns = $this->get_columns();
@@ -340,7 +349,7 @@ class Sensei_List_Table extends WP_List_Table {
 	 * get_bulk_actions sets the bulk actions list
 	 *
 	 * @since  1.2.0
-	 * @return array action list
+	 * @return array<string, array<string, string>|string> action list
 	 */
 	public function get_bulk_actions() {
 		return array();

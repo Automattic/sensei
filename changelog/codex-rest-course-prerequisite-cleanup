@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Clear prerequisite references when a course is trashed through the REST API.

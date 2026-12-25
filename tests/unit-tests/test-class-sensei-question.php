@@ -15,6 +15,41 @@ class Sensei_Question_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that choosing a right multiple choice answer saved with HTML entities gets the question's grade.
+	 *
+	 * @covers Sensei_Question::load_question_template
+	 * @covers Sensei_Grading::grade_question_auto
+	 */
+	public function testLoadQuestionTemplate_RightAnswerWithHtmlEntitiesChosen_GetsQuestionGrade() {
+		global $sensei_question_loop;
+
+		/* Arrange. */
+		$question_id = $this->factory->question->create( array( 'question_type' => 'multiple-choice' ) );
+		update_post_meta( $question_id, '_question_right_answer', array( 'Tom &amp; Jerry' ) );
+		update_post_meta( $question_id, '_question_wrong_answers', array() );
+
+		$previous_question_loop = $sensei_question_loop;
+		$sensei_question_loop   = array( 'current_question' => get_post( $question_id ) );
+
+		/* Act. */
+		ob_start();
+		try {
+			Sensei_Question::load_question_template( 'multiple-choice' );
+		} finally {
+			$form                 = ob_get_clean();
+			$sensei_question_loop = $previous_question_loop;
+		}
+
+		// The tag processor decodes the value like a browser does before submitting the form.
+		$processor = new WP_HTML_Tag_Processor( $form );
+		$processor->next_tag( 'input' );
+		$grade = Sensei_Grading::grade_question_auto( $question_id, 'multiple-choice', array( $processor->get_attribute( 'value' ) ) );
+
+		/* Assert. */
+		$this->assertSame( 1, $grade );
+	}
+
+	/**
 	 * This behavior comes from the UI because in the UI the settings related to answer feedback are hidden when pass is not required.
 	 */
 	public function testTheAnswerFeedback_WhenPassIsNotRequired_ReturnAnswerFeedbackRegardlessOtherSettings() {

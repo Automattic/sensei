@@ -1,4 +1,4 @@
-@import "~@wordpress/base-styles/breakpoints";
+@import "@wordpress/base-styles/breakpoints";
 
 .sensei-course-theme .wp-block-buttons {
 	display: flex;
@@ -46,6 +46,7 @@
 		}
 
 		.is-style-outline {
+
 			.wp-element-button.wp-block-button__link.sensei-course-theme__button {
 				width: 100%;
 			}

@@ -1,4 +1,8 @@
 <?php
+
+use Sensei\Internal\Course_Status_Updates;
+use Sensei\Internal\Persistence_Exception;
+use Sensei\Internal\Services\Grading_Listing_Service_Interface;
 use Sensei\Internal\Services\Grading_Stats_Service_Interface;
 use Sensei\Internal\Services\Progress_Aggregation_Service_Interface;
 use Sensei\Internal\Services\Progress_Query_Service_Factory;
@@ -20,6 +24,33 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 1.3.0
  */
 class Sensei_Grading {
+	/**
+	 * The grading listing service.
+	 *
+	 * @var Grading_Listing_Service_Interface|null
+	 */
+	private ?Grading_Listing_Service_Interface $grading_listing_service = null;
+
+	/**
+	 * The progress aggregation service.
+	 *
+	 * @var Progress_Aggregation_Service_Interface|null
+	 */
+	private ?Progress_Aggregation_Service_Interface $aggregation_service = null;
+
+	/**
+	 * The grading statistics service used by legacy static methods.
+	 *
+	 * @var Grading_Stats_Service_Interface|null
+	 */
+	private static ?Grading_Stats_Service_Interface $grading_stats_service = null;
+
+	/**
+	 * Whether progress creation failed during this grading request.
+	 *
+	 * @var bool
+	 */
+	private $progress_save_failed = false;
 
 	public $file;
 	public $page_slug;
@@ -56,6 +87,27 @@ class Sensei_Grading {
 	}
 
 	/**
+	 * Create a grading controller with its query-service dependencies.
+	 *
+	 * @internal
+	 * @since 4.27.0
+	 *
+	 * @param string                                 $file                    The main plugin file path.
+	 * @param Grading_Listing_Service_Interface      $grading_listing_service The grading listing service.
+	 * @param Progress_Aggregation_Service_Interface $aggregation_service     The progress aggregation service.
+	 * @param Grading_Stats_Service_Interface        $grading_stats_service   The grading statistics service.
+	 * @return self
+	 */
+	public static function create_with_dependencies( $file, Grading_Listing_Service_Interface $grading_listing_service, Progress_Aggregation_Service_Interface $aggregation_service, Grading_Stats_Service_Interface $grading_stats_service ): self {
+		$instance                          = new self( $file );
+		$instance->grading_listing_service = $grading_listing_service;
+		$instance->aggregation_service     = $aggregation_service;
+		self::$grading_stats_service       = $grading_stats_service;
+
+		return $instance;
+	}
+
+	/**
 	 * Graceful fallback for deprecated properties.
 	 *
 	 * @since 4.24.4
@@ -82,25 +134,25 @@ class Sensei_Grading {
 	}
 
 	/**
-	 * Get the progress aggregation service instance.
-	 *
-	 * @since 4.26.0
-	 *
-	 * @return Progress_Aggregation_Service_Interface
-	 */
-	private static function get_aggregation_service(): Progress_Aggregation_Service_Interface {
-		return ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )->create_aggregation_service();
-	}
-
-	/**
-	 * Get the grading stats service instance.
+	 * Get the grading statistics service instance.
 	 *
 	 * @since 4.26.0
 	 *
 	 * @return Grading_Stats_Service_Interface
 	 */
 	private static function get_grading_stats_service(): Grading_Stats_Service_Interface {
-		return ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )->create_grading_stats_service();
+		return self::$grading_stats_service ?? ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )->create_grading_stats_service();
+	}
+
+	/**
+	 * Get the progress aggregation service instance.
+	 *
+	 * @since 4.26.0
+	 *
+	 * @return Progress_Aggregation_Service_Interface
+	 */
+	private function get_aggregation_service(): Progress_Aggregation_Service_Interface {
+		return $this->aggregation_service ?? ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )->create_aggregation_service();
 	}
 
 	/**
@@ -114,7 +166,7 @@ class Sensei_Grading {
 
 		/** This filter is documented in includes/class-sensei-grading.php */
 		$args           = apply_filters( 'sensei_count_statuses_args', array( 'type' => 'lesson' ) );
-		$ungraded_count = self::get_aggregation_service()->count_ungraded_quizzes( $args );
+		$ungraded_count = $this->get_aggregation_service()->count_ungraded_quizzes( $args );
 
 		if ( $ungraded_count > 0 ) {
 			$indicator_html = ' <span class="awaiting-mod">' . esc_html( (string) $ungraded_count ) . '</span>';
@@ -260,7 +312,7 @@ class Sensei_Grading {
 			$view = sensei_request_text( $_GET['view'] );
 		}
 
-		$sensei_grading_overview = new Sensei_Grading_Main( compact( 'course_id', 'lesson_id', 'user_id', 'view' ) );
+		$sensei_grading_overview = new Sensei_Grading_Main( compact( 'course_id', 'lesson_id', 'user_id', 'view' ), $this->grading_listing_service );
 		$sensei_grading_overview->prepare_items();
 
 		// Wrappers
@@ -349,6 +401,8 @@ class Sensei_Grading {
 		}
 
 		$sensei_grading_user_profile = new Sensei_Grading_User_Quiz( $user_id, $quiz_id );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The grading handler validates this request before setting the failure flag; the form sanitizes each submitted value.
+		$submitted_input = $this->progress_save_failed ? wp_unslash( $_POST ) : array();
 
 		// Wrappers
 		/**
@@ -380,7 +434,7 @@ class Sensei_Grading {
 		?>
 		<div id="poststuff" class="sensei-grading-wrap user-profile">
 			<div class="sensei-grading-main">
-				<?php $sensei_grading_user_profile->display(); ?>
+				<?php $sensei_grading_user_profile->display( $submitted_input ); ?>
 			</div>
 		</div>
 		<?php
@@ -490,15 +544,15 @@ class Sensei_Grading {
 		if ( isset( $_GET['quiz_id'] ) ) {
 			$quiz_id   = intval( $_GET['quiz_id'] );
 			$lesson_id = get_post_meta( $quiz_id, '_quiz_lesson', true );
-			$course_id = get_post_meta( $lesson_id, '_lesson_course', true );
+			$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $lesson_id );
 			$url       = add_query_arg(
 				array(
 					'page'      => $this->page_slug,
-					'course_id' => $course_id,
+					'course_id' => $course_id ?? '',
 				),
 				admin_url( 'admin.php' )
 			);
-			$title    .= sprintf( '&nbsp;&nbsp;<span class="course-title">&gt;&nbsp;&nbsp;<a href="%s">%s</a></span>', esc_url( $url ), esc_html( get_the_title( $course_id ) ) );
+			$title    .= sprintf( '&nbsp;&nbsp;<span class="course-title">&gt;&nbsp;&nbsp;<a href="%s">%s</a></span>', esc_url( $url ), esc_html( get_the_title( $course_id ?? 0 ) ) );
 
 			$url    = add_query_arg(
 				array(
@@ -592,7 +646,7 @@ class Sensei_Grading {
 		$counts    = wp_cache_get( $cache_key, 'counts' );
 
 		if ( false === $counts ) {
-			$counts = self::get_aggregation_service()->count_statuses( $args );
+			$counts = $this->get_aggregation_service()->count_statuses( $args );
 			wp_cache_set( $cache_key, $counts, 'counts' );
 		}
 
@@ -664,7 +718,7 @@ class Sensei_Grading {
 		$html .= '<option value="">' . __( 'Select a course', 'sensei-lms' ) . '</option>';
 		if ( $courses ) {
 			foreach ( $courses as $course_id ) {
-				$html .= '<option value="' . esc_attr( absint( $course_id ) ) . '" ' . selected( $course_id, $selected_course_id, false ) . '>' . esc_html( get_the_title( $course_id ) ) . '</option>' . "\n";
+				$html .= '<option value="' . esc_attr( (string) absint( $course_id ) ) . '" ' . selected( $course_id, $selected_course_id, false ) . '>' . esc_html( get_the_title( $course_id ) ) . '</option>' . "\n";
 			}
 		}
 
@@ -749,8 +803,7 @@ class Sensei_Grading {
 				'posts_per_page'   => -1,
 				'orderby'          => 'title',
 				'order'            => 'ASC',
-				'meta_key'         => '_lesson_course',
-				'meta_value'       => $course_id,
+				'sensei_course'    => $course_id,
 				'post_status'      => array( 'publish', 'private' ),
 				'suppress_filters' => 0,
 				'fields'           => 'ids',
@@ -765,17 +818,47 @@ class Sensei_Grading {
 			/**
 			 * Filter the arguments used to query for lessons in the grading dropdown.
 			 *
-			 * @hook sensei_grading_filter_lessons
+			 * @since 4.28.0
 			 *
-			 * @param {array} $lesson_args Array of arguments for the query.
+			 * @hook sensei_grading_filter_lessons_query_args
+			 *
+			 * @param {array} $lesson_args Array of arguments for the query. The course is in the `sensei_course` argument.
 			 * @return {array} Filtered arguments.
 			 */
-			$lessons = get_posts( apply_filters( 'sensei_grading_filter_lessons', $lesson_args ) );
+			$lesson_args = apply_filters( 'sensei_grading_filter_lessons_query_args', $lesson_args );
+
+			if ( has_filter( 'sensei_grading_filter_lessons' ) ) {
+				// The deprecated filter gets the course in the `meta_key` and `meta_value` arguments, as it always did.
+				if ( isset( $lesson_args['sensei_course'] ) ) {
+					$lesson_args['meta_key']   = '_lesson_course'; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Argument shape of the deprecated filter.
+					$lesson_args['meta_value'] = $lesson_args['sensei_course']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Argument shape of the deprecated filter.
+					unset( $lesson_args['sensei_course'] );
+				}
+
+				/**
+				 * Filter the arguments used to query for lessons in the grading dropdown.
+				 *
+				 * @deprecated 4.28.0 Use sensei_grading_filter_lessons_query_args instead.
+				 *
+				 * @hook sensei_grading_filter_lessons
+				 *
+				 * @param {array} $lesson_args Array of arguments for the query.
+				 * @return {array} Filtered arguments.
+				 */
+				$lesson_args = apply_filters_deprecated(
+					'sensei_grading_filter_lessons',
+					array( $lesson_args ),
+					'4.28.0',
+					'sensei_grading_filter_lessons_query_args'
+				);
+			}
+
+			$lessons = get_posts( $lesson_args );
 
 			$html .= '<option value="">' . esc_html__( 'Select a lesson', 'sensei-lms' ) . '</option>';
 			if ( $lessons ) {
 				foreach ( $lessons as $lesson_id ) {
-					$html .= '<option value="' . esc_attr( absint( $lesson_id ) ) . '" ' . selected( $lesson_id, $selected_lesson_id, false ) . '>' . esc_html( get_the_title( $lesson_id ) ) . '</option>' . "\n";
+					$html .= '<option value="' . esc_attr( (string) absint( $lesson_id ) ) . '" ' . selected( $lesson_id, $selected_lesson_id, false ) . '>' . esc_html( get_the_title( $lesson_id ) ) . '</option>' . "\n";
 				}
 			}
 		}
@@ -807,7 +890,7 @@ class Sensei_Grading {
 		$quiz_id = absint( $_GET['quiz_id'] );
 		$user_id = isset( $_GET['user'] ) ? absint( $_GET['user'] ) : 0;
 
-		$quiz_lesson_id = Sensei()->quiz->get_lesson_id( $quiz_id );
+		$quiz_lesson_id = (int) Sensei()->quiz->get_lesson_id( $quiz_id );
 
 		// No lesson means there is nothing to grade against.
 		if ( ! $quiz_lesson_id ) {
@@ -823,134 +906,170 @@ class Sensei_Grading {
 			return false;
 		}
 
-		$questions            = Sensei_Utils::sensei_get_quiz_questions( $quiz_id );
-		$quiz_grade           = 0;
-		$quiz_grade_total     = isset( $_POST['quiz_grade_total'] ) ? absint( wp_unslash( $_POST['quiz_grade_total'] ) ) : 0;
-		$all_question_grades  = array();
-		$all_answers_feedback = array();
+		try {
+			// Check before saving question grades or feedback; sensei_grade_quiz() runs after those writes.
+			$course_id = Sensei()->course_lessons_repository->get_course_id( $quiz_lesson_id );
+			if ( $course_id && false === Sensei_Utils::user_start_course( $user_id, $course_id ) ) {
+				$this->progress_save_failed = true;
+				return false;
+			}
 
-		foreach ( $questions as $question ) {
+			$lesson_progress = Sensei()->lesson_progress_repository->get( $quiz_lesson_id, $user_id );
+			if ( ! $lesson_progress ) {
+				$lesson_progress = Sensei()->lesson_progress_repository->create( $quiz_lesson_id, $user_id );
+			}
 
-			$question_id = $question->ID;
+			$questions            = Sensei_Utils::sensei_get_quiz_questions( $quiz_id );
+			$quiz_grade           = 0;
+			$quiz_grade_total     = isset( $_POST['quiz_grade_total'] ) ? absint( wp_unslash( $_POST['quiz_grade_total'] ) ) : 0;
+			$all_question_grades  = array();
+			$all_answers_feedback = array();
 
-			if ( isset( $_POST[ 'question_' . $question_id . '_grade' ] ) ) {
+			foreach ( $questions as $question ) {
 
-				$question_grade = absint( wp_unslash( $_POST[ 'question_' . $question_id . '_grade' ] ) ) ?? 0;
+				$question_id = $question->ID;
 
-				// add data to the array that will, after the loop, be stored on the lesson status
-				$all_question_grades[ $question_id ] = $question_grade;
+				if ( isset( $_POST[ 'question_' . $question_id . '_grade' ] ) ) {
 
-				// tally up the total quiz grade
-				$quiz_grade += $question_grade;
+					$question_grade = absint( wp_unslash( $_POST[ 'question_' . $question_id . '_grade' ] ) );
 
-			} // endif
+					// add data to the array that will, after the loop, be stored on the lesson status
+					$all_question_grades[ $question_id ] = $question_grade;
 
-			// Question answer feedback / notes
-			$question_feedback = '';
-			if ( isset( $_POST['questions_feedback'][ $question_id ] ) ) {
+					// tally up the total quiz grade
+					$quiz_grade += $question_grade;
 
-				$question_feedback = wp_kses_post( wp_unslash( is_array( $_POST['questions_feedback'][ $question_id ] ) ? '' : $_POST['questions_feedback'][ $question_id ] ) );
+				} // endif
+
+				// Question answer feedback / notes
+				$question_feedback = '';
+				if ( isset( $_POST['questions_feedback'][ $question_id ] ) ) {
+
+					$question_feedback = wp_kses_post( wp_unslash( is_array( $_POST['questions_feedback'][ $question_id ] ) ? '' : $_POST['questions_feedback'][ $question_id ] ) );
+
+				}
+				$all_answers_feedback[ $question_id ] = $question_feedback;
 
 			}
-			$all_answers_feedback[ $question_id ] = $question_feedback;
 
-		}
+			$has_submission = (bool) Sensei()->quiz_submission_repository->get( $quiz_id, $user_id );
 
-		// store all question grades on the lesson status
-		Sensei()->quiz->set_user_grades( $all_question_grades, $quiz_lesson_id, $user_id );
+			// No submission and no grades means there is nothing to save.
+			if ( ! Sensei()->quiz->set_user_grades( $all_question_grades, $quiz_lesson_id, $user_id )
+				&& ( $all_question_grades || $has_submission ) ) {
+				$this->progress_save_failed = true;
+				return false;
+			}
 
-		// store the feedback from grading
-		Sensei()->quiz->save_user_answers_feedback( $all_answers_feedback, $quiz_lesson_id, $user_id );
+			// No submission and no feedback means there is nothing to save.
+			if ( ! Sensei()->quiz->save_user_answers_feedback( $all_answers_feedback, $quiz_lesson_id, $user_id )
+				&& ( $all_answers_feedback || $has_submission ) ) {
+				$this->progress_save_failed = true;
+				return false;
+			}
 
-		$lesson_progress = Sensei()->lesson_progress_repository->get( $quiz_lesson_id, $user_id );
-		if ( ! $lesson_progress ) {
-			$lesson_progress = Sensei()->lesson_progress_repository->create( $quiz_lesson_id, $user_id );
-		}
+			$quiz_progress = Sensei()->quiz_progress_repository->get( $quiz_id, $user_id );
+			if ( ! $quiz_progress ) {
+				$this->progress_save_failed = true;
+				return false;
+			}
 
-		$quiz_progress = Sensei()->quiz_progress_repository->get( $quiz_id, $user_id );
-		if ( ! $quiz_progress ) {
-			return false;
-		}
+			$lesson_metadata = array();
+			$quiz_progress->ungrade();
 
-		$lesson_metadata = array();
-		$quiz_progress->ungrade();
+			// $_POST['all_questions_graded'] is set when all questions have been graded
+			// in the class sensei grading user quiz -> display()
+			if ( isset( $_POST['all_questions_graded'] ) && 'yes' == $_POST['all_questions_graded'] ) {
 
-		// $_POST['all_questions_graded'] is set when all questions have been graded
-		// in the class sensei grading user quiz -> display()
-		if ( isset( $_POST['all_questions_graded'] ) && 'yes' == $_POST['all_questions_graded'] ) {
+				// Set the users total quiz grade.
+				$grade = Sensei_Utils::quotient_as_absolute_rounded_percentage( $quiz_grade, $quiz_grade_total, 2 );
+				if ( $has_submission
+					&& ! Sensei_Utils::sensei_grade_quiz( $quiz_id, $grade, $user_id ) ) {
+					$this->progress_save_failed = true;
+					return false;
+				}
 
-			// Set the users total quiz grade.
-			$grade = Sensei_Utils::quotient_as_absolute_rounded_percentage( $quiz_grade, $quiz_grade_total, 2 );
-			Sensei_Utils::sensei_grade_quiz( $quiz_id, $grade, $user_id );
+				// Duplicating what Frontend->sensei_complete_quiz() does.
+				$pass_required = get_post_meta( $quiz_id, '_pass_required', true );
+				$quiz_passmark = Sensei_Utils::as_absolute_rounded_number( get_post_meta( $quiz_id, '_quiz_passmark', true ), 2 );
 
-			// Duplicating what Frontend->sensei_complete_quiz() does.
-			$pass_required = get_post_meta( $quiz_id, '_pass_required', true );
-			$quiz_passmark = Sensei_Utils::as_absolute_rounded_number( get_post_meta( $quiz_id, '_quiz_passmark', true ), 2 );
-
-			if ( $pass_required ) {
-				// Student has reached the pass mark and lesson is complete.
-				if ( $quiz_passmark <= $grade ) {
-					// Due to our internal logic, we need to complete the lesson first.
-					// This is because in the comments-based version the lesson status is used for both the lesson and the quiz.
-					$lesson_progress->complete();
-					$quiz_progress->pass();
+				if ( $pass_required ) {
+					// Student has reached the pass mark and lesson is complete.
+					if ( $quiz_passmark <= $grade ) {
+						// Due to our internal logic, we need to complete the lesson first.
+						// This is because in the comments-based version the lesson status is used for both the lesson and the quiz.
+						$lesson_progress->complete();
+						$quiz_progress->pass();
+					} else {
+						$quiz_progress->fail();
+					}
 				} else {
-					$quiz_progress->fail();
+					// Student only has to partake the quiz.
+					$lesson_progress->complete();
+					$quiz_progress->grade();
 				}
 			}
 
-			// Student only has to partake the quiz.
-			else {
-				$lesson_progress->complete();
-				$quiz_progress->grade();
+			// Due to our internal logic, we need to save the lesson progress first.
+			// This is because in the comments-based version the lesson status is used for both the lesson and the quiz.
+			// And in this context the quiz status should be preserved in the comments-based version.
+			// For the tables-based version the order does not matter.
+			Sensei()->lesson_progress_repository->save( $lesson_progress );
+			Sensei()->quiz_progress_repository->save( $quiz_progress );
+			if ( count( $lesson_metadata ) ) {
+				foreach ( $lesson_metadata as $key => $value ) {
+					update_comment_meta( $quiz_progress->get_id(), $key, $value );
+				}
 			}
-		}
 
-		// Due to our internal logic, we need to save the lesson progress first.
-		// This is because in the comments-based version the lesson status is used for both the lesson and the quiz.
-		// And in this context the quiz status should be preserved in the comments-based version.
-		// For the tables-based version the order does not matter.
-		Sensei()->lesson_progress_repository->save( $lesson_progress );
-		Sensei()->quiz_progress_repository->save( $quiz_progress );
-		if ( count( $lesson_metadata ) ) {
-			foreach ( $lesson_metadata as $key => $value ) {
-				update_comment_meta( $quiz_progress->get_id(), $key, $value );
+			if ( $lesson_progress->is_complete() ) {
+				/**
+				 * Fires when a user completes a lesson.
+				 * Here as part of grading a quiz.
+				 *
+				 * @hook sensei_user_lesson_end
+				 *
+				 * @param {int} $user_id The user ID.
+				 * @param {int} $lesson_id The lesson ID.
+				 */
+				if ( ! Course_Status_Updates::run(
+					static function () use ( $user_id, $quiz_lesson_id ) {
+						do_action( 'sensei_user_lesson_end', $user_id, $quiz_lesson_id );
+					}
+				) ) {
+					$this->progress_save_failed = true;
+					return false;
+				}
 			}
+
+			if ( isset( $_POST['sensei_grade_next_learner'] ) && strlen( sensei_request_text( $_POST['sensei_grade_next_learner'] ) ) > 0 ) {
+
+				$load_url = add_query_arg( array( 'message' => 'graded' ) );
+
+			} elseif ( isset( $_POST['_wp_http_referer'] ) ) {
+
+				$load_url = add_query_arg( array( 'message' => 'graded' ), esc_url_raw( wp_unslash( is_array( $_POST['_wp_http_referer'] ) ? '' : $_POST['_wp_http_referer'] ) ) );
+
+			} else {
+
+				$load_url = add_query_arg( array( 'message' => 'graded' ) );
+
+			}
+
+			wp_safe_redirect( esc_url_raw( $load_url ) );
+			exit;
+		} catch ( Persistence_Exception $exception ) {
+			$exception->log( 'manually grading a quiz' );
+			$this->progress_save_failed = true;
+			return false;
 		}
-
-		if ( $lesson_progress->is_complete() ) {
-			/**
-			 * Fires when a user completes a lesson.
-			 * Here as part of grading a quiz.
-			 *
-			 * @hook sensei_user_lesson_end
-			 *
-			 * @param {int} $user_id The user ID.
-			 * @param {int} $lesson_id The lesson ID.
-			 */
-			do_action( 'sensei_user_lesson_end', $user_id, $quiz_lesson_id );
-
-		}
-
-		if ( isset( $_POST['sensei_grade_next_learner'] ) && strlen( sensei_request_text( $_POST['sensei_grade_next_learner'] ) ) > 0 ) {
-
-			$load_url = add_query_arg( array( 'message' => 'graded' ) );
-
-		} elseif ( isset( $_POST['_wp_http_referer'] ) ) {
-
-			$load_url = add_query_arg( array( 'message' => 'graded' ), esc_url_raw( wp_unslash( is_array( $_POST['_wp_http_referer'] ) ? '' : $_POST['_wp_http_referer'] ) ) );
-
-		} else {
-
-			$load_url = add_query_arg( array( 'message' => 'graded' ) );
-
-		}
-
-		wp_safe_redirect( esc_url_raw( $load_url ) );
-		exit;
 	}
 
 	public function get_redirect_url() {
+		if ( ! current_user_can( 'manage_sensei_grades' ) ) {
+			wp_die( '', '', 403 );
+		}
+
 		if ( ! isset( $_GET['course_id'] ) || ! isset( $_GET['lesson_id'] ) ) {
 			// Try deprecated functionality as a fallback.
 			// phpcs:ignore WordPress.Security.NonceVerification -- No modifications are made here.
@@ -1029,6 +1148,11 @@ class Sensei_Grading {
 	}
 
 	public function add_grading_notices() {
+		if ( $this->progress_save_failed ) {
+			wp_admin_notice( __( 'We couldn\'t save all grading changes. Your entered grades and feedback are shown below, but they may not all be saved. Keep this page open, review them, and try again. Contact your site administrator if the problem continues.', 'sensei-lms' ), array( 'type' => 'error' ) );
+			return;
+		}
+
 		$page    = isset( $_GET['page'] ) ? sensei_request_text( $_GET['page'] ) : false;
 		$message = isset( $_GET['message'] ) ? sensei_request_text( $_GET['message'] ) : false;
 
@@ -1070,7 +1194,7 @@ class Sensei_Grading {
 	 * @param  integer $total_questions Total questions in quiz (not used)
 	 * @param string  $quiz_grade_type Optional defaults to auto
 	 *
-	 * @return int $quiz_grade total sum of all question grades
+	 * @return int|float|false|WP_Error Quiz grade, false for invalid input, or an error when grading cannot complete.
 	 */
 	public static function grade_quiz_auto( $quiz_id = 0, $submitted = array(), $total_questions = 0, $quiz_grade_type = 'auto' ) {
 
@@ -1080,7 +1204,7 @@ class Sensei_Grading {
 		}
 
 		$user_id           = get_current_user_id();
-		$lesson_id         = Sensei()->quiz->get_lesson_id( $quiz_id );
+		$lesson_id         = (int) Sensei()->quiz->get_lesson_id( $quiz_id );
 		$quiz_autogradable = true;
 
 		/**
@@ -1119,21 +1243,37 @@ class Sensei_Grading {
 			}
 		}
 
+		$submission = Sensei()->quiz_submission_repository->get( $quiz_id, $user_id );
+		if ( $submission ) {
+			// Check required progress before replacing any saved question grades.
+			$course_id = Sensei()->course_lessons_repository->get_course_id( (int) $lesson_id );
+			if ( $course_id && false === Sensei_Utils::user_start_course( $user_id, $course_id ) ) {
+				return new WP_Error( 'sensei_progress_save_failed', __( 'The quiz grade could not be saved.', 'sensei-lms' ) );
+			}
+			if ( ! Sensei()->lesson_progress_repository->has( $lesson_id, $user_id )
+				&& false === Sensei_Utils::sensei_start_lesson( $lesson_id, $user_id ) ) {
+				return new WP_Error( 'sensei_progress_save_failed', __( 'The quiz grade could not be saved.', 'sensei-lms' ) );
+			}
+
+			// Final-grade observers can complete the course and redirect, so save question grades first.
+			if ( ! Sensei()->quiz->set_user_grades( $all_question_grades, $lesson_id, $user_id ) ) {
+				return new WP_Error( 'sensei_progress_save_failed', __( 'The quiz grade could not be saved.', 'sensei-lms' ) );
+			}
+		}
+
 		// Only if the whole quiz was autogradable do we set a grade
 		if ( $quiz_autogradable ) {
 			$quiz_total = Sensei_Utils::sensei_get_quiz_total( $quiz_id );
 			$grade      = Sensei_Utils::quotient_as_absolute_rounded_percentage( $grade_total, $quiz_total, 2 );
-			Sensei_Utils::sensei_grade_quiz( $quiz_id, $grade, $user_id, $quiz_grade_type );
-
+			if ( $submission
+				&& ! Sensei_Utils::sensei_grade_quiz( $quiz_id, $grade, $user_id, $quiz_grade_type ) ) {
+				return new WP_Error( 'sensei_progress_save_failed', __( 'The quiz grade could not be saved.', 'sensei-lms' ) );
+			}
 		} else {
 
 			$grade = new WP_Error( 'autograde', __( 'This quiz is not able to be automatically graded.', 'sensei-lms' ) );
 
 		}
-
-		// store the auto gradable grades. If the quiz is not auto gradable the grades can be use as the default
-		// when doing manual grading.
-		Sensei()->quiz->set_user_grades( $all_question_grades, $lesson_id, $user_id );
 
 		return $grade;
 	}
@@ -1206,6 +1346,10 @@ class Sensei_Grading {
 						$all_correct = false;
 					}
 				}
+				// Repeating one right answer must not stand in for the others.
+				if ( $all_correct && array_diff( $right_answer, $answer ) ) {
+					$all_correct = false;
+				}
 				// If all correct then grade
 				if ( $all_correct ) {
 					$question_grade = Sensei()->question->get_question_grade( $question_id );
@@ -1235,7 +1379,7 @@ class Sensei_Grading {
 
 		}
 
-		return $question_grade;
+		return (int) $question_grade;
 	}
 
 	/**

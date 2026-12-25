@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Use readable fallback fonts when promotional text fonts cannot load.

@@ -1,7 +1,7 @@
-@import '../../../blocks/contact-teacher-block/contact-teacher';
+@import "../../../blocks/contact-teacher-block/contact-teacher";
 
 .sensei-contact-teacher-form {
-	font-family: 'Inter', sans-serif;
+	font-family: Inter, sans-serif;
 }
 
 .sensei-contact-teacher-form__submit {
@@ -19,13 +19,7 @@
 	}
 
 	&.is-busy {
-		background-image: linear-gradient(
-				-45deg,
-				rgba(255, 255, 255, 0.5) 28%,
-				rgba(255, 255, 255, 0.1) 28%,
-				rgba(255, 255, 255, 0.1) 72%,
-				rgba(255, 255, 255, 0.5) 72%
-		);
+		background-image: linear-gradient(-45deg, rgba(255, 255, 255, 0.5) 28%, rgba(255, 255, 255, 0.1) 28%, rgba(255, 255, 255, 0.1) 72%, rgba(255, 255, 255, 0.5) 72%);
 		animation: components-button__busy-animation 25000ms infinite linear;
 
 		&:disabled {
@@ -69,11 +63,13 @@
 }
 
 .sensei-contact-teacher-form {
+
 	textarea {
 		font-family: inherit;
 	}
 
 	&.is-success {
+
 		.sensei-contact-teacher-success {
 			z-index: 1;
 			opacity: 1;
@@ -86,7 +82,7 @@
 .sensei-course-theme-contact-teacher__button {
 	display: block;
 	width: 100%;
-	border: 1px solid currentColor;
+	border: 1px solid currentcolor;
 	border-radius: 2px;
 	padding: 11px;
 	box-sizing: border-box;
@@ -97,6 +93,7 @@
 }
 
 @keyframes components-button__busy-animation {
+
 	0% {
 		background-position: 2000px 0;
 	}
