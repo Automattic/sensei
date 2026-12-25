@@ -17,15 +17,11 @@ class Sensei_Reports_Overview_List_Table_Lessons_Test extends WP_UnitTestCase {
 
 	/**
 	 * Request arguments to restore after each test.
-	 *
-	 * @var array
 	 */
 	private array $initial_get;
 
 	/**
 	 * Date options to restore after each test.
-	 *
-	 * @var array
 	 */
 	private array $date_options;
 
