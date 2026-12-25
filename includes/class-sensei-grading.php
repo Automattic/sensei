@@ -96,7 +96,6 @@ class Sensei_Grading {
 	 * @param Grading_Listing_Service_Interface      $grading_listing_service The grading listing service.
 	 * @param Progress_Aggregation_Service_Interface $aggregation_service     The progress aggregation service.
 	 * @param Grading_Stats_Service_Interface        $grading_stats_service   The grading statistics service.
-	 * @return self
 	 */
 	public static function create_with_dependencies( $file, Grading_Listing_Service_Interface $grading_listing_service, Progress_Aggregation_Service_Interface $aggregation_service, Grading_Stats_Service_Interface $grading_stats_service ): self {
 		$instance                          = new self( $file );
@@ -137,8 +136,6 @@ class Sensei_Grading {
 	 * Get the grading statistics service instance.
 	 *
 	 * @since 4.26.0
-	 *
-	 * @return Grading_Stats_Service_Interface
 	 */
 	private static function get_grading_stats_service(): Grading_Stats_Service_Interface {
 		return self::$grading_stats_service ?? ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )->create_grading_stats_service();
@@ -148,8 +145,6 @@ class Sensei_Grading {
 	 * Get the progress aggregation service instance.
 	 *
 	 * @since 4.26.0
-	 *
-	 * @return Progress_Aggregation_Service_Interface
 	 */
 	private function get_aggregation_service(): Progress_Aggregation_Service_Interface {
 		return $this->aggregation_service ?? ( new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration ) )->create_aggregation_service();

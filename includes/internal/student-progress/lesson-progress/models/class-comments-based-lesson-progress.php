@@ -41,8 +41,6 @@ class Comments_Based_Lesson_Progress extends Lesson_Progress_Abstract {
 	 * Returns the lesson progress status.
 	 *
 	 * @internal
-	 *
-	 * @return string|null
 	 */
 	public function get_status(): ?string {
 		$pass_required = true;
@@ -62,8 +60,6 @@ class Comments_Based_Lesson_Progress extends Lesson_Progress_Abstract {
 	 * @internal
 	 *
 	 * @since 4.27.0
-	 *
-	 * @return string|null
 	 */
 	public function get_raw_status(): ?string {
 		return $this->status;

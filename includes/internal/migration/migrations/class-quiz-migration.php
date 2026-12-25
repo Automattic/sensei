@@ -125,8 +125,6 @@ class Quiz_Migration extends Migration_Abstract {
 
 	/**
 	 * Get the lesson progress comments.
-	 *
-	 * @return array
 	 */
 	private function get_comments(): array {
 		global $wpdb;
@@ -168,8 +166,6 @@ class Quiz_Migration extends Migration_Abstract {
 	 * Get the quiz metadata. This includes the quiz answers, grades and feedback.
 	 *
 	 * @param array $comments The lesson progress comments.
-	 *
-	 * @return array
 	 */
 	private function get_quiz_data( array $comments ): array {
 		global $wpdb;
@@ -209,8 +205,6 @@ class Quiz_Migration extends Migration_Abstract {
 	 *
 	 * @param object $comment The comment object.
 	 * @param array  $quiz_data The quiz data.
-	 *
-	 * @return int|null
 	 */
 	private function insert_quiz_submission( object $comment, array $quiz_data ): ?int {
 		$quiz_id = Sensei()->lesson->lesson_quizzes( $comment->comment_post_ID );
@@ -284,8 +278,6 @@ class Quiz_Migration extends Migration_Abstract {
 	 * @param object $comment The comment object.
 	 * @param array  $quiz_data The quiz metadata.
 	 * @param int    $submission_id The quiz submission id.
-	 *
-	 * @return array
 	 */
 	private function insert_quiz_answers( object $comment, array $quiz_data, int $submission_id ): array {
 		$quiz_answers = ! empty( $quiz_data[ $comment->comment_ID ]['quiz_answers'] )
@@ -378,8 +370,6 @@ class Quiz_Migration extends Migration_Abstract {
 	 * @param object $comment The comment object.
 	 * @param array  $quiz_data The quiz metadata.
 	 * @param array  $answer_ids The answer ids.
-	 *
-	 * @return array
 	 */
 	private function insert_quiz_grades( object $comment, array $quiz_data, array $answer_ids ): array {
 		$quiz_grades = ! empty( $quiz_data[ $comment->comment_ID ]['quiz_grades'] )
@@ -461,8 +451,6 @@ class Quiz_Migration extends Migration_Abstract {
 	 * @param string $table The table name. This should not include the prefix.
 	 * @param array  $columns The columns. Keys are column names, values are placeholders.
 	 * @param array  $values The values. Keys are column names, values are the actual values.
-	 *
-	 * @return string
 	 */
 	private function get_insert_query( string $table, array $columns, array $values ): string {
 		global $wpdb;

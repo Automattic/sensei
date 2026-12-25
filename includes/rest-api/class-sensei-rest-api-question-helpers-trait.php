@@ -444,8 +444,6 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 	 * Get the multiple/category question as defined by the schema.
 	 *
 	 * @param WP_Post $question The question post.
-	 *
-	 * @return array
 	 */
 	private function get_category_question( WP_Post $question ): array {
 		$category = (int) get_post_meta( $question->ID, 'category', true );

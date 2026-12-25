@@ -48,8 +48,6 @@ class Answer_Repository_Factory {
 	 * Create a repository for the answers.
 	 *
 	 * @internal
-	 *
-	 * @return Answer_Repository_Interface
 	 */
 	public function create(): Answer_Repository_Interface {
 		global $wpdb;

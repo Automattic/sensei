@@ -392,8 +392,6 @@ class Sensei_REST_API_Extensions_Controller extends WP_REST_Controller {
 	 *
 	 * @param array  $plugins        The plugins.
 	 * @param string $extensions_key Response key for the extensions array.
-	 *
-	 * @return WP_REST_Response
 	 */
 	private function create_extensions_response( array $plugins, string $extensions_key ): WP_REST_Response {
 		$mapped_plugins = array_map(

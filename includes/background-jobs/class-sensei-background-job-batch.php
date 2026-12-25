@@ -25,8 +25,6 @@ abstract class Sensei_Background_Job_Batch extends Sensei_Background_Job_Statefu
 
 	/**
 	 * Get the job batch size.
-	 *
-	 * @return int
 	 */
 	abstract protected function get_batch_size() : int;
 

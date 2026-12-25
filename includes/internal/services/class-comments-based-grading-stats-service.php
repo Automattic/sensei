@@ -266,7 +266,6 @@ class Comments_Based_Grading_Stats_Service implements Grading_Stats_Service_Inte
 	 *
 	 * @param int[] $course_ids Optional. Filter by courses. Empty = all.
 	 * @param array $args       Arguments for the query (see interface).
-	 * @return float
 	 */
 	public function get_courses_average_grade( array $course_ids = array(), array $args = array() ): float {
 		$wpdb = $this->wpdb;
@@ -335,7 +334,6 @@ class Comments_Based_Grading_Stats_Service implements Grading_Stats_Service_Inte
 	 * @since 4.26.0
 	 *
 	 * @param int[] $user_ids User IDs to include.
-	 * @return float
 	 */
 	public function get_users_average_grade( array $user_ids ): float {
 		if ( empty( $user_ids ) ) {

@@ -83,8 +83,6 @@ class Sensei_Home_Quick_Links_Provider {
 	 *
 	 * @param string $title The category title.
 	 * @param array  $items The category items.
-	 *
-	 * @return array
 	 */
 	private function create_category( string $title, array $items ): array {
 		return [
@@ -98,8 +96,6 @@ class Sensei_Home_Quick_Links_Provider {
 	 *
 	 * @param string      $title The item title.
 	 * @param string|null $url Optional. The item action URL.
-	 *
-	 * @return array
 	 */
 	private function create_item( string $title, ?string $url ): array {
 		return [

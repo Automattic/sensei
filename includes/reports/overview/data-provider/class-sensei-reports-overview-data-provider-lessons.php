@@ -62,8 +62,6 @@ class Sensei_Reports_Overview_Data_Provider_Lessons implements Sensei_Reports_Ov
 	 * Get the data for the overview report.
 	 *
 	 * @param array $filters Filters to apply to the data.
-	 *
-	 * @return array
 	 */
 	public function get_items( array $filters ): array {
 		if ( ! $filters['course_id'] ) {
@@ -118,8 +116,6 @@ class Sensei_Reports_Overview_Data_Provider_Lessons implements Sensei_Reports_Ov
 
 	/**
 	 * Get the total number of items found for the last query.
-	 *
-	 * @return int
 	 */
 	public function get_last_total_items(): int {
 		return $this->last_total_items;

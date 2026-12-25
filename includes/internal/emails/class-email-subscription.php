@@ -67,8 +67,6 @@ class Email_Subscription {
 	 *
 	 * @param int    $user_id          The user ID.
 	 * @param string $email_identifier The email identifier.
-	 *
-	 * @return bool
 	 */
 	public function is_subscribed( int $user_id, string $email_identifier ): bool {
 		return 'yes' !== get_user_meta( $user_id, self::META_PREFIX_UNSUBSCRIBED . $email_identifier, true );

@@ -51,8 +51,6 @@ class Sensei_Progress_Recovery_Preview_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Missing copies can occur in either direction.
-	 *
-	 * @return array
 	 */
 	public static function missing_copy_cases(): array {
 		return array(
@@ -95,8 +93,6 @@ class Sensei_Progress_Recovery_Preview_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Unknown trash history remains unverifiable with or without a tables copy.
-	 *
-	 * @return array
 	 */
 	public static function missing_trash_history_cases(): array {
 		return array(
@@ -163,8 +159,6 @@ class Sensei_Progress_Recovery_Preview_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Both sources are available regardless of the configured read store.
-	 *
-	 * @return array
 	 */
 	public static function source_cases(): array {
 		return array(
@@ -343,8 +337,6 @@ class Sensei_Progress_Recovery_Preview_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Answers and grades may be missing from either store while both parents exist.
-	 *
-	 * @return array
 	 */
 	public static function missing_quiz_child_cases(): array {
 		$empty    = array(
@@ -599,8 +591,6 @@ class Sensei_Progress_Recovery_Preview_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Unsupported scopes have no defined repair semantics.
-	 *
-	 * @return array
 	 */
 	public static function invalid_scope_cases(): array {
 		$scope_error = 'Provide course, lesson, or quiz and positive content and student IDs.';

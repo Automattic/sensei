@@ -405,8 +405,6 @@ class Sensei_Reports_Overview_List_Table_Lessons_Test extends WP_UnitTestCase {
 
 	/**
 	 * Search requests used for displayed rows and header totals.
-	 *
-	 * @return array
 	 */
 	public function lesson_search_requests(): array {
 		return array(
@@ -421,8 +419,6 @@ class Sensei_Reports_Overview_List_Table_Lessons_Test extends WP_UnitTestCase {
 
 	/**
 	 * Distinct progress populations and local-calendar boundaries for lesson metrics.
-	 *
-	 * @return array
 	 */
 	public function lesson_report_scenarios(): array {
 		$completed = array(
@@ -510,8 +506,6 @@ class Sensei_Reports_Overview_List_Table_Lessons_Test extends WP_UnitTestCase {
 
 	/**
 	 * Quiz grading states with different duration eligibility.
-	 *
-	 * @return array
 	 */
 	public function quiz_duration_statuses(): array {
 		return array(
@@ -522,8 +516,6 @@ class Sensei_Reports_Overview_List_Table_Lessons_Test extends WP_UnitTestCase {
 
 	/**
 	 * Returns an associative array with parameters needed to run lesson completion test.
-	 *
-	 * @return array
 	 */
 	public function lessonCompletionRateData(): array {
 		return array(

@@ -63,7 +63,6 @@ class Email_Repository {
 	 * @internal
 	 *
 	 * @param string $identifier Email identifier.
-	 * @return bool
 	 */
 	public function has( string $identifier ): bool {
 		$query = new WP_Query(
@@ -126,7 +125,6 @@ class Email_Repository {
 	 * @internal
 	 *
 	 * @param string $identifier Email identifier.
-	 * @return bool
 	 */
 	public function delete( string $identifier ): bool {
 		$query = new WP_Query(

@@ -40,8 +40,6 @@ class Sensei_Course_Categories_Block {
 	 * @param Array    $attributes The block's attributes.
 	 * @param string   $content    The block's content.
 	 * @param WP_Block $block      The block instance.
-	 *
-	 * @return string
 	 */
 	public function render_block( array $attributes, string $content, WP_Block $block ): string {
 		if ( ! isset( $block->context['postId'] ) ) {

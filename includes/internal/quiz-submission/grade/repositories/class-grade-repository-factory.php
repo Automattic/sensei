@@ -48,8 +48,6 @@ class Grade_Repository_Factory {
 	 * Create a repository for the grades.
 	 *
 	 * @internal
-	 *
-	 * @return Grade_Repository_Interface
 	 */
 	public function create(): Grade_Repository_Interface {
 		global $wpdb;

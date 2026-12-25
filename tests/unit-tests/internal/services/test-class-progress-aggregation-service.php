@@ -570,8 +570,6 @@ abstract class Progress_Aggregation_Service_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Create the backend under test.
-	 *
-	 * @return Progress_Aggregation_Service_Interface
 	 */
 	abstract protected function get_service(): Progress_Aggregation_Service_Interface;
 

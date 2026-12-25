@@ -48,8 +48,6 @@ final class Course_Status_Updates {
 	 * Record a failed course-status update without interrupting hook callbacks.
 	 *
 	 * @since 4.27.0
-	 *
-	 * @return void
 	 */
 	public static function mark_failed(): void {
 		if ( null !== self::$failed ) {

@@ -87,8 +87,6 @@ class Comments_Based_Lesson_Progress_Repository_Test extends Lesson_Progress_Rep
 
 	/**
 	 * Storage modes and the table state retained after a failed comment insert.
-	 *
-	 * @return array
 	 */
 	public static function missing_comment_save_modes(): array {
 		if ( self::is_hpps_tables_mode() ) {

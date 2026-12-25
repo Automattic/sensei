@@ -208,7 +208,6 @@ class Course_Lessons_Sync_Service {
 	 *
 	 * @param array $tt_ids     Term taxonomy IDs.
 	 * @param array $old_tt_ids Term taxonomy IDs to compare with.
-	 * @return bool
 	 */
 	private function same_terms( array $tt_ids, array $old_tt_ids ): bool {
 		$tt_ids     = array_map( 'intval', $tt_ids );
@@ -223,7 +222,6 @@ class Course_Lessons_Sync_Service {
 	 * Whether a lesson is a WPML translation. Rows hold original lessons only, as the progress tables do.
 	 *
 	 * @param int $lesson_id Lesson ID.
-	 * @return bool
 	 */
 	private function is_translation( int $lesson_id ): bool {
 		$details = $this->get_element_language_details( $lesson_id, 'lesson' );
@@ -235,7 +233,6 @@ class Course_Lessons_Sync_Service {
 	 * Whether a meta key holds part of a lesson's place in its course.
 	 *
 	 * @param string $meta_key Meta key.
-	 * @return bool
 	 */
 	private function is_structure_meta_key( string $meta_key ): bool {
 		return in_array( $meta_key, array( '_lesson_course', '_lesson_prerequisite' ), true ) || 1 === preg_match( '/^_order_(module_)?\d+$/', $meta_key );

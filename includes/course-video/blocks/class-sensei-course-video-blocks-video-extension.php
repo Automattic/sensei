@@ -69,8 +69,6 @@ class Sensei_Course_Video_Blocks_Video_Extension {
 	 * @deprecated 4.6.4
 	 *
 	 * @param string $html
-	 *
-	 * @return string
 	 */
 	public function wrap_video( $html ): string {
 		_deprecated_function( __METHOD__, '4.6.4' );

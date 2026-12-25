@@ -363,8 +363,6 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 
 	/**
 	 * Multiple choice answers checked against right answers `a` and `b`.
-	 *
-	 * @return array
 	 */
 	public function providerGradeQuestionAuto_MultipleChoiceAnswerGiven_ReturnsExpectedGrade(): array {
 		return array(
@@ -1087,8 +1085,6 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 
 	/**
 	 * Autograding creates points without feedback.
-	 *
-	 * @return array
 	 */
 	public static function autograde_write_failures(): array {
 		$cases = array();
@@ -1104,8 +1100,6 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 
 	/**
 	 * Required question-grade writes across supported storage modes.
-	 *
-	 * @return array
 	 */
 	public static function quiz_grade_write_failures(): array {
 		$cases = array();

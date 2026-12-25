@@ -55,7 +55,6 @@ trait Progress_Query_Helper {
 	 * @param int|string $post_id      Post ID.
 	 * @param string     $post_type    Post type whose IDs to translate.
 	 * @param callable   $translate_id Callback translating one ID.
-	 * @return int
 	 */
 	private function translate_query_post_id( $post_id, $post_type, callable $translate_id ): int {
 		$post_id = (int) $post_id;

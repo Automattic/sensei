@@ -74,7 +74,6 @@ final class Progress_Storage_Configuration {
 	 * back to comments reads and comments-only writes.
 	 *
 	 * @param array $settings Raw Sensei settings.
-	 * @return self
 	 */
 	public static function resolve( array $settings ): self {
 		$hpps_enabled       = true === ( $settings['experimental_progress_storage'] ?? false );
@@ -101,8 +100,6 @@ final class Progress_Storage_Configuration {
 
 	/**
 	 * Returns whether the HPPS feature is enabled.
-	 *
-	 * @return bool
 	 */
 	public function is_hpps_enabled(): bool {
 		return $this->hpps_enabled;
@@ -110,8 +107,6 @@ final class Progress_Storage_Configuration {
 
 	/**
 	 * Returns the authoritative read backend.
-	 *
-	 * @return string
 	 */
 	public function get_read_backend(): string {
 		return $this->read_backend;
@@ -119,8 +114,6 @@ final class Progress_Storage_Configuration {
 
 	/**
 	 * Returns whether tables are authoritative for reads.
-	 *
-	 * @return bool
 	 */
 	public function is_table_reading_enabled(): bool {
 		return self::TABLES_BACKEND === $this->read_backend;
@@ -128,8 +121,6 @@ final class Progress_Storage_Configuration {
 
 	/**
 	 * Returns whether writes are synchronized to both backends.
-	 *
-	 * @return bool
 	 */
 	public function is_dual_write_enabled(): bool {
 		return $this->dual_write_enabled;

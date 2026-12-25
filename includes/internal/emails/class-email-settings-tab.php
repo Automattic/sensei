@@ -75,7 +75,6 @@ class Email_Settings_Tab {
 	 *
 	 * @param string $tab_name The current tab name.
 	 * @param string $content  Tab content.
-	 * @return string
 	 */
 	public function get_content( string $tab_name, string $content = '' ): string {
 		if ( 'email-notification-settings' !== $tab_name ) {
@@ -92,8 +91,6 @@ class Email_Settings_Tab {
 	/**
 	 * Get the currently selected subtab.
 	 * Defaults to the first defined if none is selected.
-	 *
-	 * @return array
 	 */
 	private function get_current_subtab(): array {
 		$subtabs        = $this->get_subtabs();

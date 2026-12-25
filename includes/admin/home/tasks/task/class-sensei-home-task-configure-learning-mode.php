@@ -15,8 +15,6 @@ class Sensei_Home_Task_Configure_Learning_Mode implements Sensei_Home_Task {
 
 	/**
 	 * The ID for the task.
-	 *
-	 * @return string
 	 */
 	public static function get_id(): string {
 		return 'configure-learning-mode';
@@ -24,8 +22,6 @@ class Sensei_Home_Task_Configure_Learning_Mode implements Sensei_Home_Task {
 
 	/**
 	 * Number used to sort in frontend.
-	 *
-	 * @return int
 	 */
 	public function get_priority(): int {
 		return 300;
@@ -33,8 +29,6 @@ class Sensei_Home_Task_Configure_Learning_Mode implements Sensei_Home_Task {
 
 	/**
 	 * Task title.
-	 *
-	 * @return string
 	 */
 	public function get_title(): string {
 		return __( 'Configure Learning Mode, an immersive and distraction-free view for students', 'sensei-lms' );
@@ -51,8 +45,6 @@ class Sensei_Home_Task_Configure_Learning_Mode implements Sensei_Home_Task {
 
 	/**
 	 * Whether the task is completed or not.
-	 *
-	 * @return bool
 	 */
 	public function is_completed(): bool {
 		$visited_settings_sections = get_option( Sensei_Settings::VISITED_SECTIONS_OPTION_KEY, [] );

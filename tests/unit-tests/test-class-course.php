@@ -541,8 +541,6 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 
 	/**
 	 * Existing hook emitters across progress storage modes.
-	 *
-	 * @return array
 	 */
 	public static function course_status_hooks(): array {
 		$cases = array();

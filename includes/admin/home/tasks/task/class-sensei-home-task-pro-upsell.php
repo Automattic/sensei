@@ -21,8 +21,6 @@ class Sensei_Home_Task_Pro_Upsell implements Sensei_Home_Task {
 
 	/**
 	 * The ID for the task.
-	 *
-	 * @return string
 	 */
 	public static function get_id(): string {
 		return 'sensei-home-task-pro-upsell';
@@ -30,8 +28,6 @@ class Sensei_Home_Task_Pro_Upsell implements Sensei_Home_Task {
 
 	/**
 	 * Number used to sort in frontend.
-	 *
-	 * @return int
 	 */
 	public function get_priority(): int {
 		return 250;
@@ -39,8 +35,6 @@ class Sensei_Home_Task_Pro_Upsell implements Sensei_Home_Task {
 
 	/**
 	 * Task title.
-	 *
-	 * @return string
 	 */
 	public function get_title(): string {
 		return __( 'Sell your course with Sensei Pro', 'sensei-lms' );
@@ -58,8 +52,6 @@ class Sensei_Home_Task_Pro_Upsell implements Sensei_Home_Task {
 
 	/**
 	 * Whether the task is completed or not.
-	 *
-	 * @return bool
 	 */
 	public function is_completed(): bool {
 		return get_option( self::get_id(), false );
@@ -87,8 +79,6 @@ class Sensei_Home_Task_Pro_Upsell implements Sensei_Home_Task {
 
 	/**
 	 * Whether the task is active or not.
-	 *
-	 * @return bool
 	 */
 	public static function is_active(): bool {
 		if ( ! function_exists( 'get_plugins' ) ) {

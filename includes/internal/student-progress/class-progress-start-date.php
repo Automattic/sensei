@@ -23,7 +23,6 @@ final class Progress_Start_Date {
 	 *
 	 * @since 4.28.0
 	 * @param string|null $value Stored start date.
-	 * @return bool
 	 * @psalm-assert-if-true non-empty-string $value
 	 */
 	public static function is_recorded( ?string $value ): bool {

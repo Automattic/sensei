@@ -1565,8 +1565,6 @@ class Sensei_Admin {
 	 *     @type int $module The module ID of the lesson.
 	 * }
 	 * @param int   $course_id
-	 *
-	 * @return bool
 	 */
 	private function sync_lesson_order( array $lesson_ids, int $course_id ): bool {
 		remove_filter( 'get_terms', array( Sensei()->modules, 'append_teacher_name_to_module' ), 70 );

@@ -79,8 +79,6 @@ abstract class Sensei_Background_Job_Stateful implements Sensei_Background_Job_I
 
 	/**
 	 * Can multiple instances be enqueued at the same time?
-	 *
-	 * @return bool
 	 */
 	abstract protected function allow_multiple_instances() : bool;
 
@@ -95,8 +93,6 @@ abstract class Sensei_Background_Job_Stateful implements Sensei_Background_Job_I
 
 	/**
 	 * Get the state transient name.
-	 *
-	 * @return string
 	 */
 	private function get_state_transient_name() : string {
 		return self::TRANSIENT_PREFIX . md5( wp_json_encode( $this->get_args() ) );
@@ -126,8 +122,6 @@ abstract class Sensei_Background_Job_Stateful implements Sensei_Background_Job_I
 
 	/**
 	 * Get the job ID.
-	 *
-	 * @return string
 	 */
 	public function get_id() : string {
 		return $this->id;

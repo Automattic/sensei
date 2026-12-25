@@ -229,8 +229,6 @@ class Sensei_Reports_Overview_Data_Provider_Courses_Test extends WP_UnitTestCase
 
 	/**
 	 * Date ranges selecting or excluding the original activity.
-	 *
-	 * @return array
 	 */
 	public function translated_activity_filters(): array {
 		return array(
