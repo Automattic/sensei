@@ -45,6 +45,14 @@ interface Course_Progress_Interface {
 	public function start( ?DateTimeInterface $started_at = null ): void;
 
 	/**
+	 * Return the course to in-progress and retain its original start date.
+	 *
+	 * @internal
+	 * @since 4.28.0
+	 */
+	public function reopen(): void;
+
+	/**
 	 * Set complete status and completion date.
 	 *
 	 * @internal
@@ -130,7 +138,7 @@ interface Course_Progress_Interface {
 	 *
 	 * @internal
 	 *
-	 * @since $$next-version$$
+	 * @since 4.26.2
 	 *
 	 * @param DateTimeInterface $started_at Course start date.
 	 */

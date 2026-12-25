@@ -82,6 +82,23 @@ class Sensei_Db_Query_Learners {
 	 * @param array $args Arguments to build query.
 	 */
 	public function __construct( $args ) {
+		/**
+		 * Filter the arguments used to query the learners.
+		 *
+		 * A result that is not an array is ignored and the original arguments are kept.
+		 *
+		 * @hook sensei_learners_query_args
+		 *
+		 * @since 4.26.4
+		 *
+		 * @param {array} $args Query arguments.
+		 * @return {array} Filtered query arguments.
+		 */
+		$filtered_args = apply_filters( 'sensei_learners_query_args', $args );
+		if ( is_array( $filtered_args ) ) {
+			$args = $filtered_args;
+		}
+
 		$this->per_page            = isset( $args['per_page'] ) ? absint( $args['per_page'] ) : 25;
 		$this->offset              = isset( $args['offset'] ) ? absint( $args['offset'] ) : 0;
 		$this->course_id           = isset( $args['course_id'] ) ? intval( $args['course_id'] ) : 0;
@@ -160,9 +177,11 @@ class Sensei_Db_Query_Learners {
 		}
 
 		$sql .= ' GROUP BY `u`.`ID`';
-		if ( ! empty( $this->order_by ) && in_array( $this->order_type, array( 'ASC', 'DESC' ), true ) ) {
+
+		// A single column name, optionally prefixed with its table.
+		$order_by = (string) $this->order_by;
+		if ( preg_match( '/^[A-Za-z0-9_.]+$/', $order_by ) && in_array( $this->order_type, array( 'ASC', 'DESC' ), true ) ) {
 			$order_type = $this->order_type;
-			$order_by   = $this->order_by;
 			// Switch case to be used when the value in the 'order_by' param needs modifying to work in the db.
 			switch ( $this->order_by ) {
 				case 'learner':

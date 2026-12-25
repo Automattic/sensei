@@ -149,14 +149,14 @@ class Sensei_Home_Tasks_Provider {
 			$prefix = $wpdb->esc_like( Sensei_Data_Port_Manager::SAMPLE_COURSE_SLUG );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Safe-ish and rare query.
 			$post_id = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type='course' AND post_status IN ('publish', 'draft') AND post_name NOT LIKE %s ORDER BY post_status='published' DESC, ID ASC LIMIT 1", "{$prefix}%" ) );
-			if ( null === $post_id ) {
+			$post    = null === $post_id ? null : get_post( $post_id );
+			if ( null === $post ) {
 				$result = null;
 			} else {
-				$post   = get_post( $post_id );
-				$image  = get_the_post_thumbnail_url( $post_id, 'full' );
+				$image  = get_the_post_thumbnail_url( $post, 'full' );
 				$result = [
 					'title'     => $post->post_title,
-					'permalink' => get_permalink( $post_id ),
+					'permalink' => get_permalink( $post ),
 					'image'     => $image ? $image : null,
 				];
 				wp_cache_set( $cache_key, $result, $cache_group, 60 );
@@ -195,7 +195,26 @@ class Sensei_Home_Tasks_Provider {
 		// Attach the update_tasks_statuses method to filters and actions
 		// that can affect the status of the Sensei Home tasks.
 		add_action( 'save_post_course', [ $this, 'update_tasks_statuses' ] );
-		add_action( 'wp_ajax_sensei_settings_section_visited', [ $this, 'update_tasks_statuses' ] );
+		add_action( 'wp_ajax_sensei_settings_section_visited', array( $this, 'handle_settings_section_visited' ) );
+	}
+
+	/**
+	 * Updates the tasks statuses when a settings section is visited, after checking the request.
+	 *
+	 * @internal
+	 *
+	 * @since 4.27.0
+	 */
+	public function handle_settings_section_visited() {
+		if (
+			! isset( $_POST['nonce'] )
+			|| ! wp_verify_nonce( sensei_request_text( $_POST['nonce'] ), 'sensei-mark-settings-section-visited' )
+			|| ! current_user_can( 'manage_sensei' )
+		) {
+			return;
+		}
+
+		$this->update_tasks_statuses();
 	}
 
 	/**

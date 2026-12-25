@@ -225,6 +225,43 @@ class Email_Sender_Test extends \WP_UnitTestCase {
 		self::assertStringContainsString( 'Welcome - John', $email_body );
 	}
 
+	/**
+	 * Email subjects display the text of stored titles without HTML entities.
+	 *
+	 * @covers \Sensei\Internal\Emails\Email_Sender::get_email_subject
+	 */
+	public function testGetEmailSubject_TitlePlaceholdersContainedEntities_ReturnsPlainTitles() {
+		$post   = new WP_Post( (object) array( 'post_title' => '[subject:displaysubject] | [course:name] | [lesson:name]' ) );
+		$titles = array(
+			'subject:displaysubject' => '“Hello” &amp; welcome',
+			'course:name'            => 'Arts &amp; Crafts',
+			'lesson:name'            => '&quot;Clay&quot; &#8211; today',
+		);
+
+		$subject = $this->email_sender->get_email_subject( $post, $titles );
+
+		self::assertSame( '“Hello” & welcome | Arts & Crafts | "Clay" – today', $subject );
+	}
+
+	/**
+	 * Placeholder values retain dollar signs, backslashes and placeholder-like text.
+	 *
+	 * @covers \Sensei\Internal\Emails\Email_Sender::get_email_subject
+	 */
+	public function testGetEmailSubject_ValueContainedReplacementSyntax_InsertsLiteralValue() {
+		$post = new WP_Post( (object) array( 'post_title' => '[course:name] | [lesson:name]' ) );
+
+		$subject = $this->email_sender->get_email_subject(
+			$post,
+			array(
+				'course:name' => 'Price $1 and path \1 [lesson:name]',
+				'lesson:name' => 'Lesson One',
+			)
+		);
+
+		self::assertSame( 'Price $1 and path \1 [lesson:name] | Lesson One', $subject );
+	}
+
 	public function testGetEmailBody_WhenCalled_ReturnsTheEmailBodyWithReplacedPlaceholders() {
 		$post = $this->factory->post->create_and_get(
 			[
@@ -240,6 +277,64 @@ class Email_Sender_Test extends \WP_UnitTestCase {
 
 		/* Assert. */
 		self::assertStringContainsString( 'Welcome – John', $email_body );
+	}
+
+	/**
+	 * Email editor formatting is preserved around title placeholders rendered as text.
+	 *
+	 * @covers \Sensei\Internal\Emails\Email_Sender::get_email_body
+	 * @dataProvider providerTitlePlaceholders
+	 * @param string $placeholder Title placeholder name.
+	 * @param string $title       Title as provided to the email sender.
+	 */
+	public function testGetEmailBody_TitlePlaceholderContainedMarkup_RendersLiteralText( string $placeholder, string $title ) {
+		remove_filter( 'pre_get_block_template', array( $this, 'get_fake_template' ), 10 );
+		$post = $this->factory->email->create_and_get(
+			array( 'post_content' => '<!-- wp:heading --><h2 class="wp-block-heading" id="email-title"><strong><em>[' . $placeholder . ']</em></strong></h2><!-- /wp:heading -->' )
+		);
+
+		$email_body = $this->email_sender->get_email_body( $post, array( $placeholder => $title ) );
+
+		$document = new \DOMDocument();
+		$document->loadHTML( $email_body, LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xpath = new \DOMXPath( $document );
+		self::assertSame( '“Sketch” & <em>Share</em>', $xpath->evaluate( 'string(//h2[@id="email-title"]/strong/em)' ), 'The heading, bold and italic formatting should wrap the literal title text.' );
+	}
+
+	/**
+	 * Title placeholders and their stored representations.
+	 *
+	 * @return array
+	 */
+	public static function providerTitlePlaceholders(): array {
+		return array(
+			'message title'        => array( 'subject:displaysubject', '“Sketch” & <em>Share</em>' ),
+			'course title'         => array( 'course:name', '“Sketch” & <em>Share</em>' ),
+			'lesson title'         => array( 'lesson:name', '“Sketch” & <em>Share</em>' ),
+			'entity-encoded title' => array( 'subject:displaysubject', '“Sketch” &amp; &lt;em&gt;Share&lt;/em&gt;' ),
+			'encoded course title' => array( 'course:name', '“Sketch” &amp; &lt;em&gt;Share&lt;/em&gt;' ),
+			'encoded lesson title' => array( 'lesson:name', '“Sketch” &amp; &lt;em&gt;Share&lt;/em&gt;' ),
+		);
+	}
+
+	/**
+	 * Formatted email links replace an editor-prefixed placeholder with the full URL.
+	 *
+	 * @covers \Sensei\Internal\Emails\Email_Sender::get_email_body
+	 */
+	public function testGetEmailBody_UrlPlaceholderHadProtocol_ReplacesFullUrl() {
+		remove_filter( 'pre_get_block_template', array( $this, 'get_fake_template' ), 10 );
+		$post = $this->factory->email->create_and_get(
+			array( 'post_content' => '<!-- wp:paragraph --><p><a id="course-link" href="https://[course:url]"><strong><em>Start Course</em></strong></a></p><!-- /wp:paragraph -->' )
+		);
+
+		$email_body = $this->email_sender->get_email_body( $post, array( 'course:url' => 'http://example.test/course?a=1&amp;b=2' ) );
+
+		$document = new \DOMDocument();
+		$document->loadHTML( $email_body, LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xpath = new \DOMXPath( $document );
+		self::assertSame( 'http://example.test/course?a=1&b=2', $document->getElementById( 'course-link' )->getAttribute( 'href' ), 'The link should resolve to the course URL.' );
+		self::assertSame( 'Start Course', $xpath->evaluate( 'string(//a[@id="course-link"]/strong/em)' ), 'The linked text should retain bold and italic formatting.' );
 	}
 
 	public function testGetEmailBody_WhenCalled_ResetsTheGlobalWpQuery() {
@@ -472,4 +567,94 @@ class Email_Sender_Test extends \WP_UnitTestCase {
 		self::assertStringContainsString( 'From: Test Blog <admin@example.org>', $last_email->header );
 	}
 
+	public function testSendEmail_WhenEmailIsSent_FiresSenseiEmailSentAction() {
+		/* Arrange. */
+		$fired    = array();
+		$callback = function ( $email_name, $recipient, $replacement ) use ( &$fired ) {
+			$fired[] = array(
+				'email_name'  => $email_name,
+				'recipient'   => $recipient,
+				'replacement' => $replacement,
+			);
+		};
+		add_action( 'sensei_email_sent', $callback, 10, 3 );
+
+		/* Act. */
+		$this->email_sender->send_email(
+			'student_starts_course',
+			array(
+				'a@a.test' => array(
+					'student:displayname' => 'Test Student',
+				),
+			),
+			self::USAGE_TRACKING_TYPE
+		);
+
+		/* Cleanup. */
+		remove_action( 'sensei_email_sent', $callback, 10 );
+
+		/* Assert. */
+		self::assertCount( 1, $fired, 'The sensei_email_sent action should fire once per dispatched recipient.' );
+		self::assertSame( 'student_starts_course', $fired[0]['email_name'], 'The action should receive the email identifier.' );
+		self::assertSame( 'a@a.test', $fired[0]['recipient'], 'The action should receive the recipient address.' );
+		self::assertSame( array( 'student:displayname' => 'Test Student' ), $fired[0]['replacement'], 'The action should receive the recipient replacements.' );
+	}
+
+	public function testSendEmail_WhenWpMailReturnsFalse_DoesNotFireSenseiEmailSentAction() {
+		/* Arrange. */
+		add_filter( 'pre_wp_mail', '__return_false' );
+
+		$fired    = 0;
+		$callback = function () use ( &$fired ) {
+			++$fired;
+		};
+		add_action( 'sensei_email_sent', $callback );
+
+		/* Act. */
+		$this->email_sender->send_email(
+			'student_starts_course',
+			array(
+				'a@a.test' => array(
+					'student:displayname' => 'Test Student',
+				),
+			),
+			self::USAGE_TRACKING_TYPE
+		);
+
+		/* Cleanup. */
+		remove_filter( 'pre_wp_mail', '__return_false' );
+		remove_action( 'sensei_email_sent', $callback );
+
+		/* Assert. */
+		self::assertSame( 0, $fired, 'The sensei_email_sent action must not fire when wp_mail() fails.' );
+	}
+
+	public function testSendEmail_WhenSendIsSuppressed_DoesNotFireSenseiEmailSentAction() {
+		/* Arrange. */
+		add_filter( 'sensei_send_emails', '__return_false' );
+
+		$fired    = 0;
+		$callback = function () use ( &$fired ) {
+			++$fired;
+		};
+		add_action( 'sensei_email_sent', $callback );
+
+		/* Act. */
+		$this->email_sender->send_email(
+			'student_starts_course',
+			array(
+				'a@a.test' => array(
+					'student:displayname' => 'Test Student',
+				),
+			),
+			self::USAGE_TRACKING_TYPE
+		);
+
+		/* Cleanup. */
+		remove_filter( 'sensei_send_emails', '__return_false' );
+		remove_action( 'sensei_email_sent', $callback );
+
+		/* Assert. */
+		self::assertSame( 0, $fired, 'The sensei_email_sent action must not fire when the send is suppressed.' );
+	}
 }

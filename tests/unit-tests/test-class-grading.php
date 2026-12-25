@@ -1,6 +1,9 @@
 <?php
 
+require_once SENSEI_TEST_FRAMEWORK_DIR . '/trait-sensei-progress-insert-failure-helpers.php';
+
 class Sensei_Class_Grading_Test extends WP_UnitTestCase {
+	use Sensei_Progress_Insert_Failure_Helpers;
 	use Sensei_Test_Login_Helpers;
 	use Sensei_Test_Redirect_Helpers;
 	use Sensei_HPPS_Helpers;
@@ -14,11 +17,22 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 	public function setUp(): void {
 		parent::setUp();
 
-		Sensei()->grading = new WooThemes_Sensei_Grading( '' );
-		$this->factory    = new Sensei_Factory();
+		$query_service_factory = new \Sensei\Internal\Services\Progress_Query_Service_Factory( Sensei()->progress_storage_configuration );
+
+		Sensei()->grading = Sensei_Grading::create_with_dependencies(
+			'',
+			$query_service_factory->create_grading_listing_service(),
+			$query_service_factory->create_aggregation_service(),
+			$query_service_factory->create_grading_stats_service()
+		);
+
+		$this->factory = new Sensei_Factory();
 	}
 
 	public function tearDown(): void {
+		$this->restore_progress_insert_failure();
+		$this->restore_progress_storage_mode();
+
 		parent::tearDown();
 		$this->factory->tearDown();
 	}
@@ -30,6 +44,64 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 		// setup the test
 		// test if the global sensei quiz class is loaded
 		$this->assertTrue( isset( Sensei()->grading ), 'Sensei Grading class is not loaded' );
+	}
+
+	/**
+	 * Tests that the Grade link keeps the quiz ID even when quiz post queries
+	 * are filtered to another language, as multilingual plugins do in a
+	 * secondary admin language.
+	 *
+	 * @covers Sensei_Grading_Main::get_row_data
+	 */
+	public function testGetRowData_QuizQueryFilteredToAnotherLanguage_BuildsGradeLinkWithQuizId(): void {
+		/* Arrange. */
+		$user_id   = $this->factory->user->create();
+		$lesson_id = $this->factory->lesson->create();
+		$quiz_id   = $this->factory->quiz->create( array( 'post_parent' => $lesson_id ) );
+		update_post_meta( $lesson_id, '_lesson_quiz', $quiz_id );
+
+		// Simulate a multilingual plugin filtering quiz post queries to another language.
+		$language_filter = function ( $where, $query ) {
+			if ( 'quiz' === $query->get( 'post_type' ) ) {
+				$where .= ' AND 1=0';
+			}
+			return $where;
+		};
+		add_filter( 'posts_where', $language_filter, 10, 2 );
+
+		$grading_main = new Sensei_Grading_Main( array( 'view' => 'ungraded' ) );
+		$item         = new \Sensei\Internal\Services\Grading_Item( 'ungraded', $user_id, $lesson_id, current_time( 'mysql' ), null );
+
+		/* Act. */
+		$method = new ReflectionMethod( Sensei_Grading_Main::class, 'get_row_data' );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
+		$row = $method->invoke( $grading_main, $item );
+
+		/* Clean up & Assert. */
+		remove_filter( 'posts_where', $language_filter );
+		$this->assertStringContainsString( 'quiz_id=' . $quiz_id, $row['action'], 'The Grade link should carry the quiz ID even when quiz queries are language filtered.' );
+	}
+
+	/**
+	 * The Course column links to the grading list of the lesson's course.
+	 *
+	 * @covers Sensei_Grading_Main::get_row_data
+	 */
+	public function testGetRowData_WhenLessonHadCourse_LinksCourseColumnToCourse(): void {
+		/* Arrange. */
+		$course       = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		$user_id      = $this->factory->user->create();
+		$grading_main = new Sensei_Grading_Main( array( 'view' => 'ungraded' ) );
+		$item         = new \Sensei\Internal\Services\Grading_Item( 'ungraded', $user_id, $course['lesson_ids'][0], current_time( 'mysql' ), null );
+		$method       = new ReflectionMethod( Sensei_Grading_Main::class, 'get_row_data' );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
+
+		/* Act. */
+		$row = $method->invoke( $grading_main, $item );
+
+		/* Assert. */
+		$expected = '<a href="' . admin_url( 'admin.php' ) . '?page=sensei_grading&amp;course_id=' . $course['course_id'] . '">' . get_the_title( $course['course_id'] ) . '</a>';
+		$this->assertEqualHTML( $expected, $row['course'] );
 	}
 
 	/**
@@ -87,6 +159,60 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 			$this->assertSame( $lesson_ids[0], $grading_main->items[0]->lesson_id, 'Listing item should be for the restricted lesson.' );
 		} finally {
 			remove_filter( 'sensei_count_statuses_args', $restrict_filter );
+		}
+	}
+
+	/**
+	 * Teacher course selections must have matching listing rows and status counters.
+	 *
+	 * @covers Sensei_Grading_Main::get_views
+	 */
+	public function testGetViews_TeacherCourseSelected_CountsOnlySelectedCourse(): void {
+		$this->maybe_enable_hpps_tables_repository();
+		$previous_grading = Sensei()->grading;
+		$teacher          = $this->get_user_by_role( 'teacher' );
+		$student          = $this->factory->user->create();
+		$courses          = $this->factory->course->create_many( 2, array( 'post_author' => $teacher ) );
+		foreach ( $courses as $course ) {
+			$lesson   = $this->factory->lesson->create(
+				array(
+					'post_author' => $teacher,
+					'meta_input'  => array( '_lesson_course' => $course ),
+				)
+			);
+			$progress = Sensei()->lesson_progress_repository->create( $lesson, $student );
+			$progress->complete();
+			Sensei()->lesson_progress_repository->save( $progress );
+		}
+		// Exercise the fallback counters even when HPPS can reuse listing counts.
+		add_filter(
+			'sensei_grading_count_statuses',
+			static function ( $args ) {
+				return $args;
+			}
+		);
+		set_current_screen( 'sensei-lms_page_sensei_grading' );
+		$this->login_as( $teacher );
+		$factory          = new \Sensei\Internal\Services\Progress_Query_Service_Factory( Sensei()->progress_storage_configuration );
+		$listing          = $factory->create_grading_listing_service();
+		Sensei()->grading = Sensei_Grading::create_with_dependencies( '', $listing, $factory->create_aggregation_service(), $factory->create_grading_stats_service() );
+		$table            = new Sensei_Grading_Main(
+			array(
+				'course_id' => $courses[0],
+				'view'      => 'all',
+			),
+			$listing
+		);
+
+		try {
+			$table->prepare_items();
+			$actual = $table->get_views();
+
+			self::assertCount( 1, $table->items, 'Only the selected course should have a listing row.' );
+			self::assertSame( 'All (1)', wp_strip_all_tags( $actual['all'] ), 'The counter must match the selected course rather than all teacher courses.' );
+		} finally {
+			Sensei()->grading = $previous_grading;
+			$this->maybe_reset_hpps_repository();
 		}
 	}
 
@@ -190,6 +316,83 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The quiz grading title links back to the grading list of the lesson's course.
+	 *
+	 * @covers Sensei_Grading::grading_user_quiz_nav
+	 */
+	public function testGradingUserQuizNav_WhenLessonHadCourse_LinksToCourseGrading(): void {
+		/* Arrange. */
+		$course  = $this->factory->get_course_with_lessons( array( 'question_count' => 0 ) );
+		$quiz_id = $course['quiz_ids'][0];
+		update_post_meta( $quiz_id, '_quiz_lesson', $course['lesson_ids'][0] );
+		$_GET['quiz_id'] = $quiz_id;
+
+		/* Act. */
+		ob_start();
+		Sensei()->grading->grading_user_quiz_nav();
+		$actual = ob_get_clean();
+
+		/* Assert. */
+		$expected = '<h2>
+			Grading&nbsp;&nbsp;<span class="course-title">&gt;&nbsp;&nbsp;<a href="' . admin_url( 'admin.php' ) . '?page=sensei_grading&amp;course_id=' . $course['course_id'] . '">' . get_the_title( $course['course_id'] ) . '</a></span>&nbsp;&nbsp;<span class="lesson-title">&gt;&nbsp;&nbsp;<a href="' . admin_url( 'admin.php' ) . '?page=sensei_grading&amp;lesson_id=' . $course['lesson_ids'][0] . '">' . get_the_title( $course['lesson_ids'][0] ) . '</a></span>			</h2>';
+		$this->assertEqualHTML( $expected, trim( $actual ) );
+	}
+
+	/**
+	 * The quiz grading title of a lesson without a course links to the grading list with an empty course ID.
+	 *
+	 * @covers Sensei_Grading::grading_user_quiz_nav
+	 */
+	public function testGradingUserQuizNav_WhenLessonHadNoCourse_LinksWithEmptyCourseId(): void {
+		/* Arrange. */
+		$lesson_id = $this->factory->lesson->create();
+		$quiz_id   = $this->factory->maybe_create_quiz_for_lesson( $lesson_id );
+		update_post_meta( $quiz_id, '_quiz_lesson', $lesson_id );
+		$_GET['quiz_id'] = $quiz_id;
+
+		/* Act. */
+		ob_start();
+		Sensei()->grading->grading_user_quiz_nav();
+		$actual = ob_get_clean();
+
+		/* Assert. */
+		$expected = '<h2>
+			Grading&nbsp;&nbsp;<span class="course-title">&gt;&nbsp;&nbsp;<a href="' . admin_url( 'admin.php' ) . '?page=sensei_grading&amp;course_id"></a></span>&nbsp;&nbsp;<span class="lesson-title">&gt;&nbsp;&nbsp;<a href="' . admin_url( 'admin.php' ) . '?page=sensei_grading&amp;lesson_id=' . $lesson_id . '">' . get_the_title( $lesson_id ) . '</a></span>			</h2>';
+		$this->assertEqualHTML( $expected, trim( $actual ) );
+	}
+
+	/**
+	 * Multiple choice answers checked against right answers `a` and `b`.
+	 *
+	 * @return array
+	 */
+	public function providerGradeQuestionAuto_MultipleChoiceAnswerGiven_ReturnsExpectedGrade(): array {
+		return array(
+			'all right answers'               => array( array( 'a', 'b' ), 1 ),
+			'all right answers in reverse'    => array( array( 'b', 'a' ), 1 ),
+			'one right answer repeated'       => array( array( 'a', 'a' ), 0 ),
+			'one right answer only'           => array( array( 'a' ), 0 ),
+			'one right and one wrong answer'  => array( array( 'a', 'c' ), 0 ),
+			'all right answers plus a repeat' => array( array( 'a', 'b', 'b' ), 0 ),
+		);
+	}
+
+	/**
+	 * Test that a multiple choice question scores only when every right answer is given.
+	 *
+	 * @dataProvider providerGradeQuestionAuto_MultipleChoiceAnswerGiven_ReturnsExpectedGrade
+	 * @covers Sensei_Grading::grade_question_auto
+	 */
+	public function testGradeQuestionAuto_MultipleChoiceAnswerGiven_ReturnsExpectedGrade( array $answer, $expected ): void {
+		$question_id = $this->getTestQuestion( 'multiple-choice' );
+		update_post_meta( $question_id, '_question_right_answer', array( 'a', 'b' ) );
+
+		$actual = Sensei_Grading::grade_question_auto( $question_id, 'multiple-choice', $answer );
+
+		$this->assertSame( $expected, $actual );
+	}
+
+	/**
 	 * Data source for ::testGradeGapFillQuestionRegEx
 	 *
 	 * @return array
@@ -282,21 +485,12 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that courses average grade is calculated correctly when there are no grades.
+	 * Test that graded lessons average grade is calculated correctly when there are no grades.
 	 *
-	 * @covers Sensei_Grading::get_courses_average_grade
+	 * @covers Sensei_Grading::get_graded_lessons_average_grade
 	 */
 	public function testGetGradedLessonsAverageGradeNoGrades() {
 		$this->assertEquals( 0, Sensei()->grading->get_graded_lessons_average_grade() );
-	}
-
-	/**
-	 * Test that courses average grade returns zero when there are no courses with graded quizzes.
-	 *
-	 * @covers Sensei_Grading::get_courses_average_grade
-	 */
-	public function testGetCoursesAverageGrade_WhenNoCourses_ReturnsZero() {
-		$this->assertSame( 0.0, Sensei()->grading->get_courses_average_grade(), 'Average grade should be zero when there are no courses with graded quizzes.' );
 	}
 
 	/**
@@ -314,6 +508,15 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 		$graded_lessons_average_grade = Sensei()->grading->get_graded_lessons_average_grade();
 
 		$this->assertEquals( 30, $graded_lessons_average_grade );
+	}
+
+	/**
+	 * Test that courses average grade returns zero when there are no courses with graded quizzes.
+	 *
+	 * @covers Sensei_Grading::get_courses_average_grade
+	 */
+	public function testGetCoursesAverageGrade_WhenNoCourses_ReturnsZero() {
+		$this->assertSame( 0.0, Sensei()->grading->get_courses_average_grade(), 'Average grade should be zero when there are no courses with graded quizzes.' );
 	}
 
 	/**
@@ -794,6 +997,292 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 			'failed',
 			Sensei()->quiz_progress_repository->get( $quiz_id, $student )->get_status(),
 			'The owning teacher should be able to change the quiz status from passed to failed.'
+		);
+	}
+
+	/**
+	 * Required question-grade failures must stop admin grading before a success redirect.
+	 *
+	 * @dataProvider quiz_grade_write_failures
+	 * @covers Sensei_Grading::admin_process_grading_submission
+	 */
+	public function testAdminProcessGradingSubmission_QuestionGradeWriteFailed_ShowsFailureWithoutRedirect( string $mode, string $table, ?string $metadata_key ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( $mode );
+		$owner                       = $this->get_user_by_role( 'teacher' );
+		$user_id                     = $this->factory->user->create();
+		list( $quiz_id, $lesson_id ) = $this->createOwnedPassRequiredQuiz( $owner );
+		$question_id                 = $this->factory->question->create( array( 'quiz_id' => $quiz_id ) );
+		update_post_meta( $quiz_id, '_quiz_lesson', $lesson_id );
+		Sensei_Quiz::save_user_answers( array( $question_id => 'Saved answer' ), array(), $lesson_id, $user_id );
+		$this->login_as( $owner );
+		$this->setGradingSubmissionGlobals( $quiz_id, $user_id );
+		$_POST[ 'question_' . $question_id . '_grade' ] = 1;
+		$_POST['questions_feedback'][ $question_id ]    = 'Unsaved feedback';
+		$this->prevent_wp_redirect();
+
+		/* Act. */
+		$this->with_failed_insert(
+			$GLOBALS['wpdb']->prefix . $table,
+			function () use ( $quiz_id, $user_id, $question_id ) {
+				$result = Sensei()->grading->admin_process_grading_submission();
+				ob_start();
+				Sensei()->grading->add_grading_notices();
+				$notice = ob_get_clean();
+				ob_start();
+				Sensei()->grading->grading_user_quiz_view();
+				$form = ob_get_clean();
+
+				/* Assert. */
+				self::assertFalse( $result, 'A failed grade write must stop the success redirect.' );
+				self::assertStringContainsString( 'name="question_' . $question_id . '_grade" id="question_' . $question_id . '_grade" value="1"', $form, 'The entered grade must remain in the form.' );
+				self::assertStringContainsString( '>Unsaved feedback</textarea>', $form, 'The entered feedback must remain in the form.' );
+				self::assertStringContainsString( 'We couldn\'t save all grading changes.', $notice, 'The admin must see the grading failure notice.' );
+				self::assertNull( Sensei()->quiz_submission_repository->get( $quiz_id, $user_id )->get_final_grade(), 'No final grade may be saved after the question grade failed.' );
+			},
+			null,
+			$metadata_key
+		);
+	}
+
+	/**
+	 * An autograding write failure must not publish a final grade or its success event.
+	 *
+	 * @dataProvider autograde_write_failures
+	 * @covers Sensei_Grading::grade_quiz_auto
+	 */
+	public function testGradeQuizAuto_QuestionGradeWriteFailed_ReturnsErrorWithoutFinalGrade( string $mode, string $table, ?string $metadata_key ): void {
+		/* Arrange. */
+		$this->set_progress_storage_mode( $mode );
+		$lesson_id   = $this->factory->lesson->create();
+		$quiz_id     = $this->factory->maybe_create_quiz_for_lesson( $lesson_id );
+		$question_id = $this->factory->question->create(
+			array(
+				'quiz_id'       => $quiz_id,
+				'question_type' => 'boolean',
+			)
+		);
+		$user_id     = $this->factory->user->create();
+		$this->login_as( $user_id );
+		$answers = array( $question_id => 'true' );
+		Sensei_Quiz::save_user_answers( $answers, array(), $lesson_id, $user_id );
+		$graded_events = did_action( 'sensei_user_quiz_grade' );
+
+		/* Act. */
+		$this->with_failed_insert(
+			$GLOBALS['wpdb']->prefix . $table,
+			function () use ( $quiz_id, $user_id, $answers, $graded_events ) {
+				$result = Sensei_Grading::grade_quiz_auto( $quiz_id, $answers );
+
+				/* Assert. */
+				self::assertWPError( $result, 'A failed question-grade write must report a grading error.' );
+				self::assertSame( 'sensei_progress_save_failed', $result->get_error_code(), 'The caller must receive the existing persistence failure result.' );
+				self::assertSame( $graded_events, did_action( 'sensei_user_quiz_grade' ), 'No grade success event may fire after a required write fails.' );
+				self::assertNull( Sensei()->quiz_submission_repository->get( $quiz_id, $user_id )->get_final_grade(), 'A final grade must not be saved before question grades succeed.' );
+			},
+			null,
+			$metadata_key
+		);
+	}
+
+	/**
+	 * Autograding creates points without feedback.
+	 *
+	 * @return array
+	 */
+	public static function autograde_write_failures(): array {
+		$cases = array();
+		foreach ( self::progress_storage_modes() as $name => $arguments ) {
+			$mode                       = $arguments[0];
+			$cases[ $name . ' points' ] = array( $mode, 'commentmeta', 'quiz_grades' );
+			if ( 'comments-only' !== $mode ) {
+				$cases[ $name . ' table grade' ] = array( $mode, 'sensei_lms_quiz_grades', null );
+			}
+		}
+		return $cases;
+	}
+
+	/**
+	 * Required question-grade writes across supported storage modes.
+	 *
+	 * @return array
+	 */
+	public static function quiz_grade_write_failures(): array {
+		$cases = array();
+		foreach ( self::progress_storage_modes() as $name => $arguments ) {
+			$mode                         = $arguments[0];
+			$cases[ $name . ' points' ]   = array( $mode, 'commentmeta', 'quiz_grades' );
+			$cases[ $name . ' feedback' ] = array( $mode, 'commentmeta', 'quiz_answers_feedback' );
+			if ( 'comments-only' !== $mode ) {
+				$cases[ $name . ' table grade' ] = array( $mode, 'sensei_lms_quiz_grades', null );
+			}
+		}
+		return $cases;
+	}
+
+	/**
+	 * Failed lesson creation must stop grading before changing submission data.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Grading::admin_process_grading_submission
+	 */
+	public function testAdminProcessGradingSubmission_PrimaryLessonInsertFailed_DoesNotGrade( string $mode ): void {
+		$owner                       = $this->get_user_by_role( 'teacher' );
+		$user_id                     = $this->factory->user->create();
+		list( $quiz_id, $lesson_id ) = $this->createOwnedPassRequiredQuiz( $owner );
+		$this->login_as( $owner );
+		$this->setGradingSubmissionGlobals( $quiz_id, $user_id );
+
+		$this->with_failed_progress_insert(
+			$mode,
+			'lesson',
+			function () use ( $quiz_id, $user_id ) {
+				$result = Sensei()->grading->admin_process_grading_submission();
+
+				self::assertFalse( $result, 'Grading must report the failed progress creation.' );
+				ob_start();
+				Sensei()->grading->add_grading_notices();
+				$notice = ob_get_clean();
+				self::assertStringContainsString( 'We couldn\'t save all grading changes.', $notice, 'The grading page must explain the failure.' );
+				self::assertNull( Sensei()->quiz_submission_repository->get( $quiz_id, $user_id ), 'No grade submission may be created after progress failure.' );
+			}
+		);
+	}
+
+	/**
+	 * Partial quiz data must not permit grading when required course progress cannot be created.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Grading::admin_process_grading_submission
+	 */
+	public function testAdminProcessGradingSubmission_CourseInsertFailed_PreservesExistingSubmission( string $mode ): void {
+		$owner        = $this->get_user_by_role( 'teacher' );
+		$user_id      = $this->factory->user->create();
+		$data         = $this->factory->get_course_with_lessons(
+			array(
+				'question_count' => 1,
+				'course_args'    => array( 'post_author' => $owner ),
+				'lesson_args'    => array( 'post_author' => $owner ),
+			)
+		);
+		$lesson_id    = $data['lesson_ids'][0];
+		$quiz_id      = $data['quiz_ids'][0];
+		$question_ids = wp_list_pluck( Sensei()->lesson->lesson_quiz_questions( $quiz_id ), 'ID' );
+		$this->login_as( $owner );
+		$this->setGradingSubmissionGlobals( $quiz_id, $user_id );
+		$this->prevent_wp_redirect();
+
+		$this->with_failed_progress_insert(
+			$mode,
+			'course',
+			function () use ( $lesson_id, $quiz_id, $user_id, $question_ids ) {
+				Sensei()->lesson_progress_repository->create( $lesson_id, $user_id );
+				$comments = Sensei()->lesson_progress_repository_factory->create_comments_based_repository()->get( $lesson_id, $user_id );
+				update_comment_meta( $comments->get_id(), 'questions_asked', implode( ',', $question_ids ) );
+				if ( ! Sensei()->quiz_progress_repository->get( $quiz_id, $user_id ) ) {
+					Sensei()->quiz_progress_repository->create( $quiz_id, $user_id );
+				}
+				$submission = Sensei()->quiz_submission_repository->get_or_create( $quiz_id, $user_id );
+				$submission->set_final_grade( 75 );
+				Sensei()->quiz_submission_repository->save( $submission );
+				$redirected = false;
+				$result     = null;
+
+				try {
+					$result = Sensei()->grading->admin_process_grading_submission();
+				} catch ( Sensei_WP_Redirect_Exception $exception ) {
+					$redirected = true;
+				}
+
+				self::assertFalse( $redirected, 'Failed required course progress must prevent grading success redirect.' );
+				self::assertFalse( $result, 'Grading must report required course creation failure.' );
+				self::assertEquals( 75, Sensei()->quiz_submission_repository->get( $quiz_id, $user_id )->get_final_grade(), 'Existing submission grade must not change.' );
+			}
+		);
+	}
+
+	/**
+	 * A failed quiz save must stop grading before completion or a success redirect.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Grading::admin_process_grading_submission
+	 * @covers Sensei_Grading::add_grading_notices
+	 */
+	public function testAdminProcessGradingSubmission_CommentInsertFailedDuringSave_ShowsErrorWithoutCompletion( string $mode ): void {
+		$owner                       = $this->get_user_by_role( 'teacher' );
+		$user_id                     = $this->factory->user->create();
+		list( $quiz_id, $lesson_id ) = $this->createOwnedPassRequiredQuiz( $owner );
+		update_post_meta( $quiz_id, '_pass_required', '' );
+		$this->login_as( $owner );
+		$this->setGradingSubmissionGlobals( $quiz_id, $user_id );
+		$this->prevent_wp_redirect();
+		$this->set_progress_storage_mode( $mode );
+		Sensei_Utils::sensei_start_lesson( $lesson_id, $user_id );
+		Sensei()->quiz_progress_repository->create( $quiz_id, $user_id );
+		$completed = did_action( 'sensei_user_lesson_end' );
+		$this->fail_progress_comment_insert( 'lesson', $lesson_id, $user_id, 'graded' );
+
+		$result = Sensei()->grading->admin_process_grading_submission();
+		ob_start();
+		Sensei()->grading->add_grading_notices();
+		$notice = ob_get_clean();
+
+		self::assertFalse( $result, 'A failed quiz save must report grading failure.' );
+		self::assertStringContainsString( 'We couldn\'t save all grading changes.', $notice, 'The grader must see the save failure.' );
+		self::assertSame( $completed, did_action( 'sensei_user_lesson_end' ), 'A failed quiz save must not announce lesson completion.' );
+	}
+
+	/**
+	 * Course-status failures during completion must still produce the grading error notice.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Grading::admin_process_grading_submission
+	 * @covers Sensei_Grading::add_grading_notices
+	 */
+	public function testAdminProcessGradingSubmission_CourseInsertFailedDuringCompletion_ShowsError( string $mode ): void {
+		$owner   = $this->get_user_by_role( 'teacher' );
+		$user_id = $this->factory->user->create();
+		$data    = $this->factory->get_course_with_lessons(
+			array(
+				'question_count' => 1,
+				'course_args'    => array( 'post_author' => $owner ),
+				'lesson_args'    => array( 'post_author' => $owner ),
+			)
+		);
+		update_post_meta( $data['quiz_ids'][0], '_pass_required', '' );
+		$this->login_as( $owner );
+		$this->setGradingSubmissionGlobals( $data['quiz_ids'][0], $user_id );
+		$this->prevent_wp_redirect();
+
+		$this->with_failed_progress_insert(
+			$mode,
+			'course',
+			function ( $fault ) use ( $data, $user_id ) {
+				remove_filter( 'query', $fault );
+				Sensei_Utils::user_start_course( $user_id, $data['course_id'] );
+				Sensei_Utils::sensei_start_lesson( $data['lesson_ids'][0], $user_id );
+				if ( ! Sensei()->quiz_progress_repository->get( $data['quiz_ids'][0], $user_id ) ) {
+					Sensei()->quiz_progress_repository->create( $data['quiz_ids'][0], $user_id );
+				}
+				add_filter( 'query', $fault );
+				$remove_progress = static function () use ( $data, $user_id ) {
+					$repository = Sensei()->course_progress_repository;
+					$repository->delete( $repository->get( $data['course_id'], $user_id ) );
+				};
+				add_action( 'sensei_user_lesson_end', $remove_progress, 9 );
+
+				try {
+					$result = Sensei()->grading->admin_process_grading_submission();
+					ob_start();
+					Sensei()->grading->add_grading_notices();
+					$notice = ob_get_clean();
+
+					self::assertFalse( $result, 'The failed course-status update must prevent grading success.' );
+					self::assertStringContainsString( 'We couldn\'t save all grading changes.', $notice, 'The failure must be visible to the grader.' );
+				} finally {
+					remove_action( 'sensei_user_lesson_end', $remove_progress, 9 );
+				}
+			}
 		);
 	}
 

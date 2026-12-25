@@ -1,10 +1,11 @@
+@use "sass:color";
 @import "mixins";
 
 .sensei-lms-notice {
-	background-color: #F6F7F7;
+	background-color: #f6f7f7;
 	margin-bottom: 21px;
 	padding: 17px 26px;
-	color: #1E1E1E;
+	color: #1e1e1e;
 
 	.sensei-block-wrapper {
 		margin: 0;
@@ -30,31 +31,31 @@
 		}
 	}
 
-	&:after {
-		content: '';
+	&::after {
+		content: "";
 		clear: both;
 		display: block;
 	}
 
-	&:before {
+	&::before {
 		@include iconbefore();
 		font-size: 1.387em;
 		position: relative;
-		top: .1em;
+		top: 0.1em;
 	}
 
 	&.info {
 		background: #eee;
 
-		&:before {
-			content: '\f05a';
+		&::before {
+			content: "\f05a";
 		}
 
 		a {
-			color: darken($color_body, 10%);
+			color: color.adjust($color_body, $lightness: -10%);
 
 			&:hover {
-				color: darken($color_body, 15%);
+				color: color.adjust($color_body, $lightness: -15%);
 			}
 		}
 	}
@@ -62,33 +63,33 @@
 	&.alert {
 		background: #ffd9c8;
 
-		&:before {
+		&::before {
 			color: $error;
-			content: '\f071';
+			content: "\f071";
 		}
 
 		a {
-			color: darken($error, 10%);
+			color: color.adjust($error, $lightness: -10%);
 
 			&:hover {
-				color: darken($error, 15%);
+				color: color.adjust($error, $lightness: -15%);
 			}
 		}
 	}
 
 	&.success {
-		background: lighten( $success, 35% );
+		background: color.adjust($success, $lightness: 35%);
 
-		&:before {
+		&::before {
 			color: $success;
-			content: '\f058';
+			content: "\f058";
 		}
 
 		a {
-			color: darken($success, 10%);
+			color: color.adjust($success, $lightness: -10%);
 
 			&:hover {
-				color: darken($success, 15%);
+				color: color.adjust($success, $lightness: -15%);
 			}
 		}
 	}

@@ -4,7 +4,6 @@
 import type { Locator, Page } from '@playwright/test';
 
 export default class QueryLoop {
-	page: Page;
 	choosePatternButton: Locator;
 	choosePatternModal: Locator;
 
@@ -12,11 +11,10 @@ export default class QueryLoop {
 		private base: Locator,
 		page: Page
 	) {
-		this.page = page;
 		this.choosePatternButton = this.base.locator(
 			'button:has-text("Choose")'
 		);
-		this.choosePatternModal = page.locator( 'role=dialog' );
+		this.choosePatternModal = page.getByRole( 'dialog' );
 	}
 
 	async isPatternActive( patternName: string ): Promise< boolean > {
@@ -30,8 +28,8 @@ export default class QueryLoop {
 	async choosePattern( patternName: string ): Promise< void > {
 		await this.choosePatternButton.click();
 
-		return await this.page
-			.locator( `[aria-label="${ patternName }"]` )
+		await this.choosePatternModal
+			.getByRole( 'option', { name: patternName, exact: true } )
 			.click();
 	}
 }

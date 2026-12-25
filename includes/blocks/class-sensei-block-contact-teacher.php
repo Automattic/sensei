@@ -105,11 +105,11 @@ class Sensei_Block_Contact_Teacher {
 		$wp_rest_nonce = wp_nonce_field( 'wp_rest', '_wpnonce', true, false );
 
 		return '
-			<form name="contact-teacher" action="" method="post" class="sensei-contact-teacher-form" onsubmit="sensei.submitContactTeacher(event)">
+			<form name="contact-teacher" action="" method="post" class="sensei-contact-teacher-form" onsubmit="window.sensei?.submitContactTeacher?.(event)">
 				<label>' . esc_html__( 'Contact your teacher', 'sensei-lms' ) . '</label>
 				<textarea rows="5" name="contact_message" required placeholder="' . esc_attr__( 'Enter your message', 'sensei-lms' ) . '"></textarea>
 
-				<input type="hidden" name="post_id" value="' . esc_attr( absint( $post->ID ) ) . '" />
+				<input type="hidden" name="post_id" value="' . esc_attr( (string) absint( $post->ID ) ) . '" />
 				' . $nonce . '
 				' . $wp_rest_nonce . '
 				<p class="sensei-contact-teacher-form__actions">

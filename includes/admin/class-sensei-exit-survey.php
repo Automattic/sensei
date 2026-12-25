@@ -55,10 +55,15 @@ class Sensei_Exit_Survey {
 	public function save_exit_survey() {
 		check_ajax_referer( 'sensei_exit_survey' );
 
+		// The survey is shown on the Plugins screen, so only users who can deactivate the plugin can answer it.
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			wp_die( '', '', 403 );
+		}
+
 		$feedback = [
-			'reason'  => isset( $_POST['reason'] ) ? sanitize_text_field( wp_unslash( $_POST['reason'] ) ) : null,
-			'details' => isset( $_POST['details'] ) ? sanitize_text_field( wp_unslash( $_POST['details'] ) ) : null,
-			'theme'   => isset( $_POST['theme'] ) ? sanitize_text_field( wp_unslash( $_POST['theme'] ) ) : null,
+			'reason'  => isset( $_POST['reason'] ) ? sensei_request_text( $_POST['reason'] ) : null,
+			'details' => isset( $_POST['details'] ) ? sensei_request_text( $_POST['details'] ) : null,
+			'theme'   => isset( $_POST['theme'] ) ? sensei_request_text( $_POST['theme'] ) : null,
 		];
 
 		update_option( 'sensei_exit_survey_data', $feedback );

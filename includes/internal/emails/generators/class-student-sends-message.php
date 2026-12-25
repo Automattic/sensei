@@ -59,6 +59,9 @@ class Student_Sends_Message extends Email_Generators_Abstract {
 	 */
 	public function new_message_mail_to_teacher( $message_id ) {
 		$message = get_post( $message_id );
+		if ( ! $message ) {
+			return;
+		}
 
 		$student_username = get_post_meta( $message_id, '_sender', true );
 		$student          = get_user_by( 'login', $student_username );
@@ -72,6 +75,9 @@ class Student_Sends_Message extends Email_Generators_Abstract {
 		$recipient = stripslashes( $teacher->user_email );
 		$course_id = get_post_meta( $message->ID, '_post', true );
 		$course    = get_post( $course_id );
+		if ( ! $course ) {
+			return;
+		}
 
 		$this->send_email_action(
 			[
@@ -79,7 +85,7 @@ class Student_Sends_Message extends Email_Generators_Abstract {
 					'student:displayname'    => esc_html( $student->display_name ),
 					'course:name'            => esc_html( get_the_title( $course->ID ) ),
 					'message:displaymessage' => esc_html( $message->post_content ),
-					'subject:displaysubject' => html_entity_decode( esc_html( $message->post_title ) ),
+					'subject:displaysubject' => $message->post_title,
 					'reply:url'              => esc_url( get_permalink( absint( $message_id ) ) ),
 				],
 			]

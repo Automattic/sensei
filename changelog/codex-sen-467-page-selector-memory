@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Avoid loading Sensei's page selectors on unrelated WordPress admin screens.
