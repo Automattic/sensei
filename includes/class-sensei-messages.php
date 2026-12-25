@@ -1302,7 +1302,6 @@ class Sensei_Messages {
 	 * Output the title for a message given the post_id.
 	 *
 	 * @since 1.9.0
-	 * @param $post_id
 	 */
 	public static function the_message_title( $message_post_id ) {
 		?>
@@ -1343,8 +1342,6 @@ class Sensei_Messages {
 
 	/**
 	 * Output the message sender given the post id.
-	 *
-	 * @param $message_post_id
 	 */
 	public static function the_message_sender( $message_post_id ) {
 

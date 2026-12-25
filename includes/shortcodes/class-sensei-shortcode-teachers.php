@@ -231,7 +231,6 @@ class Sensei_Shortcode_Teachers implements Sensei_Shortcode_Interface {
 	 *
 	 * @since 1.9.0
 	 *
-	 * @param $user
 	 * @return string $user_public_name
 	 */
 	public function get_user_public_name( $user ) {
@@ -255,7 +254,6 @@ class Sensei_Shortcode_Teachers implements Sensei_Shortcode_Interface {
 	 *
 	 * @since 1.9.0
 	 *
-	 * @param $users
 	 * @return  array $sorted_users
 	 */
 	public function users_sort( $users ) {
@@ -272,8 +270,6 @@ class Sensei_Shortcode_Teachers implements Sensei_Shortcode_Interface {
 	 *
 	 * @since 1.9.0
 	 *
-	 * @param $user_1
-	 * @param $user_2
 	 * @return int
 	 */
 	public function custom_user_sort( $user_1, $user_2 ) {

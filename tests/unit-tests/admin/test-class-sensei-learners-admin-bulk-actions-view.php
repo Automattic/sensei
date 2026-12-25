@@ -80,9 +80,6 @@ class Sensei_Learners_Admin_Bulk_Actions_View_Test extends WP_UnitTestCase {
 	/**
 	 * Test single row output.
 	 *
-	 * @param array $enrolled_courses
-	 * @param string $expected
-	 *
 	 * @dataProvider providerSingleRow_ItemGiven_ReturnsMatchingRow
 	 */
 	public function testSingleRow_ItemGiven_ReturnsMatchingRow( array $enrolled_courses, string $expected ) {

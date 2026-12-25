@@ -503,8 +503,6 @@ class Sensei_Teacher {
 	 *
 	 * This function also checks if terms are shared, with other courses
 	 *
-	 * @param $course_id
-	 * @param $new_teacher_id
 	 * @return void
 	 */
 	public static function update_course_modules_author( $course_id, $new_teacher_id ) {
@@ -1323,7 +1321,6 @@ AND comments.comment_type = 'sensei_course_status'";
 	 * in certain cases.
 	 *
 	 * @since 1.8.0
-	 * @param $questions
 	 * @return mixed
 	 */
 	public function allow_teacher_access_to_questions( $questions, $quiz_id ) {
@@ -1362,7 +1359,6 @@ AND comments.comment_type = 'sensei_course_status'";
 	 * Give the teacher role access to questions from the question bank
 	 *
 	 * @since 1.8.0
-	 * @param $wp_query
 	 * @return mixed
 	 */
 	public function give_access_to_all_questions( $wp_query ) {
@@ -1400,7 +1396,6 @@ AND comments.comment_type = 'sensei_course_status'";
 	 * Add new column heading to the course admin edit list
 	 *
 	 * @since 1.8.0
-	 * @param $columns
 	 * @return array
 	 */
 	public function course_column_heading( $columns ) {
@@ -1419,8 +1414,6 @@ AND comments.comment_type = 'sensei_course_status'";
 	 * Print out  teacher column data
 	 *
 	 * @since 1.8.0
-	 * @param $column
-	 * @param $course_id
 	 */
 	public function course_column_data( $column, $course_id ) {
 
@@ -1488,7 +1481,6 @@ AND comments.comment_type = 'sensei_course_status'";
 	 *
 	 * @since 1.8.0
 	 *
-	 * @param $query
 	 * @return mixed
 	 */
 	public function limit_edit_messages_query( $query ) {
@@ -1579,7 +1571,6 @@ AND comments.comment_type = 'sensei_course_status'";
 	 *
 	 * @since 1.8.0
 	 *
-	 * @param $query
 	 * @return $query
 	 */
 	public function teacher_filter_query_modify( $query ) {
