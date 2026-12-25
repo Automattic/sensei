@@ -462,7 +462,7 @@ class Sensei_Question {
 			$output = '';
 
 			// Question type
-			$selected       = isset( $_GET['question_type'] ) ? $_GET['question_type'] : '';
+			$selected       = isset( $_GET['question_type'] ) ? sensei_request_text( $_GET['question_type'] ) : '';
 			$type_options   = '<option value="">' . esc_html__( 'All types', 'sensei-lms' ) . '</option>';
 			$question_types = $this->question_types();
 
@@ -483,7 +483,7 @@ class Sensei_Question {
 			);
 
 			if ( ! empty( $cats ) && ! is_wp_error( $cats ) ) {
-				$selected    = isset( $_GET['question_cat'] ) ? $_GET['question_cat'] : '';
+				$selected    = isset( $_GET['question_cat'] ) ? sensei_request_text( $_GET['question_cat'] ) : '';
 				$cat_options = '<option value="">' . esc_html__( 'All categories', 'sensei-lms' ) . '</option>';
 				foreach ( $cats as $cat ) {
 					$cat_options .= '<option value="' . esc_attr( $cat->slug ) . '" ' . selected( $selected, $cat->slug, false ) . '>' . esc_html( $cat->name ) . '</option>';
@@ -521,7 +521,7 @@ class Sensei_Question {
 		if ( is_admin() && 'question' == $typenow ) {
 
 			// Question type
-			$question_type = isset( $_GET['question_type'] ) ? $_GET['question_type'] : '';
+			$question_type = isset( $_GET['question_type'] ) ? sensei_request_text( $_GET['question_type'] ) : '';
 			if ( $question_type ) {
 				$type_query             = array(
 					'taxonomy' => 'question-type',
@@ -532,7 +532,7 @@ class Sensei_Question {
 			}
 
 			// Question category
-			$question_cat = isset( $_GET['question_cat'] ) ? $_GET['question_cat'] : '';
+			$question_cat = isset( $_GET['question_cat'] ) ? sensei_request_text( $_GET['question_cat'] ) : '';
 			if ( $question_cat ) {
 				$cat_query              = array(
 					'taxonomy' => 'question-category',
@@ -710,7 +710,7 @@ class Sensei_Question {
 		/**
 		 * Filter the question whose description is rendered.
 		 *
-		 * @since $$next-version$$
+		 * @since 4.26.3
 		 *
 		 * @hook sensei_question_description_question_id
 		 *
@@ -773,9 +773,12 @@ class Sensei_Question {
 			if ( $mimetype ) {
 				$mimetype_array = explode( '/', $mimetype );
 				if ( isset( $mimetype_array[0] ) && $mimetype_array[0] ) {
-					$question_media_type        = $mimetype_array[0];
-					$question_media_url         = wp_get_attachment_url( $question_media );
-					$attachment                 = get_post( $question_media );
+					$question_media_type = $mimetype_array[0];
+					$question_media_url  = wp_get_attachment_url( $question_media );
+					$attachment          = get_post( $question_media );
+					if ( ! $attachment ) {
+						return $question_media_link;
+					}
 					$question_media_title       = $attachment->post_title;
 					$question_media_description = $attachment->post_content;
 					switch ( $question_media_type ) {
@@ -1275,7 +1278,7 @@ class Sensei_Question {
 		$data                           = [];
 		$data['ID']                     = $question_id;
 		$data['title']                  = get_the_title( $question_id );
-		$data['content']                = get_post( $question_id )->post_content;
+		$data['content']                = get_post_field( 'post_content', $question_id, 'raw' );
 		$data['quiz_id']                = $quiz_id;
 		$data['lesson_id']              = Sensei()->quiz->get_lesson_id( $quiz_id );
 		$data['type']                   = Sensei()->question->get_question_type( $question_id );
@@ -1334,7 +1337,7 @@ class Sensei_Question {
 
 			}
 
-			if ( 0 < intval( $attachment_id ) ) {
+			if ( Sensei_Quiz::is_file_uploaded_by_user( $attachment_id, get_current_user_id() ) ) {
 
 				$answer_media_url      = wp_get_attachment_url( $attachment_id );
 				$filename_raw          = basename( $answer_media_url );

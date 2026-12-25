@@ -3,8 +3,7 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
     open-pull-requests-limit: 5
     labels:
       - "No Changelog"
@@ -33,7 +32,19 @@ updates:
       - dependency-name: "@wordpress/plugins"
       - dependency-name: "@wordpress/token-list"
       - dependency-name: "@wordpress/url"
+      # WordPress build and test presets require Babel 7.
+      - dependency-name: "@babel/core"
+        update-types:
+          - "version-update:semver-major"
+      # Major compiler upgrades need coordinated build and lint tooling updates.
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
     groups:
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"
       wordpress-packages:
         patterns:
           - "@wordpress/*"
@@ -56,13 +67,15 @@ updates:
           - "minor"
           - "patch"
     cooldown:
+      semver-major-days: 30
       default-days: 7
+      semver-minor-days: 30
+      semver-patch-days: 30
 
   - package-ecosystem: "composer"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "wednesday"
+      interval: "monthly"
     open-pull-requests-limit: 5
     labels:
       - "No Changelog"
@@ -70,7 +83,14 @@ updates:
       - dependency-name: "php-stubs/wordpress-stubs"
         update-types:
           - "version-update:semver-major"
+      - dependency-name: "pelago/emogrifier"
+        versions:
+          - ">=8.0.0"
     groups:
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"
       composer-development-minor-patch:
         dependency-type: "development"
         patterns:
@@ -86,7 +106,10 @@ updates:
           - "minor"
           - "patch"
     cooldown:
+      semver-major-days: 30
       default-days: 7
+      semver-minor-days: 30
+      semver-patch-days: 30
 
   - package-ecosystem: "github-actions"
     # Scan composite actions too — their SHA-pinned `uses:` refs need update
@@ -95,12 +118,15 @@ updates:
       - "/"
       - "/.github/actions/**"
     schedule:
-      interval: "weekly"
-      day: "friday"
+      interval: "monthly"
     open-pull-requests-limit: 10
     labels:
       - "No Changelog"
     groups:
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"
       actions-minor-patch:
         patterns:
           - "*"
@@ -113,4 +139,4 @@ updates:
         update-types:
           - "major"
     cooldown:
-      default-days: 7
+      default-days: 30

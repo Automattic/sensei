@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix importing Sensei CSV files by absolute path with WP-CLI.

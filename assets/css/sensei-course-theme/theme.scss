@@ -1,7 +1,8 @@
-@import './blockbase-ponyfill';
-@import './global-styles';
+@import "./blockbase-ponyfill";
+@import "./global-styles";
 
-input, textarea {
+input,
+textarea {
 	font-size: inherit;
 }
 
@@ -11,6 +12,7 @@ input, textarea {
 }
 
 .sensei-course-theme {
+
 	&__main-content {
 		padding: var(--content-padding);
 

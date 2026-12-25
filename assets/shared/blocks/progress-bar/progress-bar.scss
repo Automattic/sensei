@@ -1,4 +1,5 @@
 .sensei-progress-bar {
+
 	&__label {
 		margin-bottom: 10px;
 	}
@@ -6,11 +7,12 @@
 	&__bar {
 		height: 14px;
 		border-radius: 10px;
-		background-color: #E6E6E6;
+		background-color: #e6e6e6;
 		overflow: hidden;
 	}
+
 	&__progress {
 		height: 100%;
-		background-color: #0064B4;
+		background-color: #0064b4;
 	}
 }

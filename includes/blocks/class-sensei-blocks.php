@@ -75,7 +75,8 @@ class Sensei_Blocks {
 	 */
 	public function register_generic_assets() {
 		Sensei()->assets->register( 'sensei-shared-blocks', 'blocks/shared.js', [], true );
-		Sensei()->assets->register( 'sensei-shared-blocks-style', 'blocks/shared-style.css' );
+		Sensei()->assets->register( 'sensei-button-style', 'blocks/button/button.css' );
+		Sensei()->assets->register( 'sensei-shared-blocks-style', 'blocks/shared-style.css', array( 'sensei-button-style' ) );
 		Sensei()->assets->register( 'sensei-shared-blocks-editor-style', 'blocks/shared-style-editor.css' );
 
 		Sensei()->assets->register( 'sensei-editor-components-style', 'blocks/editor-components/editor-components-style.css' );
@@ -222,7 +223,7 @@ class Sensei_Blocks {
 		}
 
 		$dom = new DomDocument();
-		$dom->loadHTML( $block_content );
+		$dom->loadHTML( '<?xml encoding="UTF-8"?>' . $block_content );
 		$parent_node = $dom->getElementsByTagName( 'div' )->length > 0 ? $dom->getElementsByTagName( 'div' )[0] : '';
 
 		if ( ! $parent_node || ! $parent_node->hasAttributes() ) {

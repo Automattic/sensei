@@ -139,7 +139,7 @@ class Email_Repository {
 			]
 		);
 
-		if ( 0 === $query->post_count ) {
+		if ( empty( $query->posts ) ) {
 			return false;
 		}
 
@@ -171,11 +171,8 @@ class Email_Repository {
 			]
 		);
 
-		if ( 0 === $query->post_count ) {
-			return null;
-		}
-
-		return $query->posts[0];
+		$post = $query->posts[0] ?? null;
+		return $post instanceof \WP_Post ? $post : null;
 	}
 
 	/**
@@ -192,7 +189,7 @@ class Email_Repository {
 	 *     total_pages: int,
 	 * }
 	 */
-	public function get_all( string $type = null, $per_page = 10, $offset = 0 ) {
+	public function get_all( ?string $type = null, $per_page = 10, $offset = 0 ) {
 		$query_args = [
 			'post_type'      => Email_Post_Type::POST_TYPE,
 			'posts_per_page' => $per_page,

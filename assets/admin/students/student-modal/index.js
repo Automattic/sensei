@@ -14,6 +14,14 @@ import apiFetch from '@wordpress/api-fetch';
 import CourseList from './course-list';
 import InputControl from '../../../blocks/editor-components/input-control';
 import useAbortController from '../hooks/use-abort-controller';
+import { resetProgressErrorMessage } from '../../../shared/reset-progress-error';
+
+const getBatchOutcomes = ( result, students, courses ) =>
+	students.flatMap( ( studentId ) =>
+		courses.map(
+			( course ) => result?.[ studentId ]?.[ course.id ] === true
+		)
+	);
 
 const getAction = ( action, studentCount, studentDisplayName ) => {
 	const safeStudentDisplayName = escapeHTML( studentDisplayName );
@@ -41,8 +49,8 @@ const getAction = ( action, studentCount, studentDisplayName ) => {
 			buttonLabel: __( 'Add to Course', 'sensei-lms' ),
 			errorMessage: ( students ) =>
 				_n(
-					'Unable to add student. Please try again.',
-					'Unable to add students. Please try again.',
+					"We couldn't finish enrolling the selected student. You can repeat the enrollment action. If the problem continues, contact your site administrator for help.",
+					"We couldn't finish enrolling the selected students. You can repeat the enrollment action. If the problem continues, contact your site administrator for help.",
 					students.length,
 					'sensei-lms'
 				),
@@ -112,13 +120,7 @@ const getAction = ( action, studentCount, studentDisplayName ) => {
 							safeStudentDisplayName
 					  ),
 			buttonLabel: __( 'Reset Progress', 'sensei-lms' ),
-			errorMessage: ( students ) =>
-				_n(
-					'Unable to reset progress for this student. Please try again.',
-					'Unable to reset progress for these students. Please try again.',
-					students.length,
-					'sensei-lms'
-				),
+			errorMessage: resetProgressErrorMessage,
 			sendAction: ( students, courses, { signal } ) =>
 				apiFetch( {
 					path: '/sensei-internal/v1/course-progress/batch',
@@ -159,25 +161,96 @@ export const StudentModal = ( {
 	const [ searchQuery, setSearchQuery ] = useState( '' );
 	const [ isSending, setIsSending ] = useState( false );
 	const [ error, setError ] = useState( false );
+	const [ needsReload, setNeedsReload ] = useState( false );
 	const { getSignal } = useAbortController();
 
 	const send = useCallback( async () => {
 		setIsSending( true );
+		setError( false );
 
 		try {
-			await sendAction(
+			const result = await sendAction(
 				students,
 				selectedCourses.map( ( course ) => course.id ),
 				{ signal: getSignal() }
 			);
+
+			if ( action === 'add' ) {
+				const outcomes = getBatchOutcomes(
+					result,
+					students,
+					selectedCourses
+				);
+
+				if ( outcomes.includes( false ) ) {
+					const successful = outcomes.filter( Boolean ).length;
+					const failed = outcomes.length - successful;
+					const hasSuccess = successful > 0;
+
+					if ( hasSuccess ) {
+						// Show saved enrollments when the modal is dismissed.
+						setNeedsReload( true );
+					}
+
+					setError(
+						hasSuccess
+							? sprintf(
+									// Translators: %1$d is completed enrollments; %2$d is failed enrollments.
+									_n(
+										"%1$d enrollment completed; %2$d couldn't be completed. Successful enrollments were kept. You can repeat the action to retry the failed enrollments.",
+										"%1$d enrollments completed; %2$d couldn't be completed. Successful enrollments were kept. You can repeat the action to retry the failed enrollments.",
+										successful,
+										'sensei-lms'
+									),
+									successful,
+									failed
+							  )
+							: errorMessage( students )
+					);
+					setIsSending( false );
+
+					// Keep the modal and selection available for retry.
+					return;
+				}
+			}
+
+			if ( action === 'reset-progress' ) {
+				// A 200 response can contain failed or missing student/course results.
+				// Keep the selection visible; refresh if any reset persisted.
+				const outcomes = getBatchOutcomes(
+					result,
+					students,
+					selectedCourses
+				);
+
+				if ( outcomes.includes( false ) ) {
+					const hasSuccess = outcomes.includes( true );
+					if ( hasSuccess ) {
+						setNeedsReload( true );
+					}
+
+					setError( errorMessage( students ) );
+					setIsSending( false );
+					return;
+				}
+			}
+
 			onClose( true );
-		} catch ( e ) {
+		} catch {
 			if ( ! getSignal().aborted ) {
-				setError( true );
+				setError( errorMessage( students ) );
 				setIsSending( false );
 			}
 		}
-	}, [ sendAction, students, selectedCourses, onClose, getSignal ] );
+	}, [
+		action,
+		sendAction,
+		students,
+		selectedCourses,
+		onClose,
+		getSignal,
+		errorMessage,
+	] );
 
 	const searchCourses = ( value ) => setSearchQuery( value );
 
@@ -185,7 +258,7 @@ export const StudentModal = ( {
 		<Modal
 			className="sensei-student-modal"
 			title={ __( 'Choose Course', 'sensei-lms' ) }
-			onRequestClose={ () => onClose() }
+			onRequestClose={ () => onClose( needsReload ) }
 		>
 			<RawHTML>{ description }</RawHTML>
 
@@ -209,7 +282,7 @@ export const StudentModal = ( {
 					isDismissible={ false }
 					className="sensei-student-modal__notice"
 				>
-					{ errorMessage( students ) }
+					{ error }
 				</Notice>
 			) }
 

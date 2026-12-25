@@ -9,6 +9,13 @@ use Sensei\Admin\Tour\Sensei_Tour;
 use Sensei\Clock\Clock;
 use Sensei\Clock\Clock_Interface;
 use Sensei\Internal\Action_Scheduler\Action_Scheduler;
+use Sensei\Internal\Course_Lessons\Repositories\Course_Lessons_Repository_Interface;
+use Sensei\Internal\Course_Lessons\Repositories\Meta_Based_Course_Lessons_Repository;
+use Sensei\Internal\Course_Lessons\Repositories\Tables_Based_Course_Lessons_Repository;
+use Sensei\Internal\Course_Lessons\Services\Course_Lessons_SQL_Service_Interface;
+use Sensei\Internal\Course_Lessons\Services\Course_Lessons_Sync_Service;
+use Sensei\Internal\Course_Lessons\Services\Meta_Based_Course_Lessons_Query_Service;
+use Sensei\Internal\Course_Lessons\Services\Meta_Based_Course_Lessons_SQL_Service;
 use Sensei\Internal\Emails\Email_Customization;
 use Sensei\Internal\Installer\Updates_Factory;
 use Sensei\Internal\Migration\Migration_Job;
@@ -21,7 +28,8 @@ use Sensei\Internal\Quiz_Submission\Grade\Repositories\Grade_Repository_Factory;
 use Sensei\Internal\Quiz_Submission\Grade\Repositories\Grade_Repository_Interface;
 use Sensei\Internal\Quiz_Submission\Submission\Repositories\Submission_Repository_Factory;
 use Sensei\Internal\Quiz_Submission\Submission\Repositories\Submission_Repository_Interface;
-use Sensei\Internal\Services\Progress_Storage_Settings;
+use Sensei\Internal\Services\Progress_Query_Service_Factory;
+use Sensei\Internal\Services\Progress_Storage_Configuration;
 use Sensei\Internal\Student_Progress\Course_Progress\Repositories\Course_Progress_Repository_Factory;
 use Sensei\Internal\Student_Progress\Course_Progress\Repositories\Course_Progress_Repository_Interface;
 use Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Lesson_Progress_Repository_Factory;
@@ -30,6 +38,7 @@ use Sensei\Internal\Student_Progress\Quiz_Progress\Repositories\Quiz_Progress_Re
 use Sensei\Internal\Student_Progress\Quiz_Progress\Repositories\Quiz_Progress_Repository_Interface;
 use Sensei\Internal\Student_Progress\Services\Course_Deleted_Handler;
 use Sensei\Internal\Student_Progress\Services\Lesson_Deleted_Handler;
+use Sensei\Internal\Student_Progress\Services\Lesson_Progress_Removal;
 use Sensei\Internal\Student_Progress\Services\Quiz_Deleted_Handler;
 use Sensei\Internal\Student_Progress\Services\User_Deleted_Handler;
 use Sensei\Internal\Tools\Progress_Tables_Eraser;
@@ -125,6 +134,15 @@ class Sensei_Main {
 	 * @var Sensei_Settings
 	 */
 	public $settings;
+
+	/**
+	 * Resolved progress storage configuration.
+	 *
+	 * @since 4.26.4
+	 * @psalm-suppress PropertyNotSetInConstructor
+	 * @var Progress_Storage_Configuration
+	 */
+	public $progress_storage_configuration;
 
 	/**
 	 * Script and stylesheet loading.
@@ -347,6 +365,24 @@ class Sensei_Main {
 	public $sensei_wpml;
 
 	/**
+	 * Course lessons repository.
+	 *
+	 * @since 4.27.0
+	 * @psalm-suppress PropertyNotSetInConstructor
+	 * @var Course_Lessons_Repository_Interface
+	 */
+	public $course_lessons_repository;
+
+	/**
+	 * Course lessons SQL service.
+	 *
+	 * @since 4.28.0
+	 * @psalm-suppress PropertyNotSetInConstructor
+	 * @var Course_Lessons_SQL_Service_Interface
+	 */
+	public $course_lessons_sql_service;
+
+	/**
 	 * Course progress repository factory.
 	 *
 	 * @var Course_Progress_Repository_Factory
@@ -373,6 +409,15 @@ class Sensei_Main {
 	 * @var Lesson_Progress_Repository_Interface
 	 */
 	public $lesson_progress_repository;
+
+	/**
+	 * Lesson progress removal service.
+	 *
+	 * @since 4.28.0
+	 * @psalm-suppress PropertyNotSetInConstructor
+	 * @var Lesson_Progress_Removal
+	 */
+	public $lesson_progress_removal;
 
 	/**
 	 * Quiz progress repository factory.
@@ -433,7 +478,7 @@ class Sensei_Main {
 	/**
 	 * Sensei Tour compatibility API.
 	 *
-	 * @deprecated $$next-version$$ The onboarding tours are no longer supported.
+	 * @deprecated 4.26.3 The onboarding tours are no longer supported.
 	 *
 	 * @var Sensei_Tour|null
 	 */
@@ -633,8 +678,21 @@ class Sensei_Main {
 	 * @since 1.9.0
 	 */
 	public function initialize_global_objects() {
+		// Course lessons repository.
+		global $wpdb;
+		$this->course_lessons_repository = new Meta_Based_Course_Lessons_Repository( $wpdb );
+
+		// Course lessons SQL service.
+		$this->course_lessons_sql_service = new Meta_Based_Course_Lessons_SQL_Service( $wpdb );
+
 		// Setup settings.
-		$this->settings = new Sensei_Settings();
+		$this->settings                       = new Sensei_Settings();
+		$this->progress_storage_configuration = Progress_Storage_Configuration::resolve( $this->settings->settings );
+
+		if ( $this->progress_storage_configuration->is_hpps_enabled() ) {
+			// Enable tables based progress feature flag.
+			add_filter( 'sensei_feature_flag_tables_based_progress', '__return_true' );
+		}
 
 		// Asset loading.
 		$this->assets = new Sensei_Assets( $this->plugin_url, $this->plugin_path, $this->version );
@@ -713,8 +771,28 @@ class Sensei_Main {
 		// Editor Wizard.
 		Sensei_Editor_Wizard::instance()->init();
 
+		// Progress query services.
+		$query_service_factory    = new Progress_Query_Service_Factory( $this->progress_storage_configuration );
+		$aggregation_service      = $query_service_factory->create_aggregation_service();
+		$grading_listing_service  = $query_service_factory->create_grading_listing_service();
+		$grading_stats_service    = $query_service_factory->create_grading_stats_service();
+		$reports_listing_service  = $query_service_factory->create_reports_listing_service();
+		$progress_clauses_service = $query_service_factory->create_clauses_service();
+
 		// Load Analysis Reports.
-		$this->analysis = new Sensei_Analysis( $this->main_plugin_file_name );
+		$reports_overview_list_table_factory = Sensei_Reports_Overview_List_Table_Factory::create_with_dependencies(
+			$this->course,
+			$progress_clauses_service,
+			$aggregation_service,
+			$grading_stats_service
+		);
+		$this->analysis                      = Sensei_Analysis::create_with_dependencies(
+			$this->main_plugin_file_name,
+			$reports_overview_list_table_factory,
+			$reports_listing_service,
+			$aggregation_service,
+			$grading_stats_service
+		);
 
 		// Admin notices.
 		$this->admin_notices = Sensei_Admin_Notices::instance()->init();
@@ -748,7 +826,12 @@ class Sensei_Main {
 		$this->notices = new Sensei_Notices();
 
 		// Load Grading Functionality.
-		$this->grading = new Sensei_Grading( $this->main_plugin_file_name );
+		$this->grading = Sensei_Grading::create_with_dependencies(
+			$this->main_plugin_file_name,
+			$grading_listing_service,
+			$aggregation_service,
+			$grading_stats_service
+		);
 
 		// Load Email Class.
 		$this->emails = new Sensei_Emails( $this->main_plugin_file_name );
@@ -765,45 +848,22 @@ class Sensei_Main {
 		Sensei_Abilities::init();
 
 		// Student progress repositories.
-		$tables_feature_enabled = isset( $this->settings->settings['experimental_progress_storage'] )
-			&& ( true === $this->settings->settings['experimental_progress_storage'] );
-
-		if ( $tables_feature_enabled ) {
-			// Enable tables based progress feature flag.
-			add_filter( 'sensei_feature_flag_tables_based_progress', '__return_true' );
-		}
-
-		$tables_sync_enabled = $tables_feature_enabled
-			&& ( true === $this->settings->settings['experimental_progress_storage_synchronization'] );
-
-		$read_from_tables_setting = isset( $this->settings->settings['experimental_progress_storage_repository'] )
-			&& ( Progress_Storage_Settings::TABLES_STORAGE === $this->settings->settings['experimental_progress_storage_repository'] );
-
-		/**
-		 * Filter whether to read student progress from tables.
-		 *
-		 * @since 4.17.0
-		 *
-		 * @hook  sensei_student_progress_read_from_tables
-		 *
-		 * @param {bool} $read_from_tables Whether to read student progress from tables.
-		 * @return {bool} Whether to read student progress from tables.
-		 */
-		$read_from_tables                         = apply_filters( 'sensei_student_progress_read_from_tables', $read_from_tables_setting );
-		$this->course_progress_repository_factory = new Course_Progress_Repository_Factory( $tables_sync_enabled, $read_from_tables );
+		$this->course_progress_repository_factory = new Course_Progress_Repository_Factory( $this->progress_storage_configuration );
 		$this->course_progress_repository         = $this->course_progress_repository_factory->create();
-		$this->lesson_progress_repository_factory = new Lesson_Progress_Repository_Factory( $tables_sync_enabled, $read_from_tables );
+		$this->lesson_progress_repository_factory = new Lesson_Progress_Repository_Factory( $this->progress_storage_configuration );
 		$this->lesson_progress_repository         = $this->lesson_progress_repository_factory->create();
-		$this->quiz_progress_repository_factory   = new Quiz_Progress_Repository_Factory( $tables_sync_enabled, $read_from_tables );
+		$this->quiz_progress_repository_factory   = new Quiz_Progress_Repository_Factory( $this->progress_storage_configuration );
 		$this->quiz_progress_repository           = $this->quiz_progress_repository_factory->create();
 
 		// Quiz submission repositories.
-		$this->quiz_submission_repository = ( new Submission_Repository_Factory( $tables_sync_enabled, $read_from_tables ) )->create();
-		$this->quiz_answer_repository     = ( new Answer_Repository_Factory( $tables_sync_enabled, $read_from_tables ) )->create();
-		$this->quiz_grade_repository      = ( new Grade_Repository_Factory( $tables_sync_enabled, $read_from_tables ) )->create();
+		$this->quiz_submission_repository = ( new Submission_Repository_Factory( $this->progress_storage_configuration ) )->create();
+		$this->quiz_answer_repository     = ( new Answer_Repository_Factory( $this->progress_storage_configuration ) )->create();
+		$this->quiz_grade_repository      = ( new Grade_Repository_Factory( $this->progress_storage_configuration ) )->create();
+
+		$this->lesson_progress_removal = $this->create_lesson_progress_removal();
 
 		// Progress tables eraser.
-		if ( $tables_feature_enabled ) {
+		if ( $this->progress_storage_configuration->is_hpps_enabled() ) {
 			( new Progress_Tables_Eraser() )->init();
 		}
 
@@ -812,13 +872,21 @@ class Sensei_Main {
 		}
 
 		// Student progress migration.
-		if ( $tables_feature_enabled && $this->action_scheduler ) {
+		if ( $this->progress_storage_configuration->is_hpps_enabled() && $this->action_scheduler ) {
 			$this->init_migration_scheduler();
+		}
+
+		// Init course lessons query service.
+		( new Meta_Based_Course_Lessons_Query_Service() )->init();
+
+		// Init course lessons sync service.
+		if ( $this->feature_flags->is_enabled( 'course_lessons_table' ) ) {
+			( new Course_Lessons_Sync_Service( $this->course_lessons_repository, new Tables_Based_Course_Lessons_Repository( $wpdb ) ) )->init();
 		}
 
 		// Init student progress handlers.
 		( new Course_Deleted_Handler( $this->course_progress_repository ) )->init();
-		( new Lesson_Deleted_Handler( $this->lesson_progress_repository ) )->init();
+		( new Lesson_Deleted_Handler( $this->lesson_progress_repository, $this->quiz_submission_repository ) )->init();
 		( new Quiz_Deleted_Handler( $this->quiz_progress_repository ) )->init();
 		( new User_Deleted_Handler( $this->course_progress_repository, $this->lesson_progress_repository, $this->quiz_progress_repository ) )->init();
 
@@ -850,6 +918,23 @@ class Sensei_Main {
 		if ( apply_filters( 'sensei_email_mailpoet_feature', true ) ) {
 			add_action( 'mailpoet_initialized', [ $this, 'initialize_mailpoet' ] );
 		}
+	}
+
+	/**
+	 * Configure lesson progress removal for the resolved storage settings.
+	 *
+	 * @since 4.28.0
+	 *
+	 * @return Lesson_Progress_Removal The configured removal service.
+	 */
+	public function create_lesson_progress_removal(): Lesson_Progress_Removal {
+		return new Lesson_Progress_Removal(
+			$this->lesson_progress_repository,
+			$this->quiz_submission_repository,
+			$this->progress_storage_configuration->is_dual_write_enabled()
+				? $this->quiz_progress_repository_factory->create_tables_based_repository()
+				: null
+		);
 	}
 
 	/**
@@ -1576,7 +1661,7 @@ class Sensei_Main {
 
 				if ( 'lesson' === $post_type ) {
 					$course_id = Sensei()->lesson->get_course_id( get_the_ID() );
-					$classes[] = 'course-id-' . $course_id;
+					$classes[] = 'course-id-' . (string) $course_id;
 				}
 
 				if ( 'quiz' === $post_type ) {
@@ -1584,7 +1669,7 @@ class Sensei_Main {
 					$classes[] = 'lesson-id-' . $lesson_id;
 
 					$course_id = Sensei()->lesson->get_course_id( $lesson_id );
-					$classes[] = 'course-id-' . $course_id;
+					$classes[] = 'course-id-' . (string) $course_id;
 				}
 			}
 

@@ -1,6 +1,6 @@
 .sensei-modal {
 
-	color: #1E1E1E;
+	color: #1e1e1e;
 
 	& &__overlay {
 		position: fixed;
@@ -26,7 +26,7 @@
 		border: 1px solid #ddd;
 		border-radius: 2px;
 		transform: translate(-50%, -50%);
-		box-shadow: rgba(0, 0, 0, 0.2) 0 11px 15px -7px, rgba(0, 0, 0, 0.14) 0px 24px 38px 3px, rgba(0, 0, 0, 0.12) 0px 9px 46px 8px;
+		box-shadow: rgba(0, 0, 0, 0.2) 0 11px 15px -7px, rgba(0, 0, 0, 0.14) 0 24px 38px 3px, rgba(0, 0, 0, 0.12) 0 9px 46px 8px;
 	}
 
 	& &__title {

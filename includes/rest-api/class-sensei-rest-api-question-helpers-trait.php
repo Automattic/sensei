@@ -119,7 +119,7 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 			],
 		];
 
-		$result = $question_id ? wp_update_post( $post_args ) : wp_insert_post( $post_args );
+		$result = $question_id ? wp_update_post( wp_slash( $post_args ) ) : wp_insert_post( wp_slash( $post_args ) );
 
 		/**
 		 * This action is triggered when a category question is created or updated by the lesson quiz REST endpoint.
@@ -199,7 +199,8 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 			$post_args['post_content'] = '';
 		}
 
-		$result = $question_id ? wp_update_post( $post_args ) : wp_insert_post( $post_args );
+		// The insert and update functions unslash their input.
+		$result = $question_id ? wp_update_post( wp_slash( $post_args ) ) : wp_insert_post( wp_slash( $post_args ) );
 
 		if ( ! $is_new && ! is_wp_error( $result ) ) {
 			$this->migrate_non_editor_question( $result, $question['type'] );
@@ -301,7 +302,7 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 			case 'boolean':
 			case 'gap-fill':
 				if ( isset( $options['answerFeedback'] ) ) {
-					$meta['_answer_feedback'] = $options['answerFeedback'];
+					$meta['_answer_feedback'] = wp_kses_post( $options['answerFeedback'] );
 				}
 				break;
 			case 'single-line':
@@ -388,13 +389,18 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 	private function get_gap_fill_meta( $question ): array {
 		$answer = $question['answer'];
 		if ( ! ( isset( $answer['before'] ) || isset( $answer['gap'] ) || isset( $answer['after'] ) ) ) {
+			// Clear a right answer left by another question type, so it isn't read as a gap fill value.
+			if ( isset( $question['id'] ) && ! is_string( get_post_meta( $question['id'], '_question_right_answer', true ) ) ) {
+				return array( '_question_right_answer' => '' );
+			}
+
 			return [];
 		}
 
 		$old_text_values = [];
 		if ( isset( $question['id'] ) ) {
 			$old_meta        = get_post_meta( $question['id'], '_question_right_answer', true );
-			$old_text_values = explode( '||', $old_meta );
+			$old_text_values = $this->get_gap_fill_text_values( $old_meta );
 		}
 
 		$text_values = [];
@@ -503,7 +509,7 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 		$mimetype       = get_post_mime_type( $question_media_id );
 		$attachment     = get_post( $question_media_id );
 
-		if ( $mimetype || null !== $attachment ) {
+		if ( $mimetype && $attachment ) {
 			$mimetype_array = explode( '/', $mimetype );
 
 			if ( ! empty( $mimetype_array[0] ) ) {
@@ -551,8 +557,10 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 			case 'multiple-choice':
 			case 'gap-fill':
 			case 'boolean':
+				// The editor turns this value into feedback blocks saved by the user who opens the lesson, who may have
+				// `unfiltered_html`. Values stored before this filter was added are filtered when they are read.
 				$answer_feedback                                       = get_post_meta( $question->ID, '_answer_feedback', true );
-				$type_specific_properties['options']['answerFeedback'] = empty( $answer_feedback ) ? null : $answer_feedback;
+				$type_specific_properties['options']['answerFeedback'] = empty( $answer_feedback ) ? null : wp_kses_post( $answer_feedback );
 				break;
 			case 'single-line':
 			case 'multi-line':
@@ -613,13 +621,33 @@ trait Sensei_REST_API_Question_Helpers_Trait {
 		}
 
 		$result      = [];
-		$text_values = explode( '||', $right_answer_meta );
+		$text_values = $this->get_gap_fill_text_values( $right_answer_meta );
 
 		$result['before'] = isset( $text_values[0] ) ? $text_values[0] : '';
 		$result['gap']    = ( ! isset( $text_values[1] ) || '' === $text_values[1] ) ? [] : explode( '|', $text_values[1] );
 		$result['after']  = isset( $text_values[2] ) ? $text_values[2] : '';
 
 		return $result;
+	}
+
+	/**
+	 * Splits a gap fill right answer into the text before the gap, the gap answers and the text after the gap.
+	 *
+	 * Rejects meta that is not a string, such as the array of right answers stored when
+	 * the question was saved as multiple choice before it was changed to gap fill.
+	 *
+	 * @since $$next-version$$
+	 *
+	 * @param mixed $right_answer_meta The `_question_right_answer` meta value.
+	 *
+	 * @return string[] The text values, or an empty array if the meta is not a string.
+	 */
+	private function get_gap_fill_text_values( $right_answer_meta ): array {
+		if ( ! is_string( $right_answer_meta ) ) {
+			return array();
+		}
+
+		return explode( '||', $right_answer_meta );
 	}
 
 	/**

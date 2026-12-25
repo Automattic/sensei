@@ -1,7 +1,9 @@
 <?php
+use Sensei\Internal\Services\Grading_Stats_Service_Interface;
+use Sensei\Internal\Services\Progress_Aggregation_Service_Interface;
+use Sensei\Internal\Services\Progress_Query_Service_Factory;
 use Sensei\Internal\Services\Reports_Item;
 use Sensei\Internal\Services\Reports_Listing_Service_Interface;
-use Sensei\Internal\Services\Progress_Query_Service_Factory;
 use Sensei\Internal\Student_Progress\Quiz_Progress\Models\Quiz_Progress_Interface;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -69,22 +71,48 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	private Reports_Listing_Service_Interface $reports_listing_service;
 
 	/**
+	 * The progress aggregation service.
+	 *
+	 * @var Progress_Aggregation_Service_Interface
+	 */
+	private Progress_Aggregation_Service_Interface $aggregation_service;
+
+	/**
+	 * The grading statistics service.
+	 *
+	 * @var Grading_Stats_Service_Interface
+	 */
+	private Grading_Stats_Service_Interface $grading_stats_service;
+
+	/**
 	 * Constructor
 	 *
-	 * @param int                                    $course_id               Course ID.
-	 * @param int                                    $user_id                 User ID.
-	 * @param Reports_Listing_Service_Interface|null $reports_listing_service Reports listing service.
+	 * @param int                                         $course_id               Course ID.
+	 * @param int                                         $user_id                 User ID.
+	 * @param Reports_Listing_Service_Interface|null      $reports_listing_service Reports listing service.
+	 * @param Progress_Aggregation_Service_Interface|null $aggregation_service     Progress aggregation service.
+	 * @param Grading_Stats_Service_Interface|null        $grading_stats_service   Grading statistics service.
 	 *
 	 * @since  1.2.0
 	 */
-	public function __construct( $course_id = 0, $user_id = 0, ?Reports_Listing_Service_Interface $reports_listing_service = null ) {
+	public function __construct( $course_id = 0, $user_id = 0, ?Reports_Listing_Service_Interface $reports_listing_service = null, ?Progress_Aggregation_Service_Interface $aggregation_service = null, ?Grading_Stats_Service_Interface $grading_stats_service = null ) {
+		if ( null === $reports_listing_service || null === $aggregation_service || null === $grading_stats_service ) {
+			$query_service_factory = new Progress_Query_Service_Factory( Sensei()->progress_storage_configuration );
+
+			$reports_listing_service = $reports_listing_service ?? $query_service_factory->create_reports_listing_service();
+			$aggregation_service     = $aggregation_service ?? $query_service_factory->create_aggregation_service();
+			$grading_stats_service   = $grading_stats_service ?? $query_service_factory->create_grading_stats_service();
+		}
+
 		$this->course_id               = (int) $course_id;
 		$this->user_id                 = (int) $user_id;
 		$this->page_slug               = Sensei_Analysis::PAGE_SLUG;
-		$this->reports_listing_service = $reports_listing_service ?? ( new Progress_Query_Service_Factory() )->create_reports_listing_service();
+		$this->reports_listing_service = $reports_listing_service;
+		$this->aggregation_service     = $aggregation_service;
+		$this->grading_stats_service   = $grading_stats_service;
 
 		if ( isset( $_GET['view'] ) && in_array( $_GET['view'], array( 'user', 'lesson' ) ) ) {
-			$this->view = $_GET['view'];
+			$this->view = sensei_request_text( $_GET['view'] );
 		}
 
 		// Viewing a single Learner always sets the view to Lessons
@@ -107,7 +135,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, string> $columns, the array of columns to use with the table
 	 */
 	function get_columns() {
 
@@ -178,7 +206,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	 * Define the columns that are going to be used in the table
 	 *
 	 * @since  1.7.0
-	 * @return array $columns, the array of columns to use with the table
+	 * @return array<string, array<int, bool|string>|string> $columns, the array of columns to use with the table
 	 */
 	function get_sortable_columns() {
 
@@ -239,21 +267,21 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		// Handle orderby (needs work)
 		$orderby = '';
 		if ( ! empty( $_GET['orderby'] ) ) {
-			if ( array_key_exists( esc_html( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
-				$orderby = esc_html( $_GET['orderby'] );
+			if ( array_key_exists( sensei_request_text( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
+				$orderby = sensei_request_text( $_GET['orderby'] );
 			}
 		}
 
 		// Handle order
 		$order = 'ASC';
 		if ( ! empty( $_GET['order'] ) ) {
-			$order = ( 'ASC' == strtoupper( $_GET['order'] ) ) ? 'ASC' : 'DESC';
+			$order = ( 'ASC' == strtoupper( sensei_request_text( $_GET['order'] ) ) ) ? 'ASC' : 'DESC';
 		}
 
 		// Handle search, need 4.1 version of WP to be able to restrict statuses to known post_ids
 		$search = false;
 		if ( ! empty( $_GET['s'] ) ) {
-			$search = esc_html( $_GET['s'] );
+			$search = sensei_request_text( $_GET['s'] );
 		}
 		$this->search = $search;
 
@@ -323,21 +351,21 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		// Handle orderby
 		$orderby = '';
 		if ( ! empty( $_GET['orderby'] ) ) {
-			if ( array_key_exists( esc_html( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
-				$orderby = esc_html( $_GET['orderby'] );
+			if ( array_key_exists( sensei_request_text( $_GET['orderby'] ), $this->get_sortable_columns() ) ) {
+				$orderby = sensei_request_text( $_GET['orderby'] );
 			}
 		}
 
 		// Handle order
 		$order = 'ASC';
 		if ( ! empty( $_GET['order'] ) ) {
-			$order = ( 'ASC' == strtoupper( $_GET['order'] ) ) ? 'ASC' : 'DESC';
+			$order = ( 'ASC' == strtoupper( sensei_request_text( $_GET['order'] ) ) ) ? 'ASC' : 'DESC';
 		}
 
 		// Handle search
 		$search = false;
 		if ( ! empty( $_GET['s'] ) ) {
-			$search = esc_html( $_GET['s'] );
+			$search = sensei_request_text( $_GET['s'] );
 		}
 		$this->search = $search;
 
@@ -580,15 +608,16 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			'status'  => 'any',
 		);
 		/**
-		 * Filter the lesson learners activity arguments for the Course Analysis list table.
+		 * Filter the lesson student count arguments for the Course Analysis list table.
+		 * The type key remains for compatibility; the count always uses lesson status activity.
 		 *
 		 * @hook sensei_analysis_lesson_learners
 		 *
-		 * @param {array}  $lesson_args The lesson learners activity arguments.
+		 * @param {array}  $lesson_args The lesson student count arguments.
 		 * @param {object} $item The current item.
-		 * @return {array} The lesson learners activity arguments.
+		 * @return {array} Filtered lesson student count arguments.
 		 */
-		$lesson_students = $this->reports_listing_service->get_lesson_student_count(
+		$lesson_students = $this->aggregation_service->get_lesson_student_count(
 			apply_filters( 'sensei_analysis_lesson_learners', $lesson_args, $item )
 		);
 
@@ -600,6 +629,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		);
 		/**
 		 * Filter the lesson completions activity arguments for the Course Analysis list table.
+		 * The count uses post_id and status. The type and count keys remain for compatibility.
 		 *
 		 * @hook sensei_analysis_lesson_completions
 		 *
@@ -607,7 +637,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 		 * @param {object} $item The current item.
 		 * @return {array} The lesson completions activity arguments.
 		 */
-		$lesson_completions = $this->reports_listing_service->get_lesson_completion_count(
+		$lesson_completions = $this->aggregation_service->get_lesson_completion_count(
 			apply_filters( 'sensei_analysis_lesson_completions', $completion_args, $item )
 		);
 
@@ -632,7 +662,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			 * @param {object} $item The current item.
 			 * @return {array} The lesson grades activity arguments.
 			 */
-			$avg = $this->reports_listing_service->get_lesson_average_grade(
+			$avg = $this->grading_stats_service->get_lesson_average_grade(
 				apply_filters( 'sensei_analysis_lesson_grades', $grade_args, $item )
 			);
 			if ( null !== $avg ) {
@@ -741,12 +771,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 			'offset'           => $args['offset'],
 			'order'            => $args['order'],
 			'orderby'          => $args['orderby'],
-			'meta_query'       => array(
-				array(
-					'key'   => '_lesson_course',
-					'value' => intval( $this->course_id ),
-				),
-			),
+			'sensei_course'    => intval( $this->course_id ),
 			'post_status'      => array( 'publish', 'private' ),
 			'suppress_filters' => 0,
 		);
@@ -757,17 +782,49 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 
 		// Using WP_Query as get_posts() doesn't support 'found_posts'
 		/**
-		 * Filter the lessons arguments for the Course Analysis list table.
+		 * Filter the lessons arguments for the lessons table of a course on the Reports screen.
 		 *
-		 * @hook sensei_analysis_course_filter_lessons
+		 * @since 4.28.0
 		 *
-		 * @param {array} $lessons_args The lessons arguments.
+		 * @hook sensei_reports_course_filter_lessons_query_args
+		 *
+		 * @param {array} $lessons_args The lessons arguments. The course is in the `sensei_course` argument.
 		 * @return {array} The lessons arguments.
 		 */
-		$lessons_query     = new WP_Query( apply_filters( 'sensei_analysis_course_filter_lessons', $lessons_args ) );
+		$lessons_args = apply_filters( 'sensei_reports_course_filter_lessons_query_args', $lessons_args );
+
+		if ( has_filter( 'sensei_analysis_course_filter_lessons' ) ) {
+			// The deprecated filter gets the course in a `_lesson_course` meta clause, as it always did.
+			if ( isset( $lessons_args['sensei_course'] ) ) {
+				$lessons_args['meta_query'][] = array(
+					'key'   => '_lesson_course',
+					'value' => $lessons_args['sensei_course'],
+				);
+				unset( $lessons_args['sensei_course'] );
+			}
+
+			/**
+			 * Filter the lessons arguments for the Course Analysis list table.
+			 *
+			 * @deprecated 4.28.0 Use sensei_reports_course_filter_lessons_query_args instead.
+			 *
+			 * @hook sensei_analysis_course_filter_lessons
+			 *
+			 * @param {array} $lessons_args The lessons arguments.
+			 * @return {array} The lessons arguments.
+			 */
+			$lessons_args = apply_filters_deprecated(
+				'sensei_analysis_course_filter_lessons',
+				array( $lessons_args ),
+				'4.28.0',
+				'sensei_reports_course_filter_lessons_query_args'
+			);
+		}
+
+		$lessons_query     = new WP_Query( $lessons_args );
 		$this->total_items = $lessons_query->found_posts;
 
-		return $lessons_query->posts;
+		return $lessons_query->posts ?? array();
 	}
 
 	/**
@@ -1031,7 +1088,7 @@ class Sensei_Analysis_Course_List_Table extends Sensei_List_Table {
 	 */
 	private function get_search_value(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Arguments used for filtering.
-		return isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		return isset( $_GET['s'] ) ? sensei_request_text( $_GET['s'] ) : '';
 	}
 }
 

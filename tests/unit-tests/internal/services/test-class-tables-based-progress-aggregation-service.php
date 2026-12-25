@@ -3,101 +3,16 @@
 namespace SenseiTest\Internal\Services;
 
 use Sensei\Internal\Services\Tables_Based_Progress_Aggregation_Service;
+use Sensei\Internal\Services\Progress_Aggregation_Service_Interface;
+
+require_once __DIR__ . '/test-class-progress-aggregation-service.php';
 
 /**
  * Class Tables_Based_Progress_Aggregation_Service_Test.
  *
  * @covers \Sensei\Internal\Services\Tables_Based_Progress_Aggregation_Service
  */
-class Tables_Based_Progress_Aggregation_Service_Test extends \WP_UnitTestCase {
-
-	/**
-	 * Sensei factory.
-	 *
-	 * @var \Sensei_Factory
-	 */
-	private $sensei_factory;
-
-	public function setUp(): void {
-		parent::setUp();
-		$this->sensei_factory = new \Sensei_Factory();
-	}
-
-	/**
-	 * Insert a progress row directly into the HPPS progress table.
-	 *
-	 * @param int         $post_id        The post ID.
-	 * @param int         $user_id        The user ID.
-	 * @param string      $type           The progress type ('course' or 'lesson').
-	 * @param string      $status         The progress status.
-	 */
-	private function insert_progress_with_dates( int $post_id, int $user_id, string $type, string $status, string $started_at, string $completed_at ): void {
-		$wpdb  = $GLOBALS['wpdb'];
-		$table = $wpdb->prefix . 'sensei_lms_progress';
-		$now   = current_time( 'mysql' );
-		$data  = [
-			'post_id'      => $post_id,
-			'user_id'      => $user_id,
-			'type'         => $type,
-			'status'       => $status,
-			'started_at'   => $started_at,
-			'completed_at' => $completed_at,
-			'created_at'   => $now,
-			'updated_at'   => $now,
-		];
-
-		$format = [ '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s' ];
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test helper inserting directly into custom table.
-		$wpdb->insert( $table, $data, $format );
-	}
-
-	private function insert_progress( int $post_id, int $user_id, string $type, string $status, ?string $completed_at = null ): void {
-		$wpdb   = $GLOBALS['wpdb'];
-		$table  = $wpdb->prefix . 'sensei_lms_progress';
-		$now    = current_time( 'mysql' );
-		$data   = [
-			'post_id'    => $post_id,
-			'user_id'    => $user_id,
-			'type'       => $type,
-			'status'     => $status,
-			'started_at' => $now,
-			'created_at' => $now,
-			'updated_at' => $now,
-		];
-		$format = [ '%d', '%d', '%s', '%s', '%s', '%s', '%s' ];
-
-		if ( null !== $completed_at ) {
-			$data['completed_at'] = $completed_at;
-			$format[]             = '%s';
-		}
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test helper inserting directly into custom table.
-		$wpdb->insert( $table, $data, $format );
-	}
-
-	/**
-	 * Insert a quiz submission row directly into the HPPS quiz submissions table.
-	 *
-	 * @param int $quiz_id The quiz post ID.
-	 * @param int $user_id The user ID.
-	 */
-	private function insert_quiz_submission( int $quiz_id, int $user_id ): void {
-		$wpdb  = $GLOBALS['wpdb'];
-		$table = $wpdb->prefix . 'sensei_lms_quiz_submissions';
-		$now   = current_time( 'mysql' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test helper inserting directly into custom table.
-		$wpdb->insert(
-			$table,
-			[
-				'quiz_id'    => $quiz_id,
-				'user_id'    => $user_id,
-				'created_at' => $now,
-				'updated_at' => $now,
-			],
-			[ '%d', '%d', '%s', '%s' ]
-		);
-	}
+class Tables_Based_Progress_Aggregation_Service_Test extends \Progress_Aggregation_Service_Test {
 
 	public function testCountStatuses_LessonType_ReturnsStatusCounts(): void {
 		/* Arrange. */
@@ -214,6 +129,59 @@ class Tables_Based_Progress_Aggregation_Service_Test extends \WP_UnitTestCase {
 		/* Assert. */
 		$this->assertSame( 1, $result['complete'], 'Expected filtered user to have complete status.' );
 		$this->assertArrayNotHasKey( 'in-progress', $result, 'Excluded user status should not appear.' );
+	}
+
+	public function testGetLessonStudentCount_WithStudentProgress_ReturnsCount(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$user1     = $this->sensei_factory->user->create();
+		$user2     = $this->sensei_factory->user->create();
+		$lesson_id = $this->sensei_factory->lesson->create();
+
+		$this->insert_progress( $lesson_id, $user1, 'lesson', 'complete' );
+		$this->insert_progress( $lesson_id, $user2, 'lesson', 'in-progress' );
+
+		$service = new Tables_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->get_lesson_student_count(
+			array(
+				'post_id' => $lesson_id,
+				'type'    => 'sensei_lesson_status',
+				'status'  => 'any',
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 2, $result );
+	}
+
+	public function testGetLessonCompletionCount_WithStudentProgress_ReturnsCompletedOnly(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$user1     = $this->sensei_factory->user->create();
+		$user2     = $this->sensei_factory->user->create();
+		$lesson_id = $this->sensei_factory->lesson->create();
+
+		$this->insert_progress( $lesson_id, $user1, 'lesson', 'complete' );
+		$this->insert_progress( $lesson_id, $user2, 'lesson', 'in-progress' );
+
+		$service = new Tables_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->get_lesson_completion_count(
+			array(
+				'post_id' => $lesson_id,
+				'type'    => 'sensei_lesson_status',
+				'status'  => array( 'complete', 'graded', 'passed', 'failed' ),
+				'count'   => true,
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 1, $result );
 	}
 
 	public function testCountStatuses_WithExcludeUserLoginPrefixes_ExcludesMatchingUsers(): void {
@@ -839,6 +807,105 @@ class Tables_Based_Progress_Aggregation_Service_Test extends \WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'in-progress', $result, 'Trashed course status should not appear.' );
 	}
 
+	public function testCountStatusesByUser_CourseType_ReturnsCountsGroupedByUser(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$user_a     = $this->sensei_factory->user->create();
+		$user_b     = $this->sensei_factory->user->create();
+		$course_id1 = $this->sensei_factory->course->create();
+		$course_id2 = $this->sensei_factory->course->create();
+
+		$this->insert_progress( $course_id1, $user_a, 'course', 'complete' );
+		$this->insert_progress( $course_id2, $user_a, 'course', 'in-progress' );
+		$this->insert_progress( $course_id1, $user_b, 'course', 'in-progress' );
+
+		$service = new Tables_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->count_statuses_by_user(
+			array(
+				'type'    => 'course',
+				'user_id' => array( $user_a, $user_b ),
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 1, $result[ $user_a ]['complete'], 'User A should have one completed course.' );
+		$this->assertSame( 1, $result[ $user_a ]['in-progress'], 'User A should have one in-progress course.' );
+		$this->assertSame( 1, $result[ $user_b ]['in-progress'], 'User B should have one in-progress course.' );
+		$this->assertArrayNotHasKey( 'complete', $result[ $user_b ], 'User B should have no completed course.' );
+	}
+
+	public function testCountStatusesByUser_WithUserIdArray_FiltersToSpecifiedUsers(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$included_user = $this->sensei_factory->user->create();
+		$excluded_user = $this->sensei_factory->user->create();
+		$course_id     = $this->sensei_factory->course->create();
+
+		$this->insert_progress( $course_id, $included_user, 'course', 'complete' );
+		$this->insert_progress( $course_id, $excluded_user, 'course', 'in-progress' );
+
+		$service = new Tables_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->count_statuses_by_user(
+			array(
+				'type'    => 'course',
+				'user_id' => array( $included_user ),
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 1, $result[ $included_user ]['complete'], 'Requested user should be counted.' );
+		$this->assertArrayNotHasKey( $excluded_user, $result, 'User not in user_id should be excluded.' );
+	}
+
+	public function testCountStatusesByUser_TrashedCourse_ExcludedFromCounts(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$user_id   = $this->sensei_factory->user->create();
+		$published = $this->sensei_factory->course->create();
+		$trashed   = $this->sensei_factory->course->create();
+
+		$this->insert_progress( $published, $user_id, 'course', 'complete' );
+		$this->insert_progress( $trashed, $user_id, 'course', 'in-progress' );
+
+		wp_trash_post( $trashed );
+
+		$service = new Tables_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->count_statuses_by_user(
+			array(
+				'type'    => 'course',
+				'user_id' => array( $user_id ),
+			)
+		);
+
+		/* Assert. */
+		$this->assertSame( 1, $result[ $user_id ]['complete'], 'Published course should be counted.' );
+		$this->assertArrayNotHasKey( 'in-progress', $result[ $user_id ], 'Trashed course should be excluded.' );
+	}
+
+	public function testCountStatusesByUser_LessonType_ReturnsEmptyArray(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$this->setExpectedIncorrectUsage( 'Sensei\Internal\Services\Tables_Based_Progress_Aggregation_Service::count_statuses_by_user' );
+
+		$service = new Tables_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->count_statuses_by_user( array( 'type' => 'lesson' ) );
+
+		/* Assert. */
+		$this->assertSame( array(), $result );
+	}
+
 	public function testCountUngradedQuizzes_NoUngradedQuizzes_ReturnsZero(): void {
 		/* Arrange. */
 		global $wpdb;
@@ -1062,5 +1129,146 @@ class Tables_Based_Progress_Aggregation_Service_Test extends \WP_UnitTestCase {
 		/* Act & Assert. */
 		$this->assertSame( 1, $service->count_ungraded_quizzes( array( 'exclude_user_login_prefixes' => array( 'sensei_guest_' ) ) ), 'Matching prefix should exclude the guest user.' );
 		$this->assertSame( 2, $service->count_ungraded_quizzes( array( 'exclude_user_login_prefixes' => array( 'no_match_' ) ) ), 'Non-matching prefix should leave both users counted.' );
+	}
+
+	public function testGetAverageDaysToCompletionByCourse_MissingCompletionDateGiven_KeepsStartInDenominator(): void {
+		/* Arrange. */
+		$course_id  = $this->sensei_factory->course->create();
+		$user_id    = $this->sensei_factory->user->create();
+		$other_user = $this->sensei_factory->user->create();
+		$this->seed_progress( $course_id, $user_id, 'course', 'complete', '2022-01-01 00:00:00', '2022-01-04 00:00:00' );
+		$this->seed_progress( $course_id, $other_user, 'course', 'complete', '2022-01-01 00:00:00', null );
+		$service = $this->get_service();
+
+		/* Act. */
+		$actual = $service->get_average_days_to_completion_by_course( array( $course_id ) );
+
+		/* Assert. */
+		// Four inclusive days / two starts = two days; a missing completion adds no days.
+		self::assertSame( array( $course_id => 2.0 ), $actual );
+	}
+
+	public function testGetAverageDaysToCompletionByCourse_MigratedMissingStartDateGiven_ExcludesItFromDenominator(): void {
+		/* Arrange. */
+		global $wpdb;
+
+		$course_id  = $this->sensei_factory->course->create();
+		$user_id    = $this->sensei_factory->user->create();
+		$other_user = $this->sensei_factory->user->create();
+		$this->insert_progress_with_dates( $course_id, $user_id, 'course', 'complete', '2022-01-01 00:00:00', '2022-01-04 00:00:00' );
+		// The existing migration writes 0 when start metadata is absent.
+		$this->insert_progress_with_dates( $course_id, $other_user, 'course', 'complete', '0000-00-00 00:00:00', '2022-01-04 00:00:00' );
+		$service = new Tables_Based_Progress_Aggregation_Service( $wpdb );
+
+		/* Act. */
+		$result = $service->get_average_days_to_completion_by_course( array( $course_id ) );
+
+		/* Assert. */
+		$this->assertSame( array( $course_id => 4.0 ), $result );
+	}
+
+	protected function get_service(): Progress_Aggregation_Service_Interface {
+		global $wpdb;
+		return new Tables_Based_Progress_Aggregation_Service( $wpdb );
+	}
+
+	protected function seed_progress( int $post_id, int $user_id, string $type, string $status, ?string $started_at = '2022-01-01 00:00:00', ?string $completed_at = '2022-01-02 00:00:00' ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Shared contract fixture.
+		$wpdb->insert(
+			$wpdb->prefix . 'sensei_lms_progress',
+			array(
+				'post_id'      => $post_id,
+				'user_id'      => $user_id,
+				'type'         => $type,
+				'status'       => $status,
+				'started_at'   => null === $started_at ? null : get_gmt_from_date( $started_at ),
+				'completed_at' => null === $completed_at || in_array( $status, array( 'in-progress', 'ungraded', 'failed' ), true ) ? null : get_gmt_from_date( $completed_at ),
+				'created_at'   => current_time( 'mysql', true ),
+				'updated_at'   => current_time( 'mysql', true ),
+			)
+		);
+	}
+
+	protected function seed_ungraded_quiz( int $lesson_id, int $quiz_id, int $user_id ): void {
+		$this->seed_progress( $lesson_id, $user_id, 'lesson', 'in-progress' );
+		$this->seed_progress( $quiz_id, $user_id, 'quiz', 'ungraded' );
+		$this->insert_quiz_submission( $quiz_id, $user_id );
+	}
+
+	/**
+	 * Insert a progress row directly into the HPPS progress table.
+	 *
+	 * @param int         $post_id        The post ID.
+	 * @param int         $user_id        The user ID.
+	 * @param string      $type           The progress type ('course' or 'lesson').
+	 * @param string      $status         The progress status.
+	 */
+	private function insert_progress_with_dates( int $post_id, int $user_id, string $type, string $status, string $started_at, string $completed_at ): void {
+		$wpdb  = $GLOBALS['wpdb'];
+		$table = $wpdb->prefix . 'sensei_lms_progress';
+		$now   = current_time( 'mysql' );
+		$data  = [
+			'post_id'      => $post_id,
+			'user_id'      => $user_id,
+			'type'         => $type,
+			'status'       => $status,
+			'started_at'   => $started_at,
+			'completed_at' => $completed_at,
+			'created_at'   => $now,
+			'updated_at'   => $now,
+		];
+
+		$format = [ '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s' ];
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test helper inserting directly into custom table.
+		$wpdb->insert( $table, $data, $format );
+	}
+
+	private function insert_progress( int $post_id, int $user_id, string $type, string $status, ?string $completed_at = null ): void {
+		$wpdb   = $GLOBALS['wpdb'];
+		$table  = $wpdb->prefix . 'sensei_lms_progress';
+		$now    = current_time( 'mysql' );
+		$data   = [
+			'post_id'    => $post_id,
+			'user_id'    => $user_id,
+			'type'       => $type,
+			'status'     => $status,
+			'started_at' => $now,
+			'created_at' => $now,
+			'updated_at' => $now,
+		];
+		$format = [ '%d', '%d', '%s', '%s', '%s', '%s', '%s' ];
+
+		if ( null !== $completed_at ) {
+			$data['completed_at'] = $completed_at;
+			$format[]             = '%s';
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test helper inserting directly into custom table.
+		$wpdb->insert( $table, $data, $format );
+	}
+
+	/**
+	 * Insert a quiz submission row directly into the HPPS quiz submissions table.
+	 *
+	 * @param int $quiz_id The quiz post ID.
+	 * @param int $user_id The user ID.
+	 */
+	private function insert_quiz_submission( int $quiz_id, int $user_id ): void {
+		$wpdb  = $GLOBALS['wpdb'];
+		$table = $wpdb->prefix . 'sensei_lms_quiz_submissions';
+		$now   = current_time( 'mysql' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Test helper inserting directly into custom table.
+		$wpdb->insert(
+			$table,
+			[
+				'quiz_id'    => $quiz_id,
+				'user_id'    => $user_id,
+				'created_at' => $now,
+				'updated_at' => $now,
+			],
+			[ '%d', '%d', '%s', '%s' ]
+		);
 	}
 }

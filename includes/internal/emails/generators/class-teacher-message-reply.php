@@ -70,8 +70,13 @@ class Teacher_Message_Reply extends Email_Generators_Abstract {
 			return;
 		}
 
-		$recipient = stripslashes( get_userdata( $teacher_id )->user_email );
+		$teacher   = get_userdata( (int) $teacher_id );
 		$commenter = get_userdata( $comment->user_id );
+		if ( ! $teacher || ! $commenter ) {
+			return;
+		}
+
+		$recipient = stripslashes( $teacher->user_email );
 
 		$this->send_email_action(
 			[
@@ -79,7 +84,7 @@ class Teacher_Message_Reply extends Email_Generators_Abstract {
 					'student:displayname'    => esc_html( $commenter->display_name ),
 					'course:name'            => esc_html( get_the_title( $course->ID ) ),
 					'message:displaymessage' => esc_html( $comment->comment_content ),
-					'subject:displaysubject' => html_entity_decode( esc_html( $message->post_title ) ),
+					'subject:displaysubject' => $message->post_title,
 					'reply:url'              => esc_url( get_comment_link( $comment ) ),
 				],
 			]

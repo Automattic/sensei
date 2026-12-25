@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix the quiz failing to save when a multiple choice question is changed to a gap fill question.

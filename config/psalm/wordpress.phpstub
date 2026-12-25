@@ -1,0 +1,86 @@
+<?php
+/**
+ * Refine WordPress return types that depend on arguments.
+ *
+ * @package Sensei
+ */
+
+/**
+ * @param int|string|object|false|null $post   Post ID or object.
+ * @param 'OBJECT'|'ARRAY_A'|'ARRAY_N' $output Return format.
+ * @param 'raw'|'edit'|'db'|'display'  $filter Context for the post fields.
+ * @return WP_Post|array|null Post data, or null if the post could not be read.
+ * @phpstan-return ($output is 'ARRAY_A' ? array<string, mixed>|null : ($output is 'ARRAY_N' ? list<mixed>|null : WP_Post|null))
+ */
+function get_post( $post = null, $output = OBJECT, $filter = 'raw' ) {}
+
+/**
+ * @param string                      $page_path Page path.
+ * @param 'OBJECT'|'ARRAY_A'|'ARRAY_N' $output    Return format.
+ * @param string|string[]             $post_type Post types to search.
+ * @return WP_Post|array|null Post data, or null if the path was not found.
+ * @phpstan-return ($output is 'ARRAY_A' ? array<string, mixed>|null : ($output is 'ARRAY_N' ? list<mixed>|null : WP_Post|null))
+ */
+function get_page_by_path( $page_path, $output = OBJECT, $post_type = 'page' ) {}
+
+/**
+ * @param WP_Comment|string|int|null  $comment Comment ID or object.
+ * @param 'OBJECT'|'ARRAY_A'|'ARRAY_N' $output  Return format.
+ * @return WP_Comment|array|null Comment data, or null if the comment was not found.
+ * @phpstan-return ($output is 'ARRAY_A' ? array<string, mixed>|null : ($output is 'ARRAY_N' ? list<mixed>|null : WP_Comment|null))
+ */
+function get_comment( $comment = null, $output = OBJECT ) {}
+
+/**
+ * @param string|array $value Value to unslash.
+ * @return string|array
+ * @phpstan-template T
+ * @phpstan-param T $value
+ * @phpstan-return ($value is string ? string : T)
+ */
+function wp_unslash( $value ) {}
+
+/**
+ * @param string|array $value Value to slash.
+ * @return string|array
+ * @phpstan-return ($value is string ? string : array)
+ */
+function wp_slash( $value ) {}
+
+/**
+ * Query arguments can include plugin-defined keys. The fields setting
+ * determines whether the query returns post objects or integers.
+ *
+ * @param array<string, mixed>|object|string|null $args Query arguments.
+ * @return array<int, WP_Post|int>
+ * @phpstan-return ($args is array{fields: 'ids'|'id=>parent'}&array ? array<int, int> : ($args is array{fields?: 'all'|''}&array|null ? array<int, WP_Post> : array<int, WP_Post|int>))
+ */
+function get_posts( $args = null ) {}
+
+/**
+ * @param mixed $maybeint Value to convert.
+ * @return int<0, max>
+ */
+function absint( $maybeint ) {}
+
+/**
+ * Database results can be objects or arrays depending on the requested format.
+ */
+class wpdb {
+	/**
+	 * @param string|null                 $query  SQL query.
+	 * @param 'OBJECT'|'ARRAY_A'|'ARRAY_N' $output Row format.
+	 * @param int                         $y      Row offset.
+	 * @return stdClass|array|null
+	 * @phpstan-return ($output is 'ARRAY_A' ? array<string, mixed> : ($output is 'ARRAY_N' ? list<mixed> : stdClass))|null
+	 */
+	public function get_row( $query = null, $output = OBJECT, $y = 0 ) {}
+
+	/**
+	 * @param string|null                            $query  SQL query.
+	 * @param 'OBJECT'|'OBJECT_K'|'ARRAY_A'|'ARRAY_N' $output Row format.
+	 * @return array|null
+	 * @phpstan-return ($output is 'ARRAY_A' ? list<array<string, mixed>> : ($output is 'ARRAY_N' ? list<list<mixed>> : ($output is 'OBJECT_K' ? array<array-key, stdClass> : list<stdClass>)))|null
+	 */
+	public function get_results( $query = null, $output = OBJECT ) {}
+}

@@ -39,7 +39,7 @@ class Sensei_Shortcode_User_Courses implements Sensei_Shortcode_Interface {
 	protected $query;
 
 	/**
-	 * @var string number of items to show on the current page
+	 * @var int Number of items to show on the current page.
 	 */
 	protected $number;
 
@@ -115,7 +115,7 @@ class Sensei_Shortcode_User_Courses implements Sensei_Shortcode_Interface {
 		if ( $this->is_shortcode_initial_status_all && $wp_query->is_main_query() ) {
 			// Check if we should filter the courses.
 			if ( isset( $_GET[ self::MY_COURSES_STATUS_FILTER ] ) ) {
-				$course_filter_by_status = sanitize_text_field( $_GET[ self::MY_COURSES_STATUS_FILTER ] );
+				$course_filter_by_status = sensei_request_text( $_GET[ self::MY_COURSES_STATUS_FILTER ] );
 
 				if ( ! empty( $course_filter_by_status ) && in_array( $course_filter_by_status, array_keys( $this->get_filter_options() ), true ) ) {
 					$attributes['status'] = $course_filter_by_status;
@@ -261,7 +261,7 @@ class Sensei_Shortcode_User_Courses implements Sensei_Shortcode_Interface {
 
 				<?php esc_html_e( 'You have no active or completed courses.', 'sensei-lms' ); ?>
 
-				<a href="<?php echo esc_attr( Sensei_Course::get_courses_page_url() ); ?>">
+				<a href="<?php echo esc_url( Sensei_Course::get_courses_page_url() ); ?>">
 
 					<?php esc_html_e( 'Start a Course!', 'sensei-lms' ); ?>
 
@@ -304,7 +304,7 @@ class Sensei_Shortcode_User_Courses implements Sensei_Shortcode_Interface {
 
 				<?php esc_html_e( 'You have no active courses.', 'sensei-lms' ); ?>
 
-				<a href="<?php echo esc_attr( Sensei_Course::get_courses_page_url() ); ?>">
+				<a href="<?php echo esc_url( Sensei_Course::get_courses_page_url() ); ?>">
 
 					<?php esc_html_e( 'Start a Course!', 'sensei-lms' ); ?>
 
@@ -504,9 +504,10 @@ class Sensei_Shortcode_User_Courses implements Sensei_Shortcode_Interface {
 	 * @param integer $course_id
 	 */
 	public function attach_course_buttons( $course_id ) {
-
-		Sensei()->course->the_course_action_buttons( get_post( $course_id ) );
-
+		$course = get_post( $course_id );
+		if ( $course ) {
+			Sensei()->course->the_course_action_buttons( $course );
+		}
 	}
 
 	/**

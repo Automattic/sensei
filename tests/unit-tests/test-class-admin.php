@@ -6,6 +6,7 @@
  * @covers Sensei_Admin
  */
 class Sensei_Class_Admin_Test extends WP_UnitTestCase {
+	use Sensei_Test_Login_Helpers;
 
 	/**
 	 * Setup function.
@@ -22,6 +23,8 @@ class Sensei_Class_Admin_Test extends WP_UnitTestCase {
 	}
 
 	public function tearDown(): void {
+		remove_filter( 'wp_redirect', '__return_false' );
+
 		parent::tearDown();
 		$this->factory->tearDown();
 	}
@@ -162,6 +165,105 @@ class Sensei_Class_Admin_Test extends WP_UnitTestCase {
 			get_post_meta( $duplicated_lesson2->ID, "_order_$duplicated_course->ID", true ),
 			'Duplicated lesson order on second lesson differs from the original order'
 		);
+		$this->assertNull(
+			Sensei()->course_lessons_repository->get_lesson_order( $duplicated_lesson1->ID, $course_id ),
+			'Duplicated lesson kept its order in the original course'
+		);
+	}
+
+	/**
+	 * The admin lessons list filtered by course lists the lessons of that course only.
+	 *
+	 * @covers Sensei_Admin::lesson_filter_actions
+	 */
+	public function testLessonFilterActions_CourseRequested_ListsTheCourseLessonsOnly() {
+		/* Arrange. */
+		$course_lessons = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 2,
+				'question_count' => 0,
+			)
+		);
+		$this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 1,
+				'question_count' => 0,
+			)
+		);
+		set_current_screen( 'edit-lesson' );
+		$_GET['lesson_course'] = $course_lessons['course_id'];
+
+		/* Act. */
+		$request = ( new Sensei_Admin() )->lesson_filter_actions( array( 'post_type' => 'lesson' ) );
+		$actual  = wp_list_pluck( ( new WP_Query( $request ) )->posts, 'ID' );
+		sort( $actual );
+
+		/* Assert. */
+		$expected = $course_lessons['lesson_ids'];
+		sort( $expected );
+		self::assertSame( $expected, $actual );
+	}
+
+	/**
+	 * A trashed lesson is cleared as the prerequisite of the lessons that required it.
+	 *
+	 * @covers Sensei_Admin::delete_content
+	 */
+	public function testDeleteContent_PrerequisiteLessonGiven_ClearsDependentLessonPrerequisite() {
+		/* Arrange */
+		$course_lessons  = $this->factory->get_course_with_lessons(
+			array(
+				'lesson_count'   => 2,
+				'question_count' => 0,
+			)
+		);
+		$prerequisite_id = $course_lessons['lesson_ids'][0];
+		$lesson_id       = $course_lessons['lesson_ids'][1];
+		Sensei()->course_lessons_repository->set_lesson_prerequisite( $lesson_id, $prerequisite_id );
+
+		/* Act */
+		( new Sensei_Admin() )->delete_content( $prerequisite_id, get_post( $prerequisite_id ) );
+
+		/* Assert */
+		self::assertNull( Sensei()->course_lessons_repository->get_lesson_prerequisite_id( $lesson_id ) );
+	}
+
+	/**
+	 * Ensure the lesson order screen includes modules owned by an Administrator.
+	 *
+	 * @covers Sensei_Admin::lesson_order_screen
+	 */
+	public function testLessonOrderScreen_EditorViewsCourseWithAdminOwnedModule_DisplaysModule() {
+		/* Arrange. */
+		$admin_id  = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		$editor_id = $this->factory->user->create( array( 'role' => 'editor' ) );
+		$course_id = $this->factory->course->create( array( 'post_author' => $admin_id ) );
+		$module    = wp_insert_term( 'Admin Module', 'module' );
+		$lesson_id = $this->factory->lesson->create(
+			array(
+				'meta_input' => array(
+					'_lesson_course' => $course_id,
+				),
+			)
+		);
+		$module_id = $module['term_id'];
+
+		update_term_meta( $module_id, 'module_author', $admin_id );
+		wp_set_object_terms( $course_id, array( $module_id ), 'module' );
+		wp_set_object_terms( $lesson_id, array( $module_id ), 'module' );
+		wp_set_current_user( $editor_id );
+		set_current_screen( 'admin_page_lesson-order' );
+		$_GET['course_id'] = $course_id;
+
+		/* Act. */
+		ob_start();
+		$admin = new Sensei_Admin();
+		$admin->lesson_order_screen();
+		$output = ob_get_clean();
+		unset( $_GET['course_id'] );
+
+		/* Assert. */
+		self::assertStringContainsString( 'Admin Module', $output );
 	}
 
 	/**
@@ -291,6 +393,102 @@ class Sensei_Class_Admin_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensure an Editor can reorder lessons in modules owned by an Administrator.
+	 *
+	 * @covers Sensei_Admin::sync_lesson_order
+	 */
+	public function testSyncLessonOrder_EditorReordersLessonsInModulesOwnedByAdmin_SavesOrder() {
+		/* Arrange. */
+		$admin_id  = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		$editor_id = $this->factory->user->create( array( 'role' => 'editor' ) );
+		$course_id = $this->factory->course->create( array( 'post_author' => $admin_id ) );
+		$modules   = $this->factory->module->create_many( 2 );
+		$lessons   = $this->factory->lesson->create_many(
+			2,
+			array(
+				'meta_input' => array(
+					'_lesson_course' => $course_id,
+				),
+			)
+		);
+
+		foreach ( $modules as $index => $module_id ) {
+			update_term_meta( $module_id, 'module_author', $admin_id );
+			wp_set_object_terms( $lessons[ $index ], array( $module_id ), 'module' );
+			update_post_meta( $lessons[ $index ], '_order_module_' . $module_id, 0 );
+		}
+		wp_set_object_terms( $course_id, $modules, 'module' );
+		update_post_meta( $course_id, '_module_order', array_map( 'strval', $modules ) );
+
+		$admin  = new Sensei_Admin();
+		$method = new ReflectionMethod( $admin, 'sync_lesson_order' );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
+
+		wp_set_current_user( $editor_id );
+		set_current_screen( 'edit-course' );
+
+		$lessons_to_sync = array(
+			$lessons[0] => array( 'module' => $modules[0] ),
+			$lessons[1] => array( 'module' => $modules[1] ),
+		);
+
+		/* Act. */
+		$actual = $method->invoke( $admin, $lessons_to_sync, $course_id );
+
+		/* Assert. */
+		self::assertTrue( $actual );
+		self::assertSame(
+			array_map( 'strval', $modules ),
+			get_post_meta( $course_id, '_module_order', true ),
+			'The complete module order should be preserved.'
+		);
+
+		wp_set_current_user( $admin_id );
+		clean_object_term_cache( $course_id, 'course' );
+		$actual_modules = wp_get_object_terms( $course_id, 'module', array( 'fields' => 'ids' ) );
+		self::assertEqualsCanonicalizing( $modules, $actual_modules, 'All modules should remain attached to the course.' );
+	}
+
+	/**
+	 * Ensure a Teacher cannot save the course order.
+	 *
+	 * @covers Sensei_Admin::handle_order_courses
+	 */
+	public function testHandleOrderCourses_TeacherGiven_DoesNotSaveOrder() {
+		/* Arrange. */
+		// Teachers hold edit_courses but not manage_sensei.
+		$this->login_as_teacher();
+		$_REQUEST['_wpnonce']  = wp_create_nonce( 'order_courses' );
+		$_POST['course-order'] = implode( ',', $this->factory->course->create_many( 2 ) );
+
+		/* Assert. */
+		$this->expectException( WPDieException::class );
+
+		/* Act. */
+		( new Sensei_Admin() )->handle_order_courses();
+	}
+
+	/**
+	 * Ensure an Administrator can save the course order.
+	 *
+	 * @covers Sensei_Admin::handle_order_courses
+	 */
+	public function testHandleOrderCourses_AdminGiven_SavesOrder() {
+		/* Arrange. */
+		$this->login_as_admin();
+		$course_order          = implode( ',', $this->factory->course->create_many( 2 ) );
+		$_REQUEST['_wpnonce']  = wp_create_nonce( 'order_courses' );
+		$_POST['course-order'] = $course_order;
+		add_filter( 'wp_redirect', '__return_false' );
+
+		/* Act. */
+		( new Sensei_Admin() )->handle_order_courses();
+
+		/* Assert. */
+		$this->assertSame( $course_order, get_option( 'sensei_course_order' ) );
+	}
+
+	/**
 	 * Setup method for Sensei_Admin::sync_lesson_order.
 	 *
 	 * @return array
@@ -311,7 +509,7 @@ class Sensei_Class_Admin_Test extends WP_UnitTestCase {
 
 		$admin  = new Sensei_Admin();
 		$method = new ReflectionMethod( $admin, 'sync_lesson_order' );
-		$method->setAccessible( true );
+		Sensei_Unit_Tests_Bootstrap::make_reflection_accessible( $method );
 
 		return [
 			'course_id'         => $course_id,
@@ -404,5 +602,64 @@ class Sensei_Class_Admin_Test extends WP_UnitTestCase {
 			'per_page'    => 1,
 		);
 		return get_posts( $duplicated_lesson_args )[0];
+	}
+
+	public function testLessonOrderScreen_CourseOfAnotherTeacherGiven_DiesWithInsufficientPermissions() {
+		/* Arrange. */
+		$course_id = $this->create_course_with_draft_lesson( $this->get_user_by_role( 'teacher', '_b' ), 'Secret draft lesson' );
+		$this->login_as_teacher();
+		set_current_screen( 'admin_page_lesson-order' );
+		$_GET['course_id'] = $course_id;
+
+		/* Act. */
+		$exception = null;
+		ob_start();
+		try {
+			( new Sensei_Admin() )->lesson_order_screen();
+		} catch ( WPDieException $e ) {
+			$exception = $e;
+		} finally {
+			ob_end_clean();
+		}
+
+		/* Assert. */
+		$this->assertSame( 'Insufficient permissions', $exception ? $exception->getMessage() : null );
+	}
+
+	public function testLessonOrderScreen_OwnCourseGiven_RendersItsDraftLessons() {
+		/* Arrange. */
+		$course_id = $this->create_course_with_draft_lesson( $this->get_user_by_role( 'teacher' ), 'Own draft lesson' );
+		$this->login_as_teacher();
+		set_current_screen( 'admin_page_lesson-order' );
+		$_GET['course_id'] = $course_id;
+
+		/* Act. */
+		ob_start();
+		( new Sensei_Admin() )->lesson_order_screen();
+		$output = ob_get_clean();
+
+		/* Assert. */
+		$this->assertStringContainsString( 'Own draft lesson', $output );
+	}
+
+	/**
+	 * Create a course owned by the given user with one draft lesson attached to it.
+	 *
+	 * @param int    $author_id    Author of both the course and the lesson.
+	 * @param string $lesson_title Title of the draft lesson.
+	 * @return int Course ID.
+	 */
+	private function create_course_with_draft_lesson( int $author_id, string $lesson_title ): int {
+		$course_id = $this->factory->course->create( array( 'post_author' => $author_id ) );
+		$lesson_id = $this->factory->lesson->create(
+			array(
+				'post_title'  => $lesson_title,
+				'post_status' => 'draft',
+				'post_author' => $author_id,
+			)
+		);
+		update_post_meta( $lesson_id, '_lesson_course', $course_id );
+
+		return $course_id;
 	}
 }

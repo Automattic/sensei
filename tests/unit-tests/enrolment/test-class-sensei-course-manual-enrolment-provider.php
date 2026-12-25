@@ -4,8 +4,11 @@
  *
  * @group course-enrolment
  */
+require_once SENSEI_TEST_FRAMEWORK_DIR . '/trait-sensei-progress-insert-failure-helpers.php';
+
 class Sensei_Course_Manual_Enrolment_Provider_Test extends WP_UnitTestCase {
 	use Sensei_Course_Enrolment_Manual_Test_Helpers;
+	use Sensei_Progress_Insert_Failure_Helpers;
 
 	/**
 	 * Setup function.
@@ -19,6 +22,15 @@ class Sensei_Course_Manual_Enrolment_Provider_Test extends WP_UnitTestCase {
 		self::resetCourseEnrolmentProviders();
 		self::resetLegacyFilters();
 		self::resetCourseEnrolmentManager();
+	}
+
+	/**
+	 * Restore progress storage after each test.
+	 */
+	public function tearDown(): void {
+		$this->restore_progress_storage_mode();
+
+		parent::tearDown();
 	}
 
 	/**
@@ -50,6 +62,72 @@ class Sensei_Course_Manual_Enrolment_Provider_Test extends WP_UnitTestCase {
 		$provider  = $this->getManualEnrolmentProvider();
 
 		$this->assertTrue( $provider->handles_enrolment( $course_id ), 'Manual provider should handle enrolment for all courses' );
+	}
+
+	/**
+	 * Failed course progress must not report successful manual enrollment.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Course_Manual_Enrolment_Provider::enrol_learner
+	 */
+	public function testEnrolLearner_CourseInsertFailed_ReturnsFalseAndCanRetry( string $mode ): void {
+		$course_id = $this->getSimpleCourseId();
+		$user_id   = $this->getStandardStudentUserId();
+		$provider  = $this->getManualEnrolmentProvider();
+
+		$this->with_failed_progress_insert(
+			$mode,
+			'course',
+			function ( $fault_filter ) use ( $course_id, $user_id, $provider ) {
+				$course_enrolment = Sensei_Course_Enrolment::get_course_instance( $course_id );
+				$course_enrolment->is_enrolled( $user_id );
+				$hook_count = did_action( 'sensei_manual_enrolment_learner_enrolled' );
+				$result     = $provider->enrol_learner( $user_id, $course_id );
+
+				self::assertFalse( $result, 'Failed course progress must not report enrollment success.' );
+				self::assertNull( Sensei()->course_progress_repository->get( $course_id, $user_id ), 'No invalid course progress may be returned.' );
+				remove_filter( 'query', $fault_filter );
+				$result = $provider->enrol_learner( $user_id, $course_id );
+
+				self::assertTrue( $result, 'A retry must recover already-saved provider enrollment.' );
+				self::assertNotNull( Sensei()->course_progress_repository->get( $course_id, $user_id ), 'The recovered enrollment must have course progress.' );
+				self::assertTrue( $course_enrolment->is_enrolled( $user_id ), 'Retry must replace a cached negative enrollment result.' );
+				$term = Sensei_Learner::get_learner_term( $user_id );
+				self::assertTrue( has_term( $term->term_id, Sensei_PostTypes::LEARNER_TAXONOMY_NAME, $course_id ), 'Retry must persist taxonomy access.' );
+				self::assertSame( $hook_count + 1, did_action( 'sensei_manual_enrolment_learner_enrolled' ), 'Recovered enrollment must announce success once.' );
+			}
+		);
+	}
+
+	/**
+	 * An ordinary access check must recover saved manual enrollment after an insert fault.
+	 *
+	 * @dataProvider progress_storage_modes
+	 * @covers Sensei_Course_Manual_Enrolment_Provider::enrol_learner
+	 */
+	public function testEnrolLearner_CourseInsertFailed_InvalidatesCachedAccessResult( string $mode ): void {
+		$course_id = $this->getSimpleCourseId();
+		$user_id   = $this->getStandardStudentUserId();
+		$provider  = $this->getManualEnrolmentProvider();
+
+		$this->with_failed_progress_insert(
+			$mode,
+			'course',
+			function ( $fault_filter ) use ( $course_id, $user_id, $provider ) {
+				$course_enrolment = Sensei_Course_Enrolment::get_course_instance( $course_id );
+				$initial_access   = $course_enrolment->is_enrolled( $user_id );
+
+				$result = $provider->enrol_learner( $user_id, $course_id );
+				remove_filter( 'query', $fault_filter );
+				$recovered_access = $course_enrolment->is_enrolled( $user_id );
+
+				self::assertFalse( $initial_access, 'The initial ordinary check must cache denied access.' );
+				self::assertFalse( $result, 'The failed insert must reject the manual enrollment operation.' );
+				self::assertTrue( $provider->is_enrolled( $user_id, $course_id ), 'The separately saved manual provider status must remain available.' );
+				self::assertTrue( $recovered_access, 'The next ordinary access check must recover without a second manual enrollment.' );
+				self::assertNotNull( Sensei()->course_progress_repository->get( $course_id, $user_id ), 'Access recovery must create the required course progress.' );
+			}
+		);
 	}
 
 	/**
@@ -124,6 +202,57 @@ class Sensei_Course_Manual_Enrolment_Provider_Test extends WP_UnitTestCase {
 		$is_enrolled = $provider->is_enrolled( $student_id, $course_id );
 		$this->assertTrue( $this->wasLegacyEnrolmentChecked( $student_id, $course_id ), 'Legacy enrolment status for user should have been checked.' );
 		$this->assertTrue( $is_enrolled, 'The user should have been enrolled due to legacy enrolment from course progress.' );
+	}
+
+	/**
+	 * Legacy enrolment filters receive a comment ID even when tables supply progress.
+	 *
+	 * @covers Sensei_Course_Manual_Enrolment_Provider::get_initial_enrolment_status
+	 */
+	public function testIsEnrolled_TableProgressSelected_PassesCommentIdToLegacyFilter(): void {
+		$this->set_progress_storage_mode( 'tables' );
+		$provider            = $this->getManualEnrolmentProvider();
+		$course_id           = $this->getSimpleCourseId();
+		$student_id          = $this->getStandardStudentUserId();
+		$table_progress      = Sensei()->course_progress_repository->create( $course_id, $student_id );
+		$comments_repository = Sensei()->course_progress_repository_factory->create_comments_based_repository();
+		$comment_progress    = $comments_repository->get( $course_id, $student_id );
+
+		if ( $table_progress->get_id() === $comment_progress->get_id() ) {
+			$comments_repository->delete( $comment_progress );
+			$comment_progress = $comments_repository->create( $course_id, $student_id );
+		}
+
+		self::assertNotSame(
+			$table_progress->get_id(),
+			$comment_progress->get_id(),
+			'The fixture must use distinct table and comment IDs.'
+		);
+
+		$started_at = '2020-01-02 03:04:05';
+		update_comment_meta( $comment_progress->get_id(), 'start', $started_at );
+		$this->simulateUpgradingFromSensei2ToSensei3();
+
+		$filtered_start = null;
+		$observer       = static function (
+			$is_enrolled,
+			$user_id,
+			$filtered_course_id,
+			$progress_comment_id
+		) use ( &$filtered_start ) {
+			$filtered_start = get_comment_meta( $progress_comment_id, 'start', true );
+
+			return $is_enrolled;
+		};
+		add_filter( 'sensei_is_legacy_enrolled', $observer, 10, 4 );
+
+		try {
+			$provider->is_enrolled( $student_id, $course_id );
+
+			self::assertSame( $started_at, $filtered_start );
+		} finally {
+			remove_filter( 'sensei_is_legacy_enrolled', $observer, 10 );
+		}
 	}
 
 	/**

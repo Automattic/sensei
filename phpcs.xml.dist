@@ -16,7 +16,7 @@
 	<exclude-pattern type="relative">^tmp/*</exclude-pattern>
 
 	<!-- Configs -->
-	<config name="minimum_wp_version" value="6.2" />
+	<config name="minimum_wp_version" value="7.0" />
 	<config name="testVersion" value="7.4-"/>
 
 	<!-- Rules -->
@@ -25,7 +25,20 @@
 	<rule ref="WordPress-Docs" />
 	<rule ref="WordPress-Extra" />
 
-	<rule ref="WordPress.Security.ValidatedSanitizedInput" />
+	<rule ref="WordPress.Security.ValidatedSanitizedInput">
+		<properties>
+			<property name="customUnslashingSanitizingFunctions" type="array">
+				<element value="sensei_request_text"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.Security.NonceVerification">
+		<properties>
+			<property name="customUnslashingSanitizingFunctions" type="array">
+				<element value="sensei_request_text"/>
+			</property>
+		</properties>
+	</rule>
 	<rule ref="WordPress.DB.DirectDatabaseQuery" />
 
 	<!-- Temporary Rule Exclusions -->
@@ -37,6 +50,18 @@
 	</rule>
 	<!-- End of Temporary Rule Exclusions -->
 
+	<!-- Recognize shared service test bases as PHPUnit test classes. -->
+	<rule ref="WordPress.Files.FileName">
+		<properties>
+			<property name="custom_test_classes" type="array">
+				<element value="Grading_Stats_Service_Test" />
+				<element value="Progress_Aggregation_Service_Test" />
+				<element value="Reports_Listing_Service_Test" />
+				<element value="SenseiTest\Internal\Student_Progress\Course_Progress\Repositories\Course_Progress_Repository_Test" />
+				<element value="SenseiTest\Internal\Student_Progress\Lesson_Progress\Repositories\Lesson_Progress_Repository_Test" />
+			</property>
+		</properties>
+	</rule>
 	<rule ref="WordPress.Files.FileName.InvalidClassFileName">
 		<exclude-pattern>tests/framework/actionscheduler-mocks.php</exclude-pattern>
 	</rule>

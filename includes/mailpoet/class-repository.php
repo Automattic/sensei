@@ -103,7 +103,7 @@ class Repository {
 					'description' => $post->post_excerpt,
 				);
 			},
-			$wp_query_obj->posts
+			$wp_query_obj->posts ?? array()
 		);
 	}
 
