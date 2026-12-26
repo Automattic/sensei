@@ -4836,18 +4836,18 @@ class Sensei_Lesson {
 	 */
 	public static function alter_the_lesson_excerpt( $excerpt ) {
 
-		$lesson_id = get_the_ID();
+		$lesson = get_post();
 
-		if ( 'lesson' !== get_post_type( $lesson_id ) ) {
+		if ( ! $lesson instanceof WP_Post || 'lesson' !== $lesson->post_type ) {
 			return $excerpt;
 		}
 
 		// Remove this hook while the excerpt is filtered to avoid an infinite loop.
 		remove_filter( 'get_the_excerpt', array( 'Sensei_Lesson', 'alter_the_lesson_excerpt' ) );
-		$lesson_excerpt = self::lesson_excerpt( get_post( $lesson_id ) );
+		$lesson_excerpt = self::lesson_excerpt( $lesson );
 		add_filter( 'get_the_excerpt', array( 'Sensei_Lesson', 'alter_the_lesson_excerpt' ) );
 
-		if ( '' === $lesson_excerpt && ! is_single( $lesson_id ) ) {
+		if ( '' === $lesson_excerpt && ! is_single( $lesson->ID ) ) {
 			return $excerpt;
 		}
 
