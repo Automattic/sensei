@@ -2782,4 +2782,125 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		/* Assert. */
 		$this->assertSame( '<p>Intro<img src="x"></p>', get_post_meta( $lesson_id, '_initial_content', true ) );
 	}
+
+	/**
+	 * Lessons without an excerpt show text from their content, the first one too.
+	 *
+	 * @covers Sensei_Lesson::alter_the_lesson_excerpt
+	 */
+	public function testAlterTheLessonExcerpt_LessonsWithoutExcerpt_ReturnsTextFromTheContentForEveryLesson() {
+		/* Arrange. */
+		$this->login_as_admin();
+		$lesson_1 = $this->factory->lesson->create(
+			array(
+				'post_content' => 'First lesson content.',
+				'post_excerpt' => '',
+			)
+		);
+		$lesson_2 = $this->factory->lesson->create(
+			array(
+				'post_content' => 'Second lesson content.',
+				'post_excerpt' => '',
+			)
+		);
+
+		/* Act. */
+		$actual = $this->get_excerpts_in_loop( array( $lesson_1, $lesson_2 ) );
+
+		/* Assert. */
+		$this->assertSame( array( 'First lesson content.', 'Second lesson content.' ), $actual );
+	}
+
+	/**
+	 * Custom excerpts are used for every lesson.
+	 *
+	 * @covers Sensei_Lesson::alter_the_lesson_excerpt
+	 */
+	public function testAlterTheLessonExcerpt_LessonsWithExcerpt_ReturnsTheExcerptForEveryLesson() {
+		/* Arrange. */
+		$this->login_as_admin();
+		$lesson_1 = $this->factory->lesson->create( array( 'post_excerpt' => 'First excerpt.' ) );
+		$lesson_2 = $this->factory->lesson->create( array( 'post_excerpt' => 'Second excerpt.' ) );
+
+		/* Act. */
+		$actual = $this->get_excerpts_in_loop( array( $lesson_1, $lesson_2 ) );
+
+		/* Assert. */
+		$this->assertSame( array( '<p>First excerpt.</p>', '<p>Second excerpt.</p>' ), $actual );
+	}
+
+	/**
+	 * A lesson's own page only shows a custom excerpt.
+	 *
+	 * @covers Sensei_Lesson::alter_the_lesson_excerpt
+	 */
+	public function testAlterTheLessonExcerpt_OnTheLessonPageWithoutExcerpt_ReturnsAnEmptyString() {
+		/* Arrange. */
+		$lesson_id = $this->factory->lesson->create(
+			array(
+				'post_content' => 'Lesson content.',
+				'post_excerpt' => '',
+			)
+		);
+		$this->go_to( get_permalink( $lesson_id ) );
+		the_post();
+
+		/* Act. */
+		$actual = array( get_the_excerpt(), get_the_excerpt() );
+
+		/* Assert. */
+		$this->assertSame( array( '', '' ), $actual );
+	}
+
+	/**
+	 * A lesson excerpt filter can get the excerpt itself.
+	 *
+	 * @covers Sensei_Lesson::alter_the_lesson_excerpt
+	 */
+	public function testAlterTheLessonExcerpt_LessonExcerptFilterGetsTheExcerpt_DoesNotLoop() {
+		/* Arrange. */
+		$this->login_as_admin();
+		$lesson_id = $this->factory->lesson->create(
+			array(
+				'post_content' => 'Lesson content.',
+				'post_excerpt' => '',
+			)
+		);
+		$filter    = function () {
+			return get_the_excerpt() . ' Filtered.';
+		};
+		add_filter( 'sensei_lesson_excerpt', $filter );
+
+		/* Act. */
+		$actual = $this->get_excerpts_in_loop( array( $lesson_id ) );
+		remove_filter( 'sensei_lesson_excerpt', $filter );
+
+		/* Assert. */
+		$this->assertSame( array( 'Lesson content. Filtered.' ), $actual );
+	}
+
+	/**
+	 * Get the excerpt of each lesson in a loop.
+	 *
+	 * @param int[] $lesson_ids The lesson IDs.
+	 * @return string[] The excerpts.
+	 */
+	private function get_excerpts_in_loop( array $lesson_ids ): array {
+		$excerpts = array();
+		$query    = new WP_Query(
+			array(
+				'post_type' => 'lesson',
+				'post__in'  => $lesson_ids,
+				'orderby'   => 'post__in',
+			)
+		);
+
+		while ( $query->have_posts() ) {
+			$query->the_post();
+			$excerpts[] = trim( get_the_excerpt() );
+		}
+		wp_reset_postdata();
+
+		return $excerpts;
+	}
 }

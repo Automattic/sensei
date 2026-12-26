@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Show the text of the first lesson in the lesson list of courses that use the PHP templates.

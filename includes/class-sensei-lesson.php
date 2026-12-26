@@ -4827,21 +4827,31 @@ class Sensei_Lesson {
 	/**
 	 * Alter the sensei lesson excerpt.
 	 *
+	 * Lessons without a custom excerpt keep the text that WordPress generates from the content,
+	 * except on their own page, which only shows a custom excerpt.
+	 *
 	 * @since 1.9.0
 	 * @param string $excerpt
 	 * @return string $excerpt
 	 */
 	public static function alter_the_lesson_excerpt( $excerpt ) {
 
-		if ( 'lesson' == get_post_type( get_the_ID() ) ) {
+		$lesson = get_post();
 
-			// remove this hooks to avoid an infinite loop.
-			remove_filter( 'get_the_excerpt', array( 'Sensei_Lesson', 'alter_the_lesson_excerpt' ) );
-
-			return self::lesson_excerpt( get_post( get_the_ID() ) );
+		if ( ! $lesson instanceof WP_Post || 'lesson' !== $lesson->post_type ) {
+			return $excerpt;
 		}
 
-		return $excerpt;
+		// Remove this hook while the excerpt is filtered to avoid an infinite loop.
+		remove_filter( 'get_the_excerpt', array( 'Sensei_Lesson', 'alter_the_lesson_excerpt' ) );
+		$lesson_excerpt = self::lesson_excerpt( $lesson );
+		add_filter( 'get_the_excerpt', array( 'Sensei_Lesson', 'alter_the_lesson_excerpt' ) );
+
+		if ( '' === $lesson_excerpt && ! is_single( $lesson->ID ) ) {
+			return $excerpt;
+		}
+
+		return $lesson_excerpt;
 	}
 
 	/**
