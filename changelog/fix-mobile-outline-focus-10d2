@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Keep keyboard focus on visible controls when opening and closing the Learning Mode course outline on mobile.

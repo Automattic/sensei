@@ -31,6 +31,7 @@
 		"@wordpress/core-data": "7.40.3",
 		"@wordpress/data": "10.40.2",
 		"@wordpress/data-controls": "4.40.2",
+		"@wordpress/dom": "4.40.2",
 		"@wordpress/dom-ready": "4.40.2",
 		"@wordpress/edit-post": "8.40.3",
 		"@wordpress/editor": "14.40.3",
