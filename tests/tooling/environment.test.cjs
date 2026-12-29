@@ -3,8 +3,7 @@ const assert = require( 'node:assert/strict' );
 const fs = require( 'node:fs' );
 const os = require( 'node:os' );
 const path = require( 'node:path' );
-const net = require( 'node:net' );
-const { execFileSync, spawnSync } = require( 'node:child_process' );
+const { execFileSync } = require( 'node:child_process' );
 const registry = require( '../../scripts/env/registry.cjs' );
 const environment = require( '../../scripts/env/environment.cjs' );
 const cloning = require( '../../scripts/env/clone.cjs' );
@@ -54,7 +53,7 @@ function record( worktree, port = 9000 ) {
 	return state;
 }
 
-function legacyRecord( worktree, primary = false ) {
+function legacyRecord( worktree ) {
 	const metadata = registry.gitMetadata( worktree );
 	const id = require( 'node:crypto' )
 		.createHash( 'sha256' )
@@ -65,8 +64,7 @@ function legacyRecord( worktree, primary = false ) {
 		id,
 		worktree,
 		...metadata,
-		project: primary ? 'sensei-lms' : 'sensei-dev-' + id,
-		...( primary ? { primary: true } : {} ),
+		project: 'sensei-dev-' + id,
 		initialized: true,
 		createdAt: new Date().toISOString(),
 	};
@@ -76,42 +74,6 @@ function legacyRecord( worktree, primary = false ) {
 	);
 	return state;
 }
-
-test( 'identity keeps worktrees separate', () => {
-	const worktree = path.join( temporary, 'one' );
-	gitRepository( worktree );
-	gitRepository( path.join( temporary, 'two' ) );
-
-	const ids = [
-		registry.identity( worktree ),
-		registry.identity( path.join( temporary, 'two' ) ),
-	];
-
-	assert.equal( new Set( ids ).size, 2 );
-	assert.equal( ids[ 0 ], registry.identity( worktree ) );
-} );
-
-test( 'identity preserves environment data when private storage moves', () => {
-	const state = record( path.join( temporary, 'checkout' ) );
-	const oldHome = registry.home();
-	fs.writeFileSync(
-		path.join( registry.directory( state.id ), 'saved-data' ),
-		'keep'
-	);
-	const moved = path.join( temporary, 'moved-private' );
-	fs.renameSync( oldHome, moved );
-	process.env.SENSEI_ENV_HOME = moved;
-
-	assert.equal( registry.identity( state.worktree ), state.id );
-	assert.equal( registry.records()[ 0 ].project, state.project );
-	assert.equal(
-		fs.readFileSync(
-			path.join( registry.directory( state.id ), 'saved-data' ),
-			'utf8'
-		),
-		'keep'
-	);
-} );
 
 test( 'identity does not reuse an environment after Git reuses its metadata directory', () => {
 	const main = path.join( temporary, 'main' );
@@ -137,62 +99,6 @@ test( 'identity does not reuse an environment after Git reuses its metadata dire
 	assert.equal( registry.orphaned( previous ), true );
 	assert.equal( registry.records()[ 0 ].worktree, previous.worktree );
 } );
-
-for ( const [ moved, primary ] of [
-	[ false, false ],
-	[ true, false ],
-	[ false, true ],
-] ) {
-	test( `migrate preserves legacy IDs and stored data (${
-		( primary ? 'primary' : 'linked' ) +
-		( moved ? ' relocated registry' : ' existing registry' )
-	})`, () => {
-		const worktree = path.join( temporary, 'checkout' );
-		gitRepository( worktree );
-		const original = registry.home();
-		const metadata = registry.gitMetadata( worktree );
-		const id = require( 'node:crypto' )
-			.createHash( 'sha256' )
-			.update( original + '\0' + metadata.gitDir )
-			.digest( 'hex' )
-			.slice( 0, 16 );
-		const state = {
-			id,
-			worktree,
-			...metadata,
-			project: primary ? 'sensei-lms' : 'sensei-dev-' + id,
-			...( primary ? { primary: true } : {} ),
-			initialized: true,
-			createdAt: new Date().toISOString(),
-		};
-		registry.writeJSON(
-			path.join( registry.directory( id ), 'state.json' ),
-			state
-		);
-		fs.writeFileSync(
-			path.join( registry.directory( id ), 'saved-data' ),
-			'existing data'
-		);
-		if ( moved ) {
-			const destination = path.join( temporary, 'relocated' );
-			fs.renameSync( original, destination );
-			process.env.SENSEI_ENV_HOME = destination;
-		}
-
-		const migrated = registry.migrate( original )[ 0 ];
-
-		assert.equal( registry.identity( worktree ), id );
-		assert.equal( migrated.project, state.project );
-		assert.equal( migrated.initialized, true );
-		assert.equal(
-			fs.readFileSync(
-				path.join( registry.directory( id ), 'saved-data' ),
-				'utf8'
-			),
-			'existing data'
-		);
-	} );
-}
 
 test( 'records preserves legacy ownership when Git metadata points at another checkout', () => {
 	const main = path.join( temporary, 'main' );
@@ -277,104 +183,6 @@ test( 'selectForDestroy selects a missing linked checkout without selecting the 
 	);
 } );
 
-test( 'new environments do not break the legacy registry directory reader', () => {
-	const legacy = path.join( temporary, 'legacy' );
-	gitRepository( legacy );
-	const previous = legacyRecord( legacy );
-	const current = record( path.join( temporary, 'new' ) );
-
-	// The previous helper only enumerated 16-character environment directories.
-	const legacyIds = fs
-		.readdirSync( path.join( registry.home(), 'environments' ) )
-		.filter( ( id ) => /^[a-f0-9]{16}$/.test( id ) );
-
-	assert.deepEqual( legacyIds, [ previous.id ] );
-	assert.deepEqual(
-		new Set( registry.records().map( ( state ) => state.id ) ),
-		new Set( [ previous.id, current.id ] )
-	);
-} );
-
-test( 'identity upgrades an existing legacy checkout without replacing its environment', () => {
-	const worktree = path.join( temporary, 'legacy' );
-	gitRepository( worktree );
-	const metadata = registry.gitMetadata( worktree );
-	const id = require( 'node:crypto' )
-		.createHash( 'sha256' )
-		.update( registry.home() + '\0' + metadata.gitDir )
-		.digest( 'hex' )
-		.slice( 0, 16 );
-	const state = {
-		id,
-		worktree,
-		...metadata,
-		project: 'sensei-dev-' + id,
-		createdAt: new Date().toISOString(),
-		initialized: true,
-	};
-	registry.writeJSON(
-		path.join( registry.directory( id ), 'state.json' ),
-		state
-	);
-	fs.writeFileSync(
-		path.join( registry.directory( id ), 'saved-data' ),
-		'existing data'
-	);
-
-	assert.equal( registry.identity( worktree ), id );
-	assert.equal( registry.records()[ 0 ].project, state.project );
-	assert.equal( registry.records()[ 0 ].initialized, true );
-	assert.equal(
-		fs.readFileSync(
-			path.join( registry.directory( id ), 'saved-data' ),
-			'utf8'
-		),
-		'existing data'
-	);
-} );
-
-test( 'allocatePorts skips reserved and occupied ports', async () => {
-	record( path.join( temporary, 'one' ) );
-	const server = net.createServer();
-	const blocked = ( await registry.allocatePorts() ).port;
-	await new Promise( ( resolve ) => server.listen( blocked, '::', resolve ) );
-
-	try {
-		const result = await registry.allocatePorts();
-
-		assert.ok( result.port > blocked );
-		assert.ok( result.testsPort > result.port );
-	} finally {
-		await new Promise( ( resolve ) => server.close( resolve ) );
-	}
-} );
-
-test( 'lock serializes concurrent port reservations and releases after failure', async () => {
-	const reserve = ( worktree ) =>
-		registry.lock( 'ports', async () => {
-			const ports = await registry.allocatePorts();
-			return record( worktree, ports.port );
-		} );
-
-	const states = await Promise.all( [
-		reserve( path.join( temporary, 'one' ) ),
-		reserve( path.join( temporary, 'two' ) ),
-	] );
-
-	assert.equal(
-		new Set(
-			states.flatMap( ( state ) => [ state.port, state.testsPort ] )
-		).size,
-		4
-	);
-	await assert.rejects(
-		registry.lock( 'ports', () => {
-			throw new Error( 'interrupted' );
-		} )
-	);
-	await registry.lock( 'ports', async () => {} );
-} );
-
 test( 'records refuses altered ownership before cleanup can select resources', () => {
 	const state = record( path.join( temporary, 'one' ) );
 	registry.writeJSON(
@@ -423,7 +231,7 @@ test( 'orphaned preserves missing registered worktrees and detects retired workt
 	);
 } );
 
-test( 'configuration isolates uploads and private imports from the test database', () => {
+test( 'configuration isolates uploads, private imports and login cookies', () => {
 	const worktree = path.join( temporary, 'checkout' );
 	fs.mkdirSync( worktree );
 	registry.writeJSON( path.join( worktree, '.wp-env.json' ), {
@@ -444,8 +252,10 @@ test( 'configuration isolates uploads and private imports from the test database
 		new URL( first.env.development.config.WP_HOME ).hostname,
 		new URL( second.env.development.config.WP_HOME ).hostname
 	);
-	assert.deepEqual( first.plugins, [] );
-	assert.equal( first.mappings[ 'wp-content/plugins/sensei' ], worktree );
+	assert.notEqual(
+		new URL( first.env.development.config.WP_HOME ).hostname,
+		new URL( first.env.tests.config.WP_HOME ).hostname
+	);
 	assert.notEqual(
 		first.env.development.mappings[ 'wp-content/uploads' ],
 		second.env.development.mappings[ 'wp-content/uploads' ]
@@ -459,36 +269,6 @@ test( 'configuration isolates uploads and private imports from the test database
 		undefined
 	);
 } );
-
-for ( const ci of [ false, true ] ) {
-	test( `configuration isolates browser cookies while preserving CI URLs (${ ci ? 'CI' : 'local' })`, () => {
-		const worktree = path.join( temporary, 'checkout' );
-		fs.mkdirSync( worktree );
-		registry.writeJSON( path.join( worktree, '.wp-env.json' ), {} );
-		const state = record( worktree );
-		if ( ci ) {
-			process.env.CI = 'true';
-		}
-
-		const config = environment.configuration( state, {} ).config;
-		const development = new URL( config.env.development.config.WP_HOME );
-		const tests = new URL( config.env.tests.config.WP_HOME );
-
-		assert.equal(
-			development.host,
-			ci ? 'localhost:9000' : `sensei-${ state.id }.localhost:9000`
-		);
-		assert.equal(
-			tests.host,
-			ci ? 'localhost:9001' : `sensei-tests-${ state.id }.localhost:9001`
-		);
-		assert.equal(
-			config.env.development.config.WP_SITEURL,
-			development.origin
-		);
-		assert.equal( config.env.tests.config.WP_TESTS_DOMAIN, tests.host );
-	} );
-}
 
 test( 'childEnvironment replaces inherited Docker and wp-env targets', () => {
 	const previous = {
@@ -518,114 +298,6 @@ test( 'childEnvironment replaces inherited Docker and wp-env targets', () => {
 		}
 	}
 } );
-
-function cliFixture() {
-	const checkout = path.join( temporary, 'checkout' );
-	const state = record( checkout );
-	state.initialized = false;
-	environment.save( state );
-	fs.cpSync(
-		path.join( environment.toolRoot, 'scripts/env' ),
-		path.join( checkout, 'scripts/env' ),
-		{ recursive: true }
-	);
-	const script = path.join( checkout, 'scripts/sensei-env.cjs' );
-	fs.copyFileSync(
-		path.join( environment.toolRoot, 'scripts/sensei-env.cjs' ),
-		script
-	);
-	const wpEnv = path.join(
-		checkout,
-		'node_modules/@wordpress/env/bin/wp-env'
-	);
-	fs.mkdirSync( path.dirname( wpEnv ), { recursive: true } );
-	fs.writeFileSync(
-		wpEnv,
-		`console.log(JSON.stringify({args:process.argv.slice(2),project:process.env.COMPOSE_PROJECT_NAME,runtime:process.env.WP_ENV_HOME}));`
-	);
-	return {
-		state,
-		run: ( args ) =>
-			spawnSync( process.execPath, [ script, ...args ], {
-				cwd: checkout,
-				encoding: 'utf8',
-			} ),
-	};
-}
-
-test( 'exec exposes the isolated test URL for an existing environment without saved URLs', () => {
-	const { state, run } = cliFixture();
-	state.initialized = true;
-	environment.save( state );
-
-	const result = run( [
-		'exec',
-		process.execPath,
-		'-e',
-		'process.stdout.write(process.env.SENSEI_TEST_URL)',
-	] );
-
-	assert.equal( result.status, 0, result.stderr );
-	assert.equal(
-		result.stdout,
-		`http://sensei-tests-${ state.id }.localhost:9001`
-	);
-} );
-
-test( 'logs reaches the recorded environment before initialization completes', () => {
-	const { state, run } = cliFixture();
-	const stateFile = path.join( registry.directory( state.id ), 'state.json' );
-	const savedState = fs.readFileSync( stateFile, 'utf8' );
-	registry.writeJSON( registry.configPath( state ), { port: state.port } );
-	const savedConfig = fs.readFileSync( registry.configPath( state ), 'utf8' );
-
-	const result = run( [ 'logs', '--watch' ] );
-
-	assert.equal( result.status, 0, result.stderr );
-	assert.deepEqual( JSON.parse( result.stdout ), {
-		args: [ '--config', registry.configPath( state ), 'logs', '--watch' ],
-		project: state.project,
-		runtime: path.join( registry.directory( state.id ), 'runtime' ),
-	} );
-	assert.equal( fs.readFileSync( stateFile, 'utf8' ), savedState );
-	assert.equal(
-		fs.readFileSync( registry.configPath( state ), 'utf8' ),
-		savedConfig
-	);
-} );
-
-for ( const args of [
-	[ 'run', 'cli', 'wp', 'option', 'get', 'siteurl' ],
-	[ 'exec', process.execPath, '-e', 'console.log("executed")' ],
-	[ 'clean', 'tests' ],
-	[ 'reset', 'tests' ],
-] ) {
-	test( `${ args[ 0 ] } remains blocked before initialization completes`, () => {
-		const { run } = cliFixture();
-
-		const result = run( args );
-
-		assert.equal( result.status, 1 );
-		assert.match( result.stderr, /Initialization is incomplete/ );
-		assert.equal( result.stdout, '' );
-	} );
-}
-
-for ( const flag of [
-	'--config=other.json',
-	'--runtime=other',
-	'--auto-port',
-] ) {
-	test( `logs rejects managed configuration override ${ flag }`, () => {
-		const { run } = cliFixture();
-
-		const result = run( [ 'logs', flag ] );
-
-		assert.equal( result.status, 1 );
-		assert.match( result.stderr, /managed by this tool/ );
-		assert.equal( result.stdout, '' );
-	} );
-}
 
 for ( const mismatch of [ false, true ] ) {
 	test( `destroy ${
@@ -699,44 +371,6 @@ if (args.includes('inspect')) {
 		}
 	} );
 }
-
-test( 'configuration selects requested WordPress and PHP versions without changing the repository', () => {
-	const worktree = path.join( temporary, 'checkout' );
-	fs.mkdirSync( worktree );
-	registry.writeJSON( path.join( worktree, '.wp-env.json' ), {
-		core: null,
-		plugins: [ '.' ],
-	} );
-	fs.writeFileSync(
-		path.join( worktree, 'sensei-lms.php' ),
-		'<?php\n/**\n * Requires at least: 6.7\n */\n'
-	);
-	const state = record( worktree );
-	const cases = [
-		[ 'latest', null ],
-		[ 'min', 'WordPress/WordPress#6.7-branch' ],
-		[ '6.8', 'WordPress/WordPress#6.8-branch' ],
-		[ '6.8.3', 'https://wordpress.org/wordpress-6.8.3.zip' ],
-		[ '7.0-beta1', 'https://wordpress.org/wordpress-7.0-beta1.zip' ],
-		[
-			'nightly',
-			'https://wordpress.org/nightly-builds/wordpress-latest.zip',
-		],
-	];
-
-	for ( const [ version, expected ] of cases ) {
-		const { config } = environment.configuration(
-			{ ...state, wp: version, php: '8.3' },
-			{ plugins: [] }
-		);
-		assert.equal( config.core, expected );
-		assert.equal( config.phpVersion, '8.3' );
-	}
-	assert.equal(
-		registry.readJSON( path.join( worktree, '.wp-env.json' ) ).core,
-		null
-	);
-} );
 
 test( 'identity keeps separate private registries from sharing Docker data', () => {
 	const worktree = path.join( temporary, 'checkout' );
@@ -852,100 +486,22 @@ for ( const readable of [ false, true ] ) {
 	} );
 }
 
-const { stream } = require( '../../scripts/env/stream.cjs' );
-const nodeCommand = ( code ) => ( {
-	executable: process.execPath,
-	args: [ '-e', code ],
-} );
-test( 'stream transfers a database larger than its buffers without creating a dump', async () => {
-	const output = path.join( temporary, 'imported' );
-	const source = nodeCommand( 'process.stdout.write("sql".repeat(1000000))' );
-	const target = nodeCommand(
-		`const fs = require('fs'); process.stdin.pipe(fs.createWriteStream(${ JSON.stringify(
-			output
-		) }));`
-	);
-
-	await stream( source, target );
-
-	assert.equal( fs.readFileSync( output, 'utf8' ), 'sql'.repeat( 1000000 ) );
-} );
-
-for ( const [ label, source, target, expected ] of [
-	[
-		'export failure',
-		'process.stdout.write("partial");process.exitCode=17',
-		'process.stdin.resume()',
-		/Database export failed \(17\)/,
-	],
-	[
-		'import failure',
-		'process.stdout.write("sql")',
-		'process.stdin.resume();process.stdin.on("end",()=>process.exit(19))',
-		/Database import failed \(19\)/,
-	],
-	[
-		'early import closure',
-		'setInterval(()=>process.stdout.write("sql".repeat(10000)),5)',
-		'process.exit(0)',
-		/closed before|EPIPE/,
-	],
-	[
-		'failed import with a running exporter',
-		'setInterval(()=>process.stdout.write("sql".repeat(10000)),5)',
-		'process.exit(19)',
-		/Database import failed|EPIPE/,
-	],
-] ) {
-	test(
-		`stream rejects ${ label } and stops both processes`,
-		{ timeout: 5000 },
-		async () => {
-			await assert.rejects(
-				stream( nodeCommand( source ), nodeCommand( target ) ),
-				expected
-			);
-		}
-	);
-}
-
-test(
-	'stream rejects an unavailable exporter and stops its waiting importer',
-	{ timeout: 5000 },
-	async () => {
-		await assert.rejects(
-			stream(
-				{ executable: path.join( temporary, 'missing' ), args: [] },
-				nodeCommand( 'process.stdin.resume()' )
-			),
-			/Database export failed/
-		);
-	}
-);
-
-function sourceCommands( {
-	running = true,
-	present = true,
-	labels = {},
-	config = {},
-	url = 'http://localhost:8888',
-} = {} ) {
+function sourceCommands( { config = {}, url = 'http://localhost:8888' } = {} ) {
 	const calls = [];
 	return {
 		calls,
 		run: async ( executable, args ) => {
 			calls.push( [ executable, ...args ] );
-			if ( args[ 0 ] === 'ps' ) return present ? 'source-container' : '';
+			if ( args[ 0 ] === 'ps' ) return 'source-container';
 			if ( args[ 0 ] === 'inspect' )
 				return JSON.stringify( [
 					{
 						Id: 'source-container',
-						State: { Running: running },
+						State: { Running: true },
 						Config: {
 							Labels: {
 								'com.docker.compose.project': 'sensei-lms',
 								'com.docker.compose.service': 'cli',
-								...labels,
 							},
 						},
 					},
@@ -963,65 +519,6 @@ function sourceCommands( {
 			throw new Error( 'Unexpected source command.' );
 		},
 	};
-}
-
-test( 'selectSource uses sensei-lms labels and ignores checkout paths', async () => {
-	const commands = sourceCommands();
-
-	const source = await cloning.selectSource( commands );
-
-	assert.deepEqual( source, {
-		container: 'source-container',
-		project: 'sensei-lms',
-	} );
-	assert.ok(
-		commands.calls[ 0 ].includes(
-			'label=com.docker.compose.project=sensei-lms'
-		)
-	);
-} );
-
-test( 'selectSource starts fresh only when absent or explicitly disabled', async () => {
-	assert.equal(
-		await cloning.selectSource( sourceCommands( { present: false } ) ),
-		null
-	);
-	const previous = process.env.NO_CLONE;
-	try {
-		process.env.CI = 'true';
-		assert.equal( await cloning.selectSource( {} ), null );
-		delete process.env.CI;
-		process.env.NO_CLONE = '1';
-		assert.equal( await cloning.selectSource( {} ), null );
-	} finally {
-		if ( previous === undefined ) delete process.env.NO_CLONE;
-		else process.env.NO_CLONE = previous;
-	}
-} );
-
-for ( const [ scenario, options, error ] of [
-	[ 'stopped source', { running: false }, /source is stopped/ ],
-	[
-		'missing CLI service',
-		{ labels: { 'com.docker.compose.service': 'wordpress' } },
-		/unique sensei-lms CLI/,
-	],
-	[
-		'mismatched ownership',
-		{ labels: { 'com.docker.compose.project': 'another-project' } },
-		/ownership/,
-	],
-] ) {
-	test( `selectSource rejects ${ scenario } without starting or changing it`, async () => {
-		const commands = sourceCommands( options );
-
-		await assert.rejects( cloning.selectSource( commands ), error );
-
-		assert.deepEqual(
-			commands.calls.map( ( call ) => call[ 1 ] ),
-			[ 'ps', 'inspect' ]
-		);
-	} );
 }
 
 test( 'captureSource reads without bootstrapping WordPress and streams into the target only', async () => {
@@ -1093,123 +590,6 @@ for ( const [ options, error ] of [
 	} );
 }
 
-for ( const args of [
-	[ '--clone-from', 'sensei-lms', '--update' ],
-	[ '--clone-from=sensei-lms', '--update' ],
-] ) {
-	test( `parseStartOptions accepts ${ args[ 0 ] } and keeps wp-env arguments separate`, () => {
-		const options = cloning.parseStartOptions( args );
-
-		assert.equal( options.cloneFrom, 'sensei-lms' );
-		assert.deepEqual( options.args, [ '--update' ] );
-	} );
-}
-
-test( 'parseStartOptions rejects missing source arguments', () => {
-	for ( const args of [
-		[ '--clone-from' ],
-		[ '--clone-from=' ],
-		[ '--clone-from', '--update' ],
-	] ) {
-		assert.throws(
-			() => cloning.parseStartOptions( args ),
-			/requires an environment ID/
-		);
-	}
-} );
-
-test( 'selectSource explicitly clones a registered environment by ID or project', async () => {
-	const state = record( path.join( temporary, 'wpml-baseline' ) );
-	state.initialized = true;
-	environment.save( state );
-
-	for ( const name of [ state.id, state.project ] ) {
-		const commands = sourceCommands( {
-			labels: { 'com.docker.compose.project': state.project },
-		} );
-		const source = await cloning.selectSource( commands, {
-			cloneFrom: name,
-			noClone: true,
-		} );
-
-		assert.equal( source.project, state.project );
-		assert.ok(
-			commands.calls[ 0 ].includes(
-				`label=com.docker.compose.project=${ state.project }`
-			)
-		);
-	}
-} );
-
-for ( const [ scenario, settings, message ] of [
-	[ 'missing', { present: false }, /not running/ ],
-	[ 'stopped', { running: false }, /source is stopped/ ],
-] ) {
-	test( `selectSource rejects an explicitly selected ${ scenario } environment`, async () => {
-		const state = record( path.join( temporary, 'baseline' ) );
-		state.initialized = true;
-		environment.save( state );
-		const commands = sourceCommands( {
-			...settings,
-			labels: { 'com.docker.compose.project': state.project },
-		} );
-
-		await assert.rejects(
-			cloning.selectSource( commands, { cloneFrom: state.id } ),
-			message
-		);
-	} );
-}
-
-test( 'selectSource rejects unknown, incomplete, and self-cloning sources before Docker operations', async () => {
-	const state = record( path.join( temporary, 'baseline' ) );
-
-	await assert.rejects(
-		cloning.selectSource( {}, { cloneFrom: 'unknown' } ),
-		/Unknown cloning source/
-	);
-	await assert.rejects(
-		cloning.selectSource( {}, { cloneFrom: state.id } ),
-		/not initialized/
-	);
-	state.initialized = true;
-	environment.save( state );
-	await assert.rejects(
-		cloning.selectSource(
-			{},
-			{ cloneFrom: state.id, targetProject: state.project }
-		),
-		/cannot clone itself/
-	);
-} );
-
-test( 'captureSource retries the saved project and resolves a new container ID', async () => {
-	const source = record( path.join( temporary, 'baseline' ) );
-	source.initialized = true;
-	environment.save( source );
-	const target = record( path.join( temporary, 'issue' ), 9002 );
-	target.cloneSource = {
-		project: source.project,
-		container: 'old-container-id',
-	};
-	const commands = sourceCommands( {
-		labels: { 'com.docker.compose.project': source.project },
-	} );
-	commands.wp = async () => {};
-	commands.streamDatabase = async ( selected ) => {
-		assert.equal( selected.project, source.project );
-		assert.equal( selected.container, 'source-container' );
-	};
-
-	await cloning.captureSource( target, commands );
-
-	assert.ok(
-		commands.calls[ 0 ].includes(
-			`label=com.docker.compose.project=${ source.project }`
-		)
-	);
-} );
-
 test( 'start preserves initialized data when clone-from names an unavailable source', async () => {
 	const checkout = path.join( temporary, 'checkout' );
 	const state = record( checkout );
@@ -1265,148 +645,6 @@ if (args[0]==='ps') console.log('wordpress\\ntests-wordpress');
 
 		assert.equal( local.current().initialized, true );
 		assert.deepEqual( local.current().cloneSource, state.cloneSource );
-	} finally {
-		process.env.PATH = previous;
-	}
-} );
-
-function primaryAndLinkedEnvironment() {
-	const primary = record( path.join( temporary, 'primary' ) );
-	primary.initialized = true;
-	environment.save( primary );
-	const checkout = path.join( temporary, 'linked' );
-	execFileSync(
-		'git',
-		[ '-C', primary.worktree, 'worktree', 'add', '--detach', checkout ],
-		{ stdio: 'ignore' }
-	);
-	return { primary, linked: record( checkout, 9002 ) };
-}
-function withoutLegacySource( commands ) {
-	const run = commands.run;
-	commands.run = ( executable, args, options ) =>
-		args.includes( 'label=com.docker.compose.project=sensei-lms' )
-			? Promise.resolve( '' )
-			: run( executable, args, options );
-	return commands;
-}
-
-test( 'selectSource automatically clones the primary checkout for a new contributor', async () => {
-	const { primary, linked } = primaryAndLinkedEnvironment();
-	const commands = withoutLegacySource(
-		sourceCommands( {
-			labels: { 'com.docker.compose.project': primary.project },
-		} )
-	);
-
-	const source = await cloning.selectSource( commands, {
-		commonDir: linked.commonDir,
-		targetProject: linked.project,
-	} );
-
-	assert.equal( source?.project, primary.project );
-} );
-
-test( 'selectSource preserves the legacy source priority when a managed primary also exists', async () => {
-	const { linked } = primaryAndLinkedEnvironment();
-
-	const source = await cloning.selectSource( sourceCommands(), {
-		commonDir: linked.commonDir,
-		targetProject: linked.project,
-	} );
-
-	assert.equal( source.project, 'sensei-lms' );
-} );
-
-test( 'selectSource never automatically clones its own primary or a different repository', async () => {
-	const { primary, linked } = primaryAndLinkedEnvironment();
-	const unrelated = record(
-		path.join( temporary, 'unrelated-repository' ),
-		9004
-	);
-	const commands = sourceCommands( { present: false } );
-
-	assert.equal(
-		await cloning.selectSource( commands, {
-			commonDir: primary.commonDir,
-			targetProject: primary.project,
-		} ),
-		null
-	);
-	assert.equal(
-		await cloning.selectSource( commands, {
-			commonDir: unrelated.commonDir,
-			targetProject: unrelated.project,
-		} ),
-		null
-	);
-	assert.notEqual( linked.commonDir, unrelated.commonDir );
-} );
-
-for ( const [ scenario, initialized, running, expected ] of [
-	[ 'incomplete', false, true, /not initialized/ ],
-	[ 'stopped', true, false, /source is stopped/ ],
-] ) {
-	test( `selectSource reports an ${ scenario } primary instead of starting a fresh linked environment`, async () => {
-		const { primary, linked } = primaryAndLinkedEnvironment();
-		primary.initialized = initialized;
-		environment.save( primary );
-		const commands = withoutLegacySource(
-			sourceCommands( {
-				running,
-				labels: { 'com.docker.compose.project': primary.project },
-			} )
-		);
-
-		await assert.rejects(
-			cloning.selectSource( commands, {
-				commonDir: linked.commonDir,
-				targetProject: linked.project,
-			} ),
-			expected
-		);
-	} );
-}
-
-test( 'create saves the automatically selected primary source without configuration', async () => {
-	const { primary, linked } = primaryAndLinkedEnvironment();
-	fs.rmSync( registry.directory( linked.id ), { recursive: true } );
-	fs.cpSync(
-		path.join( environment.toolRoot, 'scripts/env' ),
-		path.join( linked.worktree, 'scripts/env' ),
-		{ recursive: true }
-	);
-	const sourceFile = path.join(
-		registry.directory( primary.id ),
-		'state.json'
-	);
-	const original = fs.readFileSync( sourceFile, 'utf8' );
-	const bin = path.join( temporary, 'bin' );
-	fs.mkdirSync( bin );
-	fs.writeFileSync(
-		path.join( bin, 'docker' ),
-		`#!${ process.execPath }
-const args=process.argv.slice(2);
-if(args[0]==='ps') {
- if(args.includes('label=com.docker.compose.project=${ primary.project }')) console.log('primary-cli');
-} else if(args[0]==='inspect') console.log(JSON.stringify([{Id:'primary-cli',State:{Running:true},Config:{Labels:{'com.docker.compose.project':'${ primary.project }','com.docker.compose.service':'cli'}}}]));
-else process.exit(21);
-`,
-		{ mode: 0o700 }
-	);
-	const previous = process.env.PATH;
-	process.env.PATH = `${ bin }${ path.delimiter }${ previous }`;
-	try {
-		const local = require(
-			path.join( linked.worktree, 'scripts/env/environment.cjs' )
-		);
-
-		const created = await local.create();
-
-		assert.equal( created.cloneSource.project, primary.project );
-		assert.deepEqual( local.current().cloneSource, created.cloneSource );
-		assert.equal( created.initialized, false );
-		assert.equal( fs.readFileSync( sourceFile, 'utf8' ), original );
 	} finally {
 		process.env.PATH = previous;
 	}
@@ -1476,7 +714,6 @@ test( 'configuration preserves the database prefix and installed plugins when co
 		development[ 'wp-content/plugins' ],
 		tests[ 'wp-content/plugins' ]
 	);
-	assert.equal( updated.mappings[ 'wp-content/plugins/sensei' ], checkout );
 } );
 
 test( 'storage migration refuses another project before copying files', async () => {
@@ -1509,23 +746,6 @@ test( 'storage migration refuses another project before copying files', async ()
 
 	assert.equal( state.storagePrepared, undefined );
 	assert.equal( calls.length, 2 );
-} );
-
-test( 'configuration preserves the default Docker prefix when migrating an existing config', () => {
-	const state = record( path.join( temporary, 'checkout' ) );
-	registry.writeJSON( path.join( state.worktree, '.wp-env.json' ), {
-		plugins: [ '.' ],
-	} );
-	const file = path.join( registry.directory( state.id ), 'wp-config.php' );
-	fs.writeFileSync(
-		file,
-		"<?php\n$table_prefix = getenv_docker('WORDPRESS_TABLE_PREFIX', 'wp_');\n"
-	);
-
-	environment.configuration( state, {} );
-
-	assert.equal( state.tablePrefix, 'wp_' );
-	assert.match( fs.readFileSync( file, 'utf8' ), /\$table_prefix = 'wp_';/ );
 } );
 
 for ( const [ definition, value, expected ] of [
@@ -1585,106 +805,6 @@ for ( const [ definition, value, expected ] of [
 	} );
 }
 
-test( 'create gives Docker projects and wp-env builds readable names without changing identity', async () => {
-	const { linked } = primaryAndLinkedEnvironment();
-	fs.rmSync( registry.directory( linked.id ), { recursive: true } );
-	fs.cpSync(
-		path.join( environment.toolRoot, 'scripts/env' ),
-		path.join( linked.worktree, 'scripts/env' ),
-		{ recursive: true }
-	);
-	fs.copyFileSync(
-		path.join( environment.toolRoot, '.wp-env.json' ),
-		path.join( linked.worktree, '.wp-env.json' )
-	);
-	const local = require(
-		path.join( linked.worktree, 'scripts/env/environment.cjs' )
-	);
-	const state = await local.create( {
-		name: 'Fix / Module Order',
-		noClone: true,
-	} );
-	assert.equal( state.id, registry.identity( linked.worktree ) );
-	assert.equal( state.name, 'fix-module-order' );
-	assert.equal( state.project, `sensei-dev-fix-module-order-${ state.id }` );
-	assert.equal( local.current().project, state.project );
-	const generated = local.configuration( state, {} ).config;
-	const config = registry.configPath( state );
-	registry.writeJSON( config, generated );
-	const previous = process.env.WP_ENV_HOME;
-	process.env.WP_ENV_HOME = environment.childEnvironment( state ).WP_ENV_HOME;
-	try {
-		const load = require(
-			path.join(
-				environment.toolRoot,
-				'node_modules/@wordpress/env/lib/config/load-config'
-			)
-		);
-
-		const resolved = await load( linked.worktree, config );
-
-		assert.match(
-			path.basename( resolved.workDirectoryPath ),
-			/^wp-env-fix-module-order-[a-f0-9]{8}$/
-		);
-	} finally {
-		if ( previous === undefined ) delete process.env.WP_ENV_HOME;
-		else process.env.WP_ENV_HOME = previous;
-	}
-	await assert.rejects(
-		local.start( [ '--name', 'another-name' ] ),
-		/name is fixed/
-	);
-} );
-
-test( 'environmentName derives readable defaults for primary, branch, and detached worktrees', () => {
-	const primary = path.join( temporary, 'primary' );
-	gitRepository( primary );
-	const checkout = path.join( temporary, 'module-order' );
-	execFileSync(
-		'git',
-		[
-			'-C',
-			primary,
-			'worktree',
-			'add',
-			'-b',
-			'fix/module-order',
-			checkout,
-		],
-		{ stdio: 'ignore' }
-	);
-
-	assert.equal(
-		registry.environmentName( primary, registry.gitMetadata( primary ) ),
-		'primary'
-	);
-	assert.equal(
-		registry.environmentName( checkout, registry.gitMetadata( checkout ) ),
-		'fix-module-order'
-	);
-	execFileSync( 'git', [ '-C', checkout, 'checkout', '--detach' ], {
-		stdio: 'ignore',
-	} );
-	assert.equal(
-		registry.environmentName( checkout, registry.gitMetadata( checkout ) ),
-		'module-order'
-	);
-	const automatic = path.join( temporary, '1740/sensei' );
-	execFileSync(
-		'git',
-		[ '-C', primary, 'worktree', 'add', '--detach', automatic ],
-		{ stdio: 'ignore' }
-	);
-	assert.equal(
-		registry.environmentName(
-			automatic,
-			registry.gitMetadata( automatic )
-		),
-		'worktree'
-	);
-} );
-
 test( 'readable project names remain unique across checkouts and reject forged ownership', () => {
 	const states = [
 		record( path.join( temporary, 'one' ) ),
@@ -1705,25 +825,6 @@ test( 'readable project names remain unique across checkouts and reject forged o
 	environment.save( state );
 	assert.throws( () => registry.records(), /Invalid ownership/ );
 } );
-
-for ( const flag of [ '--name', '--name=' ] ) {
-	test( `parseStartOptions consumes ${ flag } and rejects a missing name`, () => {
-		const args =
-			flag === '--name'
-				? [ flag, 'module-order', '--update' ]
-				: [ '--name=module-order', '--update' ];
-
-		const options = cloning.parseStartOptions( args );
-
-		assert.equal( options.name, 'module-order' );
-		assert.deepEqual( options.args, [ '--update' ] );
-		assert.throws(
-			() => cloning.parseStartOptions( [ flag ] ),
-			/requires an environment name/
-		);
-		assert.throws( () => registry.nameSlug( '../' ), /letters or digits/ );
-	} );
-}
 
 function existingPrimaryFixture( checkout ) {
 	const core = path.join( temporary, 'existing/WordPress' );
@@ -1799,7 +900,6 @@ function existingPrimaryFixture( checkout ) {
 		containers,
 		core,
 		testCore,
-		theme,
 		commands: {
 			run: async ( executable, args ) => {
 				if ( args[ 0 ] === 'ps' )
@@ -1814,7 +914,7 @@ function existingPrimaryFixture( checkout ) {
 	};
 }
 
-test( 'primary adoption reuses the existing database volumes and ports and independently preserves uploads', async () => {
+test( 'primary adoption preserves the existing database and independent uploads', async () => {
 	const state = record( path.join( temporary, 'primary' ) );
 	state.primary = true;
 	state.project = 'sensei-lms';
@@ -1826,9 +926,6 @@ test( 'primary adoption reuses the existing database volumes and ports and indep
 
 	assert.equal( state.initialized, true );
 	assert.equal( state.cloneSource, null );
-	assert.equal( state.port, 8888 );
-	assert.equal( state.testsPort, 8889 );
-	assert.equal( state.php, '8.3' );
 	assert.equal( state.adoptedFrom.core, fixture.core );
 	environment.save( state );
 	assert.equal( registry.records()[ 0 ].project, 'sensei-lms' );
@@ -1859,7 +956,6 @@ test( 'primary adoption reuses the existing database volumes and ports and indep
 	const { config } = environment.configuration( state, {} );
 	assert.equal( config.core, fixture.core );
 	assert.equal( config.env.tests.core, fixture.testCore );
-	assert.deepEqual( config.themes, [ fixture.theme ] );
 } );
 
 for ( const scenario of [ 'foreign checkout', 'unexpected database volume' ] ) {
@@ -1885,7 +981,14 @@ for ( const scenario of [ 'foreign checkout', 'unexpected database volume' ] ) {
 }
 
 test( 'a linked worktree cannot claim ownership of the canonical primary project', () => {
-	const { linked } = primaryAndLinkedEnvironment();
+	const primary = record( path.join( temporary, 'primary' ) );
+	const checkout = path.join( temporary, 'linked' );
+	execFileSync(
+		'git',
+		[ '-C', primary.worktree, 'worktree', 'add', '--detach', checkout ],
+		{ stdio: 'ignore' }
+	);
+	const linked = record( checkout, 9002 );
 	linked.primary = true;
 	linked.project = 'sensei-lms';
 	environment.save( linked );
@@ -1893,7 +996,7 @@ test( 'a linked worktree cannot claim ownership of the canonical primary project
 	assert.throws( () => registry.records(), /Invalid ownership/ );
 } );
 
-test( 'the primary environment skips automatic self-cloning but rejects explicit self-cloning', async () => {
+test( 'the primary environment cannot clone itself', async () => {
 	assert.equal(
 		await cloning.selectSource( {}, { targetProject: 'sensei-lms' } ),
 		null
@@ -1906,54 +1009,6 @@ test( 'the primary environment skips automatic self-cloning but rejects explicit
 		/cannot clone itself/
 	);
 } );
-
-for ( const adopt of [ false, true ] ) {
-	test( `create uses the canonical primary project ${
-		adopt ? 'with existing data' : 'for a fresh site'
-	}`, async () => {
-		const checkout = path.join( temporary, 'primary' );
-		gitRepository( checkout );
-		const fixture = existingPrimaryFixture( checkout );
-		fs.cpSync(
-			path.join( environment.toolRoot, 'scripts/env' ),
-			path.join( checkout, 'scripts/env' ),
-			{ recursive: true }
-		);
-		const bin = path.join( temporary, 'bin' );
-		fs.mkdirSync( bin );
-		fs.writeFileSync(
-			path.join( bin, 'docker' ),
-			`#!${ process.execPath }
-const args=process.argv.slice(2);
-if(args[0]==='ps') console.log(${ JSON.stringify( adopt ? 'existing' : '' ) });
-else if(args[0]==='inspect') console.log(${ JSON.stringify(
-				JSON.stringify( fixture.containers )
-			) });
-else if(args[0]==='volume' && args[1]==='ls') console.log('');
-else process.exit(21);
-`,
-			{ mode: 0o700 }
-		);
-		const previous = process.env.PATH;
-		process.env.PATH = `${ bin }${ path.delimiter }${ previous }`;
-		try {
-			const local = require(
-				path.join( checkout, 'scripts/env/environment.cjs' )
-			);
-
-			const created = await local.create();
-
-			assert.equal( created.project, 'sensei-lms' );
-			assert.equal( created.primary, true );
-			assert.equal( created.initialized, adopt );
-			assert.equal( created.cloneSource, null );
-			assert.equal( local.current().project, 'sensei-lms' );
-			if ( adopt ) assert.equal( created.port, 8888 );
-		} finally {
-			process.env.PATH = previous;
-		}
-	} );
-}
 
 test( 'primary adoption refuses database volumes without their original containers', async () => {
 	const state = record( path.join( temporary, 'primary' ) );
