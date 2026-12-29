@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix course progress reports undercounting completions on MariaDB when HPPS is enabled.

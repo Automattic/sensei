@@ -408,34 +408,31 @@ class Tables_Based_Progress_Aggregation_Service implements Progress_Aggregation_
 		$lesson_id_sql       = $lesson_course['lesson_id'];
 		$course_id_sql       = $lesson_course['course_id'];
 
-		// Check parent-course eligibility once per grouped lesson, not once per student.
+		// Check parent-course eligibility in the WHERE clause. Filtering a grouped derived table
+		// instead returns wrong counts when MariaDB uses the split_materialized optimization.
 		// A submitted quiz supplies the lesson status; quiz rows without a submission are ignored.
 		// Submitted quizzes count as completions even while awaiting grading, for published/private parent courses.
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table names from wpdb prefix. Placeholders created dynamically.
 		$query  = $wpdb->prepare(
-			"SELECT completions.lesson_id, completions.completion_count
-			FROM (
-				SELECT p.post_id AS lesson_id, COUNT(*) AS completion_count
-				FROM {$table} p
-				LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = p.post_id AND pm.meta_key = '_lesson_quiz' AND pm.meta_value > 0
-				LEFT JOIN {$table} q ON q.post_id = pm.meta_value AND q.user_id = p.user_id AND q.type = 'quiz'
-					AND EXISTS ( SELECT 1 FROM {$submissions_table} qs WHERE qs.quiz_id = q.post_id AND qs.user_id = q.user_id )
-				WHERE p.type = 'lesson'
-					AND p.post_id IN ( $placeholders )
-					AND COALESCE( q.status, p.status ) IN ('graded', 'ungraded', 'passed', 'failed', 'complete')",
+			"SELECT p.post_id AS lesson_id, COUNT(*) AS completion_count
+			FROM {$table} p
+			LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = p.post_id AND pm.meta_key = '_lesson_quiz' AND pm.meta_value > 0
+			LEFT JOIN {$table} q ON q.post_id = pm.meta_value AND q.user_id = p.user_id AND q.type = 'quiz'
+				AND EXISTS ( SELECT 1 FROM {$submissions_table} qs WHERE qs.quiz_id = q.post_id AND qs.user_id = q.user_id )
+			WHERE p.type = 'lesson'
+				AND p.post_id IN ( $placeholders )
+				AND COALESCE( q.status, p.status ) IN ('graded', 'ungraded', 'passed', 'failed', 'complete')",
 			$lesson_ids
 		);
 		$query .= $this->build_user_exclusion_clause( $args, 'COALESCE( q.status, p.status )' );
 		$query .= "
-				GROUP BY p.post_id
-			) completions
-			WHERE EXISTS (
-				SELECT 1 FROM {$lesson_course_table} course_meta
+			AND p.post_id IN (
+				SELECT {$lesson_id_sql} FROM {$lesson_course_table} course_meta
 				JOIN {$wpdb->posts} course ON course.ID = {$course_id_sql}
-				WHERE {$lesson_id_sql} = completions.lesson_id
-					AND {$lesson_course_where}
+				WHERE {$lesson_course_where}
 					AND course.post_status IN ( {$reports_statuses} )
-			)";
+			)
+			GROUP BY p.post_id";
 		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- SQL prepared in advance. Caching handled by callers.
