@@ -305,7 +305,7 @@ class Student_Progress_Migration extends Migration_Abstract {
 		$meta_start = $meta['start'] ?? null;
 		if ( Progress_Start_Date::is_recorded( $meta_start ) ) {
 			try {
-				$started_at = $this->convert_to_utc( $meta_start );
+				$started_at = $this->convert_to_utc( $meta_start, $comment );
 			} catch ( \Exception $e ) {
 				$this->add_error(
 					sprintf(
@@ -352,7 +352,7 @@ class Student_Progress_Migration extends Migration_Abstract {
 		$meta_start = $meta['start'] ?? null;
 		if ( Progress_Start_Date::is_recorded( $meta_start ) ) {
 			try {
-				$started_at = $this->convert_to_utc( $meta_start );
+				$started_at = $this->convert_to_utc( $meta_start, $comment );
 			} catch ( \Exception $e ) {
 				$this->add_error(
 					sprintf(
@@ -419,11 +419,30 @@ class Student_Progress_Migration extends Migration_Abstract {
 	}
 
 	/**
-	 * Convert original date to UTC.
+	 * Convert a legacy start date to UTC.
 	 *
-	 * @param string $date The date to convert.
+	 * The `start` comment meta was recorded in the site timezone in effect
+	 * when the progress comment was created. Deriving the offset from that
+	 * comment's local and GMT dates keeps the conversion correct even if
+	 * the site timezone has changed since then.
+	 *
+	 * @param string $date    The date to convert.
+	 	 * @param object $comment The progress comment the date belongs to.
 	 */
-	private function convert_to_utc( string $date ): string {
+	private function convert_to_utc( string $date, $comment ): string {
+		
+		$local_date = isset( $comment->comment_date ) ? strtotime( $comment->comment_date . ' UTC' ) : false;
+		$gmt_date   = isset( $comment->comment_date_gmt ) ? strtotime( $comment->comment_date_gmt . ' UTC' ) : false;
+
+		if ( false !== $local_date && false !== $gmt_date ) {
+			$offset    = $local_date - $gmt_date;
+			$timestamp = strtotime( $date . ' UTC' );
+
+			if ( false !== $timestamp ) {
+				return gmdate( 'Y-m-d H:i:s', $timestamp - $offset );
+			}
+		}
+
 		$dt  = new \DateTime( $date, wp_timezone() );
 		$utc = new \DateTimeZone( 'UTC' );
 		$dt->setTimezone( $utc );
