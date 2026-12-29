@@ -430,7 +430,6 @@ class Student_Progress_Migration extends Migration_Abstract {
 	 	 * @param object $comment The progress comment the date belongs to.
 	 */
 	private function convert_to_utc( string $date, $comment ): string {
-		
 		$local_date = isset( $comment->comment_date ) ? strtotime( $comment->comment_date . ' UTC' ) : false;
 		$gmt_date   = isset( $comment->comment_date_gmt ) ? strtotime( $comment->comment_date_gmt . ' UTC' ) : false;
 
