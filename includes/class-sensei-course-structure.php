@@ -1091,7 +1091,7 @@ class Sensei_Course_Structure {
 				}
 			}
 			if ( $item['id'] && ! $allow_lesson_moves ) {
-				$lesson_course_id = absint( get_post_meta( $item['id'], '_lesson_course', true ) );
+				$lesson_course_id = absint( Sensei()->lesson->get_course_id( $item['id'] ) );
 
 				if ( $lesson_course_id && $lesson_course_id !== $this->course_id ) {
 					return new WP_Error(
