@@ -319,6 +319,81 @@ class Sensei_Course_Structure_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Make sure saving a lesson from another course is rejected.
+	 */
+	public function testSaveLessonFromAnotherCourseIsRejected() {
+		$this->login_as_teacher();
+		$original_course_id = $this->factory->course->create();
+		$new_course_id      = $this->factory->course->create();
+		$lesson_id          = $this->factory->lesson->create();
+		$lesson_title       = get_the_title( $lesson_id );
+		update_post_meta( $lesson_id, '_lesson_course', $original_course_id );
+
+		$result = Sensei_Course_Structure::instance( $new_course_id )->save(
+			[
+				[
+					'type'  => 'lesson',
+					'id'    => $lesson_id,
+					'title' => 'Renamed by copied structure',
+				],
+			]
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'sensei_course_structure_lesson_in_another_course', $result->get_error_code() );
+		$this->assertSame( $original_course_id, (int) get_post_meta( $lesson_id, '_lesson_course', true ) );
+		$this->assertSame( $lesson_title, get_the_title( $lesson_id ) );
+	}
+
+	public function testSaveModuleWithLessonFromAnotherCourseIsRejected() {
+		$this->login_as_teacher();
+		$original_course_id = $this->factory->course->create();
+		$new_course_id      = $this->factory->course->create();
+		$lesson_id          = $this->factory->lesson->create();
+		update_post_meta( $lesson_id, '_lesson_course', $original_course_id );
+
+		$result = Sensei_Course_Structure::instance( $new_course_id )->save(
+			[
+				[
+					'type'    => 'module',
+					'title'   => 'Copied module',
+					'lessons' => [
+						[
+							'type' => 'lesson',
+							'id'   => $lesson_id,
+						],
+					],
+				],
+			]
+		);
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'sensei_course_structure_lesson_in_another_course', $result->get_error_code() );
+		$this->assertSame( $original_course_id, (int) get_post_meta( $lesson_id, '_lesson_course', true ) );
+	}
+
+	public function testSaveLessonFromAnotherCourseCanBeExplicitlyAllowed() {
+		$this->login_as_teacher();
+		$original_course_id = $this->factory->course->create();
+		$new_course_id      = $this->factory->course->create();
+		$lesson_id          = $this->factory->lesson->create();
+		update_post_meta( $lesson_id, '_lesson_course', $original_course_id );
+
+		$result = Sensei_Course_Structure::instance( $new_course_id )->save(
+			[
+				[
+					'type' => 'lesson',
+					'id'   => $lesson_id,
+				],
+			],
+			true
+		);
+
+		$this->assertTrue( $result );
+		$this->assertSame( $new_course_id, (int) get_post_meta( $lesson_id, '_lesson_course', true ) );
+	}
+
+	/**
 	 * Make sure new lessons are created when no ID is passed.
 	 */
 	public function testSaveNewLessons() {
