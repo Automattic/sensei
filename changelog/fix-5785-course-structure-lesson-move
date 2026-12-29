@@ -1,0 +1,6 @@
+Significance: major
+Type: fixed
+Comment: Prevent saving a copied course structure from moving lessons out of their original course.
+
+
+
