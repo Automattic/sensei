@@ -236,6 +236,72 @@ class Student_Progress_Migration_Test extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Migration converts start dates using the timezone in effect when they were recorded.
+	 *
+	 * @covers \Sensei\Internal\Migration\Migrations\Student_Progress_Migration::run
+	 */
+	public function testRun_SiteTimezoneChangedAfterProgressWasRecorded_PreservesStartedAt(): void {
+		global $wpdb;
+
+		update_option( 'timezone_string', 'America/Toronto' );
+		$user_id      = $this->factory->user->create();
+		$course       = $this->factory->get_course_with_lessons( array( 'question_count' => 1 ) );
+		$started_at   = '2024-05-01 13:00:00';
+		$completed_at = '2024-05-01 15:45:00';
+		$fixtures     = array(
+			'sensei_course_status' => $course['course_id'],
+			'sensei_lesson_status' => $course['lesson_ids'][0],
+		);
+
+		foreach ( $fixtures as $comment_type => $post_id ) {
+			$comment_id = wp_insert_comment(
+				array(
+					'comment_post_ID'  => $post_id,
+					'user_id'          => $user_id,
+					'comment_type'     => $comment_type,
+					'comment_approved' => 'complete',
+					'comment_date'     => '2024-05-01 11:45:00',
+					'comment_date_gmt' => $completed_at,
+				)
+			);
+
+			// The start meta was recorded at 09:00 Toronto time (UTC-4).
+			add_comment_meta( $comment_id, 'start', '2024-05-01 09:00:00' );
+		}
+
+		// The site timezone changed after the progress was recorded.
+		update_option( 'timezone_string', 'Asia/Karachi' );
+
+		/* Act. */
+		$this->migration->run( false );
+
+		/* Assert. */
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT type, started_at, completed_at FROM {$wpdb->prefix}sensei_lms_progress WHERE user_id = %d AND type IN ('course', 'lesson') ORDER BY type",
+				$user_id
+			),
+			ARRAY_A
+		);
+		$this->assertSame(
+			array(
+				array(
+					'type'         => 'course',
+					'started_at'   => $started_at,
+					'completed_at' => $completed_at,
+				),
+				array(
+					'type'         => 'lesson',
+					'started_at'   => $started_at,
+					'completed_at' => $completed_at,
+				),
+			),
+			$rows
+		);
+	}
+
+	/**
 	 * Trashing content must not discard its saved progress or publish the content.
 	 *
 	 * @covers \Sensei\Internal\Migration\Migrations\Student_Progress_Migration::run
