@@ -78,7 +78,7 @@ class Sensei_Course_Manual_Enrolment_Provider_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function ( $fault_filter ) use ( $course_id, $user_id, $provider ) {
+			function ( $fault_filter ) use ( $course_id, $user_id, $provider ): void {
 				$course_enrolment = Sensei_Course_Enrolment::get_course_instance( $course_id );
 				$course_enrolment->is_enrolled( $user_id );
 				$hook_count = did_action( 'sensei_manual_enrolment_learner_enrolled' );
@@ -113,7 +113,7 @@ class Sensei_Course_Manual_Enrolment_Provider_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function ( $fault_filter ) use ( $course_id, $user_id, $provider ) {
+			function ( $fault_filter ) use ( $course_id, $user_id, $provider ): void {
 				$course_enrolment = Sensei_Course_Enrolment::get_course_instance( $course_id );
 				$initial_access   = $course_enrolment->is_enrolled( $user_id );
 

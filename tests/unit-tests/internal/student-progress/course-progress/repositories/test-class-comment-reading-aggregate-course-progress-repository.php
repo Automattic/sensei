@@ -94,7 +94,7 @@ class Comment_Reading_Aggregate_Course_Progress_Repository_Test extends \WP_Unit
 		$comments_based
 			->method( 'save' )
 			->willReturnCallback(
-				function () use ( &$save_order ) {
+				function () use ( &$save_order ): void {
 					$save_order[] = 'comments';
 				}
 			);
@@ -105,7 +105,7 @@ class Comment_Reading_Aggregate_Course_Progress_Repository_Test extends \WP_Unit
 		$tables_based
 			->method( 'save' )
 			->willReturnCallback(
-				function () use ( &$save_order ) {
+				function () use ( &$save_order ): void {
 					$save_order[] = 'tables';
 				}
 			);

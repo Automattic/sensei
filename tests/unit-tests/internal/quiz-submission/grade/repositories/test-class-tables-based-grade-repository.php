@@ -121,7 +121,7 @@ class Tables_Based_Grade_Repository_Test extends \WP_UnitTestCase {
 		/* Act. */
 		$this->with_failed_cached_insert(
 			$GLOBALS['wpdb']->prefix . 'sensei_lms_quiz_grades',
-			function () use ( $repository, $submission, $answer ) {
+			function () use ( $repository, $submission, $answer ): void {
 				try {
 					$repository->create( $submission, $answer, 789, 1 );
 

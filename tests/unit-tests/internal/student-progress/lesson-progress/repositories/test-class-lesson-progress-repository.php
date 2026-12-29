@@ -32,7 +32,7 @@ abstract class Lesson_Progress_Repository_Test extends \WP_UnitTestCase {
 
 		$this->with_failed_cached_insert(
 			$this->get_insert_table(),
-			function () use ( $repository, $lesson_id, $user_id ) {
+			function () use ( $repository, $lesson_id, $user_id ): void {
 				$failure = null;
 				try {
 					$repository->create( $lesson_id, $user_id );

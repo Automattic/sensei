@@ -96,7 +96,7 @@ class Sensei_Scheduler_WP_Cron_Test extends WP_UnitTestCase {
 		$scheduler = Sensei_Scheduler::instance();
 
 		$did_run_callback = false;
-		$callback         = function() use ( &$did_run_callback ) {
+		$callback         = function() use ( &$did_run_callback ): void {
 			$did_run_callback = true;
 		};
 

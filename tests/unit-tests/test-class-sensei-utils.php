@@ -458,7 +458,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function () use ( $lesson_id, $quiz_id, $user_id ) {
+			function () use ( $lesson_id, $quiz_id, $user_id ): void {
 				Sensei()->lesson_progress_repository->create( $lesson_id, $user_id );
 				$comments = Sensei()->lesson_progress_repository_factory->create_comments_based_repository()->get( $lesson_id, $user_id );
 				update_comment_meta( $comments->get_id(), 'questions_asked', '1' );
@@ -530,7 +530,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'lesson',
-			function () use ( $lesson_id, $user_id, $completed, $started ) {
+			function () use ( $lesson_id, $user_id, $completed, $started ): void {
 				$result = Sensei_Utils::sensei_start_lesson( $lesson_id, $user_id, true );
 
 				self::assertFalse( $result, 'Lesson creation must report failure.' );
@@ -554,7 +554,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$user_id          = $this->factory->user->create();
 		$extension_result = null;
 		$continued        = false;
-		$observer         = static function () use ( $course_id, $user_id, &$extension_result, &$continued ) {
+		$observer         = static function () use ( $course_id, $user_id, &$extension_result, &$continued ): void {
 			$extension_result = Sensei_Utils::user_complete_course( $course_id, $user_id );
 			$continued        = true;
 		};
@@ -587,7 +587,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$lesson_id = $this->factory->lesson->create();
 		$user_id   = $this->factory->user->create();
 		$started   = null;
-		$observer  = static function ( $student_id, $started_lesson_id ) use ( &$started ) {
+		$observer  = static function ( $student_id, $started_lesson_id ) use ( &$started ): void {
 			$started = Sensei_Utils::user_started_lesson( $started_lesson_id, $student_id );
 		};
 		add_action( 'sensei_user_lesson_start', $observer, 10, 2 );
@@ -619,7 +619,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function () use ( $lesson_id, $user_id ) {
+			function () use ( $lesson_id, $user_id ): void {
 				$result = Sensei_Utils::sensei_start_lesson( $lesson_id, $user_id );
 
 				self::assertFalse( $result, 'The enclosing start must report failure.' );
@@ -642,7 +642,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'lesson',
-			function () use ( $mode, $lesson_id, $user_id, $completed ) {
+			function () use ( $mode, $lesson_id, $user_id, $completed ): void {
 				$factory = Sensei()->lesson_progress_repository_factory;
 				$primary = 'tables' === $mode ? new \Sensei\Internal\Student_Progress\Lesson_Progress\Repositories\Tables_Based_Lesson_Progress_Repository( $GLOBALS['wpdb'] ) : $factory->create_comments_based_repository();
 				$primary->create( $lesson_id, $user_id );
@@ -669,7 +669,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$lesson_id = $data['lesson_ids'][0];
 		$user_id   = $this->factory->user->create();
 		$observed  = false;
-		$observer  = static function () use ( &$observed ) {
+		$observer  = static function () use ( &$observed ): void {
 			$observed = true;
 		};
 		add_action( 'sensei_user_lesson_end', $observer, 20 );
@@ -678,7 +678,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 			$this->with_failed_progress_insert(
 				$mode,
 				'course',
-				function () use ( $mode, $course_id, $lesson_id, $user_id, &$observed ) {
+				function () use ( $mode, $course_id, $lesson_id, $user_id, &$observed ): void {
 					$factory = Sensei()->course_progress_repository_factory;
 					$primary = 'tables' === $mode ? new \Sensei\Internal\Student_Progress\Course_Progress\Repositories\Tables_Based_Course_Progress_Repository( $GLOBALS['wpdb'] ) : $factory->create_comments_based_repository();
 					$primary->create( $course_id, $user_id );
@@ -912,7 +912,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function () use ( $course_id, $user_id, $completed ) {
+			function () use ( $course_id, $user_id, $completed ): void {
 				$result = Sensei_Utils::user_complete_course( $course_id, $user_id );
 
 				self::assertFalse( $result, 'Failed course completion must report failure.' );
@@ -1249,7 +1249,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	public function testUpdateCourseStatus_WhenPreviousStatusNotFound_PassesNullAsPreviousStatusToTheAction(): void {
 		/* Arrange. */
 		$previous_status = 'not-set';
-		$action          = function ( $status, $user_id, $course_id, $comment_id, $prev_status ) use ( &$previous_status ) {
+		$action          = function ( $status, $user_id, $course_id, $comment_id, $prev_status ) use ( &$previous_status ): void {
 			$previous_status = $prev_status;
 		};
 		add_action( 'sensei_course_status_updated', $action, 10, 5 );
@@ -1268,7 +1268,7 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 		Sensei()->course_progress_repository->create( $course_id, $user_id );
 
 		$previous_status = 'not-set';
-		$action          = function ( $status, $user_id, $course_id, $comment_id, $prev_status ) use ( &$previous_status ) {
+		$action          = function ( $status, $user_id, $course_id, $comment_id, $prev_status ) use ( &$previous_status ): void {
 			$previous_status = $prev_status;
 		};
 		add_action( 'sensei_course_status_updated', $action, 10, 5 );

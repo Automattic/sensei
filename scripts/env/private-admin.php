@@ -27,7 +27,7 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	return;
 }
 
-( static function () {
+( static function (): void {
 	$pending = array();
 	add_filter(
 		'wp_pre_insert_user_data',
@@ -44,7 +44,7 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	);
 	add_action(
 		'user_register',
-		static function ( $user_id ) use ( &$pending ) {
+		static function ( $user_id ) use ( &$pending ): void {
 			$user = get_user_by( 'id', $user_id );
 			if ( isset( $pending[ $user->user_login ] ) && hash_equals( $pending[ $user->user_login ], $user->user_pass ) ) {
 				// Retain the hash so recovery cannot overwrite a later custom password.

@@ -296,7 +296,7 @@ abstract class Sensei_Usage_Tracking_Base {
 	public function schedule_tracking_task() {
 		add_action(
 			'init',
-			function () {
+			function (): void {
 				if ( ! wp_next_scheduled( $this->job_name ) ) {
 					wp_schedule_event( time(), $this->get_prefix() . '_usage_tracking_two_weeks', $this->job_name );
 				}

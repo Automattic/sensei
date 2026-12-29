@@ -550,7 +550,7 @@ class Sensei_Utils {
 			 * @param {string} $quiz_grade_type Type of grading.
 			 */
 			if ( ! Course_Status_Updates::run(
-				static function () use ( $user_id, $quiz_id, $grade, $quiz_passmark, $quiz_grade_type ) {
+				static function () use ( $user_id, $quiz_id, $grade, $quiz_passmark, $quiz_grade_type ): void {
 					do_action( 'sensei_user_quiz_grade', $user_id, $quiz_id, $grade, $quiz_passmark, $quiz_grade_type );
 				}
 			) ) {
@@ -728,7 +728,7 @@ class Sensei_Utils {
 				 * @param {int} $lesson_id The lesson ID.
 				 */
 				if ( ! Course_Status_Updates::run(
-					static function () use ( $user_id, $lesson_id ) {
+					static function () use ( $user_id, $lesson_id ): void {
 						do_action( 'sensei_user_lesson_end', $user_id, $lesson_id );
 					}
 				) ) {
@@ -789,7 +789,7 @@ class Sensei_Utils {
 			 */
 			try {
 				if ( ! Course_Status_Updates::run(
-					static function () use ( $user_id, $lesson_id ) {
+					static function () use ( $user_id, $lesson_id ): void {
 						do_action( 'sensei_user_lesson_reset', $user_id, $lesson_id );
 					}
 				) ) {

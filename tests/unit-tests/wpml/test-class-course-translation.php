@@ -553,7 +553,7 @@ class Course_Translation_Test extends \WP_UnitTestCase {
 		add_filter( 'the_title', $title_filter );
 
 		$lesson_updates = 0;
-		$count_updates  = function ( $post_id ) use ( $translated_lesson_id, &$lesson_updates ) {
+		$count_updates  = function ( $post_id ) use ( $translated_lesson_id, &$lesson_updates ): void {
 			if ( $post_id === $translated_lesson_id ) {
 				++$lesson_updates;
 			}

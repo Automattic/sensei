@@ -109,7 +109,7 @@ class Course_Welcome_Test extends \WP_UnitTestCase {
 		$generator = new Course_Welcome( $email_repository );
 
 		$actual_data = [];
-		$filter      = function ( $email, $options ) use ( &$actual_data ) {
+		$filter      = function ( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = [
 				'email'   => $email,
 				'options' => $options,
@@ -178,7 +178,7 @@ class Course_Welcome_Test extends \WP_UnitTestCase {
 		$generator = new Course_Welcome( $email_repository );
 
 		$actual_data = [];
-		$filter      = function ( $email, $options ) use ( &$actual_data ) {
+		$filter      = function ( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = [
 				'email'   => $email,
 				'options' => $options,
@@ -240,7 +240,7 @@ class Course_Welcome_Test extends \WP_UnitTestCase {
 		$generator = new Course_Welcome( $email_repository );
 
 		$actual_data = array();
-		$filter      = function ( $email, $options ) use ( &$actual_data ) {
+		$filter      = function ( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = array(
 				'email'   => $email,
 				'options' => $options,
@@ -274,7 +274,7 @@ class Course_Welcome_Test extends \WP_UnitTestCase {
 		$generator = new Course_Welcome( $email_repository );
 
 		$actual_data = array();
-		$filter      = function ( $email, $options ) use ( &$actual_data ) {
+		$filter      = function ( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = array(
 				'email'   => $email,
 				'options' => $options,
@@ -308,7 +308,7 @@ class Course_Welcome_Test extends \WP_UnitTestCase {
 		$generator = new Course_Welcome( $email_repository );
 
 		$actual_data = array();
-		$filter      = function ( $email, $options ) use ( &$actual_data ) {
+		$filter      = function ( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = array(
 				'email'   => $email,
 				'options' => $options,
@@ -341,7 +341,7 @@ class Course_Welcome_Test extends \WP_UnitTestCase {
 		$generator = new Course_Welcome( $email_repository );
 
 		$actual_data = array();
-		$filter      = function ( $email, $options ) use ( &$actual_data ) {
+		$filter      = function ( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = array(
 				'email'   => $email,
 				'options' => $options,
@@ -374,7 +374,7 @@ class Course_Welcome_Test extends \WP_UnitTestCase {
 		$generator = new Course_Welcome( $email_repository );
 
 		$actual_data = array();
-		$filter      = function ( $email, $options ) use ( &$actual_data ) {
+		$filter      = function ( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = array(
 				'email'   => $email,
 				'options' => $options,
@@ -405,7 +405,7 @@ class Course_Welcome_Test extends \WP_UnitTestCase {
 		$generator = new Course_Welcome( $email_repository );
 
 		$send_count = 0;
-		$filter     = function () use ( &$send_count ) {
+		$filter     = function () use ( &$send_count ): void {
 			++$send_count;
 		};
 		add_filter( 'sensei_email_send', $filter );

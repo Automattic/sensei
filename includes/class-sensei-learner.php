@@ -251,7 +251,7 @@ class Sensei_Learner {
 
 		add_action(
 			'shutdown',
-			function() use ( $args ) {
+			function() use ( $args ): void {
 				global $wpdb;
 
 				// Get progress comments, but the first one, which match the context conditions (they should not exist).

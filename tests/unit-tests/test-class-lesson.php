@@ -1508,7 +1508,7 @@ class Sensei_Class_Lesson_Test extends WP_UnitTestCase {
 		$lesson    = new Sensei_Lesson();
 
 		$events     = [];
-		$log_events = function ( $log_event, $event_name ) use ( &$events ) {
+		$log_events = function ( $log_event, $event_name ) use ( &$events ): void {
 			$events[] = $event_name;
 		};
 

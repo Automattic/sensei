@@ -1024,7 +1024,7 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 		/* Act. */
 		$this->with_failed_insert(
 			$GLOBALS['wpdb']->prefix . $table,
-			function () use ( $quiz_id, $user_id, $question_id ) {
+			function () use ( $quiz_id, $user_id, $question_id ): void {
 				$result = Sensei()->grading->admin_process_grading_submission();
 				ob_start();
 				Sensei()->grading->add_grading_notices();
@@ -1071,7 +1071,7 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 		/* Act. */
 		$this->with_failed_insert(
 			$GLOBALS['wpdb']->prefix . $table,
-			function () use ( $quiz_id, $user_id, $answers, $graded_events ) {
+			function () use ( $quiz_id, $user_id, $answers, $graded_events ): void {
 				$result = Sensei_Grading::grade_quiz_auto( $quiz_id, $answers );
 
 				/* Assert. */
@@ -1136,7 +1136,7 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'lesson',
-			function () use ( $quiz_id, $user_id ) {
+			function () use ( $quiz_id, $user_id ): void {
 				$result = Sensei()->grading->admin_process_grading_submission();
 
 				self::assertFalse( $result, 'Grading must report the failed progress creation.' );
@@ -1175,7 +1175,7 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function () use ( $lesson_id, $quiz_id, $user_id, $question_ids ) {
+			function () use ( $lesson_id, $quiz_id, $user_id, $question_ids ): void {
 				Sensei()->lesson_progress_repository->create( $lesson_id, $user_id );
 				$comments = Sensei()->lesson_progress_repository_factory->create_comments_based_repository()->get( $lesson_id, $user_id );
 				update_comment_meta( $comments->get_id(), 'questions_asked', implode( ',', $question_ids ) );
@@ -1257,7 +1257,7 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function ( $fault ) use ( $data, $user_id ) {
+			function ( $fault ) use ( $data, $user_id ): void {
 				remove_filter( 'query', $fault );
 				Sensei_Utils::user_start_course( $user_id, $data['course_id'] );
 				Sensei_Utils::sensei_start_lesson( $data['lesson_ids'][0], $user_id );
@@ -1265,7 +1265,7 @@ class Sensei_Class_Grading_Test extends WP_UnitTestCase {
 					Sensei()->quiz_progress_repository->create( $data['quiz_ids'][0], $user_id );
 				}
 				add_filter( 'query', $fault );
-				$remove_progress = static function () use ( $data, $user_id ) {
+				$remove_progress = static function () use ( $data, $user_id ): void {
 					$repository = Sensei()->course_progress_repository;
 					$repository->delete( $repository->get( $data['course_id'], $user_id ) );
 				};

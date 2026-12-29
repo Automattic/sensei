@@ -181,7 +181,7 @@ class Migration_Job_Scheduler_Test extends \WP_UnitTestCase {
 		$job_scheduler->register_job( $migration_job );
 
 		$has_logged_event = false;
-		$sensei_log_event = function ( $log_event, $event_name ) use ( &$has_logged_event ) {
+		$sensei_log_event = function ( $log_event, $event_name ) use ( &$has_logged_event ): void {
 			if ( 'hpps_migration_complete' === $event_name ) {
 				$has_logged_event = true;
 			}

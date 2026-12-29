@@ -94,7 +94,7 @@ class Course_Created_Test extends \WP_UnitTestCase {
 		$generator        = new Course_Created( $email_repository );
 
 		$actual_data = [];
-		$filter      = function( $email, $options ) use ( &$actual_data ) {
+		$filter      = function( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = [
 				'email'   => $email,
 				'options' => $options,

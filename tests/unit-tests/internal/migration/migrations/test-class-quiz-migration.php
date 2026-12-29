@@ -306,7 +306,7 @@ class Quiz_Migration_Test extends \WP_UnitTestCase {
 
 		$this->with_failed_insert(
 			$wpdb->prefix . $table,
-			function () {
+			function (): void {
 				$this->migration->run( false );
 			}
 		);

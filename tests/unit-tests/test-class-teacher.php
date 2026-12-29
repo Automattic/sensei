@@ -729,7 +729,7 @@ AND comments.comment_type = 'sensei_course_status'";
 
 		// Stands in for Two Factor, which shows its code screen from a later `wp_login` handler.
 		$later_login_handler_ran = false;
-		$later_login_handler     = function () use ( &$later_login_handler_ran ) {
+		$later_login_handler     = function () use ( &$later_login_handler_ran ): void {
 			$later_login_handler_ran = true;
 		};
 		add_action( 'wp_login', $later_login_handler, PHP_INT_MAX );

@@ -207,7 +207,7 @@ class Sensei_Tour {
 	public function get_course_lesson_tour_enqueue_callback( $post_type, $handle ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Retained for backward compatibility.
 		_deprecated_function( __METHOD__, '4.26.3' );
 
-		return static function () {
+		return static function (): void {
 		};
 	}
 }
