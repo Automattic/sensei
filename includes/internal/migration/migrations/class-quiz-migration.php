@@ -467,7 +467,7 @@ class Quiz_Migration extends Migration_Abstract {
 	private function get_insert_query( string $table, array $columns, array $values ): string {
 		global $wpdb;
 		$table      = $wpdb->prefix . $table;
-		$column_sql = implode( ',', array_map( fn( $column ) => "`$column`", array_keys( $columns ) ) );
+		$column_sql = implode( ',', array_map( fn( $column ): string => "`$column`", array_keys( $columns ) ) );
 		$value_sql  = $this->generate_column_clauses( $columns, $values );
 		return "INSERT IGNORE INTO $table ($column_sql) VALUES $value_sql;"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, -- $insert_query is hardcoded, $value_sql is already escaped.
 	}

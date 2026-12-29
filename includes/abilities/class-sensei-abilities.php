@@ -1089,7 +1089,7 @@ class Sensei_Abilities {
 			$enrolled_ids  = array_values(
 				array_filter(
 					$enrolled_ids,
-					static fn( $user_id ) => self::resolve_progress_status( (int) $user_id, $course_id ) === $target_status
+					static fn( $user_id ): bool => self::resolve_progress_status( (int) $user_id, $course_id ) === $target_status
 				)
 			);
 		}

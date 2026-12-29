@@ -625,7 +625,7 @@ class Quiz_Submission_Validation_Test extends \WP_UnitTestCase {
 		}
 
 		return array_map(
-			fn ( Validation_Error $error ) => $error->get_message(),
+			fn ( Validation_Error $error ): string => $error->get_message(),
 			$errors
 		);
 	}
