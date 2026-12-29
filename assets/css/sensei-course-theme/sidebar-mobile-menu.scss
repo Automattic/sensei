@@ -90,19 +90,8 @@ $breakpoint: 783px;
 			top: unset;
 		}
 
-		// Focus mode animates all properties. Hide controls immediately on close.
-		&.single-lesson &__sidebar,
-		&.single-lesson .wp-block-sensei-lms-exit-course {
-			transition-property: opacity;
-		}
-
 		&:not(&--sidebar-open) &__sidebar {
 			opacity: 0;
-		}
-
-		&.single-lesson:not(&--sidebar-open) &__sidebar,
-		&.single-lesson:not(&--sidebar-open) .wp-block-sensei-lms-exit-course {
-			visibility: hidden;
 		}
 	}
 }

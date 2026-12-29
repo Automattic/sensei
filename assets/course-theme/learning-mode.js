@@ -65,30 +65,40 @@ domReady( () => {
 	const lesson = document.querySelector(
 		'.sensei-course-theme__main-content'
 	);
-	const exit = document.querySelector( '.wp-block-sensei-lms-exit-course a' );
+	const exit = document.querySelector( '.wp-block-sensei-lms-exit-course' );
 
 	setSidebarOpen = ( open ) => {
 		const active = toggle.ownerDocument.activeElement;
 		const wasOpen = document.body.classList.contains( sidebarOpenClass );
+		const closed = mobile.matches && ! open;
 		document.body.classList.toggle( sidebarOpenClass, open );
 		toggle.setAttribute( 'aria-expanded', String( open ) );
+		sidebar.toggleAttribute( 'inert', closed );
+		exit?.toggleAttribute( 'inert', closed );
 		lesson?.toggleAttribute( 'inert', open );
 
 		// A breakpoint change can hide the control that currently has focus.
 		if ( ! mobile.matches ) {
-			if ( active === toggle ) {
-				exit?.focus();
+			// Chrome can clear focus before the media query listener runs.
+			if (
+				active === toggle ||
+				( wasOpen && active === document.body )
+			) {
+				exit?.querySelector( 'a' )?.focus();
 			}
 		} else if (
 			open ||
 			wasOpen ||
 			sidebar.contains( active ) ||
-			active === exit
+			exit?.contains( active )
 		) {
 			toggle.focus();
 		}
 	};
 
+	if ( mobile.matches ) {
+		setSidebarOpen( false );
+	}
 	mobile.addEventListener( 'change', () => setSidebarOpen( false ) );
 
 	document.addEventListener( 'keydown', ( event ) => {
