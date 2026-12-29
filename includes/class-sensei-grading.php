@@ -1279,6 +1279,78 @@ class Sensei_Grading {
 	}
 
 	/**
+	 * Check whether an auto-graded answer is correct, independent of the points awarded.
+	 *
+	 * A correct answer to a zero-grade question earns no points, so correctness
+	 * cannot be derived from the awarded grade alone.
+	 *
+	 * @since $next-version$
+	 *
+	 * @param int    $question_id   Question ID.
+	 * @param string $question_type Question type.
+	 * @param mixed  $answer        Learner's answer.
+	 * @return bool Whether the answer is correct. False for question types that are not auto-graded.
+	 */
+	public static function is_answer_correct( $question_id, $question_type, $answer ) {
+		if ( 'multiple-choice' === $question_type || 'boolean' === $question_type ) {
+			$right_answer = (array) get_post_meta( $question_id, '_question_right_answer', true );
+			$answer       = (array) wp_unslash( $answer );
+
+			if ( count( $right_answer ) !== count( $answer ) ) {
+				return false;
+			}
+
+			foreach ( $answer as $check_answer ) {
+				// phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict -- Mirrors the loose comparison previously used when grading.
+				if ( ! in_array( $check_answer, $right_answer ) ) {
+					return false;
+				}
+			}
+
+			// Repeating one right answer must not stand in for the others.
+			return ! array_diff( $right_answer, $answer );
+		}
+
+		if ( 'gap-fill' === $question_type ) {
+			$right_answer  = get_post_meta( $question_id, '_question_right_answer', true );
+			$gapfill_array = is_string( $right_answer ) ? explode( '||', $right_answer ) : array();
+
+			if ( ! isset( $gapfill_array[1] ) || ! is_scalar( $answer ) ) {
+				return false;
+			}
+
+			$user_answer = (string) wp_unslash( $answer );
+
+			/**
+			 * Filter whether gap-fill answers are graded case sensitively.
+			 *
+			 * @since 3.0.0
+			 *
+			 * @hook sensei_gap_fill_case_sensitive_grading
+			 *
+			 * @param {bool} $do_case_sensitive_comparison Whether to do a case sensitive comparison. Default false.
+			 *
+			 * @return {bool} Whether to do a case sensitive comparison.
+			 */
+			$do_case_sensitive_comparison = apply_filters( 'sensei_gap_fill_case_sensitive_grading', false );
+
+			$regex_modifier = '';
+			if ( $do_case_sensitive_comparison ) {
+				$is_exact_answer_match = trim( $gapfill_array[1] ) === trim( $user_answer );
+			} else {
+				$is_exact_answer_match = strtolower( trim( $gapfill_array[1] ) ) === strtolower( trim( $user_answer ) );
+				$regex_modifier        = 'i';
+			}
+
+			$regex_answer_check = '/' . addcslashes( $gapfill_array[1], '/' ) . '/' . $regex_modifier;
+
+			return $is_exact_answer_match || 1 === @preg_match( $regex_answer_check, $user_answer );
+		}
+
+		return false;
+	}
+
+	/**
 	 * Grade question automatically
 	 *
 	 * This function checks the question type and then grades it accordingly.
@@ -1332,33 +1404,10 @@ class Sensei_Grading {
 		}
 
 		// auto grading core
-		if ( in_array( $question_type, array( 'multiple-choice', 'boolean' ) ) ) {
-
-			$right_answer = (array) get_post_meta( $question_id, '_question_right_answer', true );
-
-			$answer = wp_unslash( $answer );
-			$answer = (array) $answer;
-			if ( is_array( $right_answer ) && count( $right_answer ) == count( $answer ) ) {
-				// Loop through all answers ensure none are 'missing'
-				$all_correct = true;
-				foreach ( $answer as $check_answer ) {
-					if ( ! in_array( $check_answer, $right_answer ) ) {
-						$all_correct = false;
-					}
-				}
-				// Repeating one right answer must not stand in for the others.
-				if ( $all_correct && array_diff( $right_answer, $answer ) ) {
-					$all_correct = false;
-				}
-				// If all correct then grade
-				if ( $all_correct ) {
-					$question_grade = Sensei()->question->get_question_grade( $question_id );
-				}
+		if ( in_array( $question_type, array( 'multiple-choice', 'boolean', 'gap-fill' ), true ) ) {
+			if ( self::is_answer_correct( $question_id, $question_type, $answer ) ) {
+				$question_grade = Sensei()->question->get_question_grade( $question_id );
 			}
-		} elseif ( 'gap-fill' == $question_type ) {
-
-			$question_grade = self::grade_gap_fill_question( $question_id, $answer );
-
 		} else {
 
 			/**
@@ -1392,41 +1441,7 @@ class Sensei_Grading {
 	 * @return bool | int false or the grade given to the user answer
 	 */
 	public static function grade_gap_fill_question( $question_id, $user_answer ) {
-
-		$right_answer  = get_post_meta( $question_id, '_question_right_answer', true );
-		$gapfill_array = explode( '||', $right_answer );
-
-		$user_answer = wp_unslash( $user_answer );
-
-		/**
-		 * case sensitive grading filter
-		 *
-		 * alter the value simply use this code in your plugin or the themes functions.php
-		 * add_filter( 'sensei_gap_fill_case_sensitive_grading','__return_true' );
-		 *
-		 * @since 1.9.0
-		 *
-		 * @hook sensei_gap_fill_case_sensitive_grading
-		 *
-		 * @param {bool} $do_case_sensitive_comparison Whether to do case sensitive comparison or not, default false.
-		 * @return {bool} Filtered value.
-		 */
-		$do_case_sensitive_comparison = apply_filters( 'sensei_gap_fill_case_sensitive_grading', false );
-
-		$regex_modifier = '';
-		if ( $do_case_sensitive_comparison ) {
-			$is_exact_answer_match = trim( $user_answer ) === trim( $gapfill_array[1] );
-		} else {
-			$is_exact_answer_match = trim( strtolower( $user_answer ) ) === trim( strtolower( $gapfill_array[1] ) );
-			$regex_modifier        = 'i';
-		}
-
-		$regex_answer_check = '/' . addcslashes( $gapfill_array[1], '/' ) . '/' . $regex_modifier;
-
-		if (
-			$is_exact_answer_match
-			|| 1 === @preg_match( $regex_answer_check, $user_answer )
-		) {
+		if ( self::is_answer_correct( $question_id, 'gap-fill', $user_answer ) ) {
 			return Sensei()->question->get_question_grade( $question_id );
 		}
 
