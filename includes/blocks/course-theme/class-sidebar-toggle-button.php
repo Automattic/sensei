@@ -61,9 +61,9 @@ class Sidebar_Toggle_Button {
 			]
 		);
 		return sprintf(
-			'<button %s onclick="sensei.courseTheme.toggleSidebar()" title="%s">%s</button>',
+			'<button %s type="button" aria-expanded="false" onclick="sensei.courseTheme.toggleSidebar()" title="%s">%s</button>',
 			$wrapper_attr,
-			$label,
+			esc_attr( $label ),
 			$icon
 		);
 	}
