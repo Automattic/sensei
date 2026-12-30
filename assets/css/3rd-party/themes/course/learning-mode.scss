@@ -149,6 +149,21 @@ body {
 }
 
 // Video Container
+@media screen and (max-width: $break-medium) {
+
+	.sensei-course-theme:is(.sensei-video, .sensei-video-full) {
+
+		.sensei-course-theme-lesson-video {
+			// These templates have no horizontal padding to offset.
+			margin-inline: 0;
+
+			.wp-block-video video {
+				box-sizing: border-box;
+			}
+		}
+	}
+}
+
 .sensei-course-theme .sensei-course-theme__video-container::after {
 	--sensei-lm-sidebar-width: 290px;
 }
