@@ -1,4 +1,4 @@
 Significance: patch
 Type: fixed
 
-Fix clipped mobile video controls in the Video and Large Video Learning Mode templates with the Course theme.
+Fix clipped mobile video controls, player sizing, and borders in Learning Mode.

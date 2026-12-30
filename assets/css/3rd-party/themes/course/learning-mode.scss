@@ -21,7 +21,8 @@ body {
 }
 
 .has-global-padding {
-	padding: 0;
+	--sensei-lm-content-padding: 0px;
+	padding: 0 var(--sensei-lm-content-padding);
 }
 
 
@@ -47,6 +48,10 @@ body {
 
 	.wp-block-video {
 		line-height: 0;
+
+		video {
+			box-sizing: border-box;
+		}
 	}
 }
 
@@ -149,28 +154,19 @@ body {
 }
 
 // Video Container
-@media screen and (max-width: $break-medium) {
-
-	.sensei-course-theme:is(.sensei-video, .sensei-video-full) {
-
-		.sensei-course-theme-lesson-video {
-			// These templates have no horizontal padding to offset.
-			margin-inline: 0;
-
-			.wp-block-video video {
-				box-sizing: border-box;
-			}
-		}
-	}
+.sensei-course-theme:is(.sensei-video, .sensei-video-full) .sensei-course-theme-lesson-video .wp-block-video video {
+	border: 0;
+	border-radius: 0;
 }
 
 .sensei-course-theme .sensei-course-theme__video-container::after {
 	--sensei-lm-sidebar-width: 290px;
 }
 
-.sensei-course-theme .sensei-course-theme__video-container .sensei-course-theme-lesson-video .wp-block-video {
+.sensei-course-theme.sensei-video .sensei-course-theme-lesson-video .wp-block-video {
 	border: 1px solid var(--wp--preset--color--primary);
-	border-radius: 3px;
+	border-radius: 4px;
+	overflow: hidden;
 }
 
 .sensei-course-theme .sensei-course-theme__video-container .sensei-course-theme-course-progress {
