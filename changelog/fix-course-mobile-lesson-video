@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix clipped mobile video controls, player sizing, and borders in Learning Mode.

@@ -23,6 +23,7 @@
 	}
 
 	@media screen and (max-width: (782px)) {
-		margin: 0 calc(-1 * var(--content-padding));
+		// Only offset padding inherited from the lesson content container.
+		margin-inline: calc(-1 * var(--sensei-lm-content-padding, 0px));
 	}
 }
