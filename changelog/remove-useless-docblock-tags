@@ -1,0 +1,4 @@
+Significance: patch
+Type: development
+
+Remove docblock tags that only repeat native types or parameter names.
