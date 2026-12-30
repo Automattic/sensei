@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix the quiz still showing only the set number of questions after Random Question Order is turned off.
