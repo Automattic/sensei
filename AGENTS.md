@@ -15,7 +15,7 @@ Apply them to code you add. Do not rewrite surrounding code to match.
 
 ## Repository skills
 - Shared skills live in `.agents/skills/`; `.claude/skills/` contains symlinks to the same directories for Claude Code.
-- When creating, opening, drafting, or updating a PR, follow `.agents/skills/pull-request/SKILL.md`. Monitor CI or fix failures only when the developer requests that level of follow-up.
+- When creating, opening, drafting, or updating a PR, follow `.agents/skills/pull-request/SKILL.md`.
 - For agent-driven UI or E2E verification, including targeted Playwright runs, read `.agents/skills/e2e-testing/SKILL.md` and follow its coverage requirements.
 - To smoke test Sensei's core flows, independent of any diff, read `.agents/skills/smoke-testing/SKILL.md`.
 

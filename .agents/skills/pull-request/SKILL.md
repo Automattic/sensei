@@ -143,7 +143,6 @@ git push -u origin <branch>
 gh pr create --base trunk --head <branch> --title "<title>" --body-file <body-file> --assignee "@me"
 ```
 
-Add `--draft` only when requested.
 Capture the PR URL and number. Assign the selected milestone and any labels
 identified above with `gh pr edit`.
 
