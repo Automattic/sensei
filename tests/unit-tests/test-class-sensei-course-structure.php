@@ -2302,6 +2302,40 @@ class Sensei_Course_Structure_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A quiz created for a new lesson has the default options, so later partial updates keep them.
+	 *
+	 * @covers Sensei_Course_Structure::save
+	 * @covers Sensei_Lesson_Quiz_Saver::get_default_quiz_meta
+	 */
+	public function testSave_WithNewLesson_CreatesQuizWithDefaultOptions() {
+		/* Arrange. */
+		$this->login_as_teacher();
+
+		$course_id        = $this->factory->course->create();
+		$course_structure = Sensei_Course_Structure::instance( $course_id );
+
+		/* Act. */
+		$course_structure->save(
+			array(
+				array(
+					'type'  => 'lesson',
+					'title' => 'New lesson',
+				),
+			)
+		);
+
+		/* Assert. */
+		$lesson_id = $course_structure->get( 'edit' )[0]['id'];
+		$quiz      = get_post( Sensei()->lesson->lesson_quizzes( $lesson_id, 'any' ) );
+		$options   = ( new Sensei_Lesson_Quiz_Saver() )->get_options_for_update( $quiz, array() );
+
+		$this->assertTrue( $options['auto_grade'] );
+		$this->assertTrue( $options['allow_retakes'] );
+		$this->assertSame( 100, $options['quiz_passmark'] );
+		$this->assertNull( $options['failed_indicate_incorrect'], 'Tri-state options should stay unset.' );
+	}
+
+	/**
 	 * A module id deleted by a teacher change is authorized against the module `lastTitle` resolves to.
 	 *
 	 * @covers Sensei_Course_Structure::can_current_user_save
