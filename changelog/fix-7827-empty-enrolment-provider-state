@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Prevent empty course enrolment provider state from being stored in user meta.

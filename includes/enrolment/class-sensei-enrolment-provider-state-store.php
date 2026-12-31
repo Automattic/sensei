@@ -93,6 +93,7 @@ class Sensei_Enrolment_Provider_State_Store implements JsonSerializable {
 		}
 
 		$provider_states = [];
+		$has_empty_state = false;
 		foreach ( $json_arr as $course_id => $providers ) {
 			if ( ! is_numeric( $course_id ) ) {
 				continue;
@@ -107,11 +108,19 @@ class Sensei_Enrolment_Provider_State_Store implements JsonSerializable {
 					continue;
 				}
 
+				if ( ! $provider_state_data->has_data() ) {
+					$has_empty_state = true;
+				}
+
 				$provider_states[ $course_id ][ $provider_id ] = $provider_state_data;
 			}
 		}
 
 		$this->set_provider_states( $provider_states );
+
+		if ( $has_empty_state ) {
+			$this->set_has_changed( true );
+		}
 	}
 
 	#[\ReturnTypeWillChange]
@@ -206,7 +215,16 @@ class Sensei_Enrolment_Provider_State_Store implements JsonSerializable {
 			return true;
 		}
 
-		$result = update_user_meta( $this->get_user_id(), self::get_provider_state_store_meta_key(), wp_slash( wp_json_encode( $this ) ) );
+		$data = $this->jsonSerialize();
+
+		if ( empty( $data ) ) {
+			delete_user_meta( $this->get_user_id(), self::get_provider_state_store_meta_key() );
+			$this->set_has_changed( false );
+
+			return true;
+		}
+
+		$result = update_user_meta( $this->get_user_id(), self::get_provider_state_store_meta_key(), wp_slash( wp_json_encode( $data ) ) );
 
 		if ( ! $result || is_wp_error( $result ) ) {
 			return false;

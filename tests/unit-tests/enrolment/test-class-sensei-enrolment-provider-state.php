@@ -95,6 +95,66 @@ class Sensei_Enrolment_Provider_State_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that provider state containing only empty values reports no data.
+	 *
+	 * @covers Sensei_Enrolment_Provider_State::has_data
+	 * @dataProvider empty_provider_data
+	 *
+	 * @param array $provider_data Provider data containing only empty values.
+	 */
+	public function testHasData_EmptyValuesGiven_ReturnsFalse( $provider_data ) {
+		$state_store = Sensei_Enrolment_Provider_State_Store::get( 0 );
+
+		$state = Sensei_Enrolment_Provider_State::from_array( $state_store, $provider_data );
+
+		$this->assertFalse( $state->has_data() );
+	}
+
+	/**
+	 * Provider data containing only empty values.
+	 *
+	 * @return array
+	 */
+	public function empty_provider_data() {
+		return array(
+			'false value'        => array( array( 'enrolment_status' => false ) ),
+			'empty array value'  => array( array( 'enrolment_groups_status' => array() ) ),
+			'nested empty array' => array( array( 'nested' => array( 'inner' => array() ) ) ),
+			'empty string'       => array( array( 'note' => '' ) ),
+		);
+	}
+
+	/**
+	 * Tests that provider state with meaningful values reports data.
+	 *
+	 * @covers Sensei_Enrolment_Provider_State::has_data
+	 * @dataProvider meaningful_provider_data
+	 *
+	 * @param array $provider_data Provider data containing meaningful values.
+	 */
+	public function testHasData_MeaningfulValuesGiven_ReturnsTrue( $provider_data ) {
+		$state_store = Sensei_Enrolment_Provider_State_Store::get( 0 );
+
+		$state = Sensei_Enrolment_Provider_State::from_array( $state_store, $provider_data );
+
+		$this->assertTrue( $state->has_data() );
+	}
+
+	/**
+	 * Provider data containing meaningful values.
+	 *
+	 * @return array
+	 */
+	public function meaningful_provider_data() {
+		return array(
+			'true value'            => array( array( 'enrolment_status' => true ) ),
+			'non-empty array value' => array( array( 'enrolment_groups_status' => array( 1 ) ) ),
+			'nested meaningful'     => array( array( 'nested' => array( 'inner' => 'value' ) ) ),
+			'zero value'            => array( array( 'count' => 0 ) ),
+		);
+	}
+
+	/**
 	 * Tests to ensure the enrolment status can be cleared.
 	 */
 	public function testClearStoredValue() {

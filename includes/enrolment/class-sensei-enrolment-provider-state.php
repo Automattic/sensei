@@ -132,17 +132,18 @@ class Sensei_Enrolment_Provider_State implements JsonSerializable {
 	 * @param mixed  $value Value to set.
 	 */
 	public function set_stored_value( $key, $value ) {
-		if (
-			! isset( $this->provider_data[ $key ] )
-			|| $value !== $this->provider_data[ $key ]
-		) {
-			$this->state_store->set_has_changed( true );
-		}
+		$previous_data = $this->has_data() ? $this->provider_data : array();
 
 		if ( null === $value ) {
 			unset( $this->provider_data[ $key ] );
 		} else {
 			$this->provider_data[ $key ] = self::sanitize_data( $value );
+		}
+
+		$current_data = $this->has_data() ? $this->provider_data : array();
+
+		if ( $previous_data !== $current_data ) {
+			$this->state_store->set_has_changed( true );
 		}
 	}
 
@@ -164,6 +165,27 @@ class Sensei_Enrolment_Provider_State implements JsonSerializable {
 	 * @return bool
 	 */
 	public function has_data() {
-		return ! empty( $this->provider_data );
+		return self::contains_data( $this->provider_data );
+	}
+
+	/**
+	 * Check whether a value contains data worth persisting.
+	 *
+	 * @param mixed $value Value to check.
+	 *
+	 * @return bool
+	 */
+	private static function contains_data( $value ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $item ) {
+				if ( self::contains_data( $item ) ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return null !== $value && false !== $value && '' !== $value;
 	}
 }
