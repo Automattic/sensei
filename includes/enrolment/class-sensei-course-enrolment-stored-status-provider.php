@@ -83,7 +83,10 @@ abstract class Sensei_Course_Enrolment_Stored_Status_Provider implements Sensei_
 		// Check if the initial enrolment state hasn't been set yet.
 		if ( null === $is_enrolled ) {
 			$is_enrolled = $this->get_initial_enrolment_status( $user_id, $course_id );
-			$this->set_enrolment_status( $user_id, $course_id, $is_enrolled );
+
+			if ( $is_enrolled ) {
+				$this->set_enrolment_status( $user_id, $course_id, true );
+			}
 		}
 
 		return $is_enrolled;
