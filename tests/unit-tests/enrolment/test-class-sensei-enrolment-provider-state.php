@@ -117,7 +117,6 @@ class Sensei_Enrolment_Provider_State_Test extends WP_UnitTestCase {
 	 */
 	public function empty_provider_data() {
 		return array(
-			'false value'        => array( array( 'enrolment_status' => false ) ),
 			'empty array value'  => array( array( 'enrolment_groups_status' => array() ) ),
 			'nested empty array' => array( array( 'nested' => array( 'inner' => array() ) ) ),
 			'empty string'       => array( array( 'note' => '' ) ),
@@ -147,10 +146,11 @@ class Sensei_Enrolment_Provider_State_Test extends WP_UnitTestCase {
 	 */
 	public function meaningful_provider_data() {
 		return array(
-			'true value'            => array( array( 'enrolment_status' => true ) ),
-			'non-empty array value' => array( array( 'enrolment_groups_status' => array( 1 ) ) ),
-			'nested meaningful'     => array( array( 'nested' => array( 'inner' => 'value' ) ) ),
-			'zero value'            => array( array( 'count' => 0 ) ),
+			'true value'             => array( array( 'enrolment_status' => true ) ),
+			'false migration marker' => array( array( 'legacy_manual' => false ) ),
+			'non-empty array value'  => array( array( 'enrolment_groups_status' => array( 1 ) ) ),
+			'nested meaningful'      => array( array( 'nested' => array( 'inner' => 'value' ) ) ),
+			'zero value'             => array( array( 'count' => 0 ) ),
 		);
 	}
 

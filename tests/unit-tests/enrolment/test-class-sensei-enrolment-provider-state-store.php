@@ -102,14 +102,13 @@ class Sensei_Enrolment_Provider_State_Store_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests that provider states containing only empty values are excluded from serialization.
+	 * Tests that provider states containing only empty arrays are excluded from serialization.
 	 *
 	 * @covers Sensei_Enrolment_Provider_State_Store::jsonSerialize
 	 */
-	public function testJsonSerialize_OnlyEmptyProviderStateValuesGiven_ExcludesProviderStates() {
+	public function testJsonSerialize_EmptyArrayProviderStateValueGiven_ExcludesProviderState() {
 		$data = array(
 			1 => array(
-				'manual'         => array( 'enrolment_status' => false ),
 				'student-groups' => array( 'enrolment_groups_status' => array() ),
 			),
 		);
@@ -117,6 +116,23 @@ class Sensei_Enrolment_Provider_State_Store_Test extends WP_UnitTestCase {
 		$state_store = $this->getStateStoreFromJSON( \wp_json_encode( $data ) );
 
 		$this->assertSame( '[]', \wp_json_encode( $state_store ) );
+	}
+
+	/**
+	 * Tests that false provider state values are preserved during serialization.
+	 *
+	 * @covers Sensei_Enrolment_Provider_State_Store::jsonSerialize
+	 */
+	public function testJsonSerialize_FalseProviderStateValueGiven_PreservesProviderState() {
+		$data = array(
+			1 => array(
+				'manual' => array( 'legacy_manual' => false ),
+			),
+		);
+
+		$state_store = $this->getStateStoreFromJSON( \wp_json_encode( $data ) );
+
+		$this->assertSame( \wp_json_encode( $data ), \wp_json_encode( $state_store ) );
 	}
 
 	/**
@@ -131,7 +147,6 @@ class Sensei_Enrolment_Provider_State_Store_Test extends WP_UnitTestCase {
 		$state_store = Sensei_Enrolment_Provider_State_Store::get( $student_id );
 
 		$provider_state = $state_store->get_provider_state( $provider, $course_id );
-		$provider_state->set_stored_value( Sensei_Course_Enrolment_Stored_Status_Provider::DATA_KEY_ENROLMENT_STATUS, false );
 		$provider_state->set_stored_value( 'enrolment_groups_status', array() );
 		$provider_state->save();
 
@@ -153,7 +168,7 @@ class Sensei_Enrolment_Provider_State_Store_Test extends WP_UnitTestCase {
 		$provider_state = $state_store->get_provider_state( $provider, $course_id );
 		$provider_state->set_stored_value( Sensei_Course_Enrolment_Stored_Status_Provider::DATA_KEY_ENROLMENT_STATUS, true );
 		$provider_state->save();
-		$provider_state->set_stored_value( Sensei_Course_Enrolment_Stored_Status_Provider::DATA_KEY_ENROLMENT_STATUS, false );
+		$provider_state->set_stored_value( Sensei_Course_Enrolment_Stored_Status_Provider::DATA_KEY_ENROLMENT_STATUS, null );
 		$provider_state->save();
 
 		$persisted_set = get_user_meta( $student_id, Sensei_Enrolment_Provider_State_Store::get_provider_state_store_meta_key(), true );
@@ -168,7 +183,7 @@ class Sensei_Enrolment_Provider_State_Store_Test extends WP_UnitTestCase {
 	public function testRestoreFromJson_OnlyEmptyProviderStateValuesGiven_ClearsUserMetaOnPersist() {
 		$student_id = $this->createStandardStudent();
 		$meta_key   = Sensei_Enrolment_Provider_State_Store::get_provider_state_store_meta_key();
-		update_user_meta( $student_id, $meta_key, '{"1":{"manual":{"enrolment_status":false},"student-groups":{"enrolment_groups_status":[]}}}' );
+		update_user_meta( $student_id, $meta_key, '{"1":{"student-groups":{"enrolment_groups_status":[]}}}' );
 
 		Sensei_Enrolment_Provider_State_Store::get( $student_id );
 		Sensei_Enrolment_Provider_State_Store::persist_all();

@@ -169,6 +169,45 @@ class Sensei_Course_Manual_Enrolment_Provider_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that a false legacy migration marker persists and is not checked again after reload.
+	 */
+	public function testIsEnrolled_LegacyFilterReturnsFalse_MigrationMarkerPersistsAcrossReload() {
+		$provider   = $this->getManualEnrolmentProvider();
+		$course_id  = $this->getSimpleCourseId();
+		$student_id = $this->getStandardStudentUserId();
+
+		$this->legacyEnrolStudentStartCourseProgress( $student_id, $course_id );
+		$this->simulateUpgradingFromSensei2ToSensei3();
+
+		$filter_calls  = 0;
+		$legacy_filter = static function () use ( &$filter_calls ) {
+			++$filter_calls;
+
+			return false;
+		};
+
+		add_filter( 'sensei_is_legacy_enrolled', $legacy_filter );
+
+		try {
+			Sensei_Enrolment_Provider_State_Store::reset();
+			$first_result = $provider->is_enrolled( $student_id, $course_id );
+
+			Sensei_Enrolment_Provider_State_Store::reset();
+			$second_result    = $provider->is_enrolled( $student_id, $course_id );
+			$provider_state   = Sensei_Course_Enrolment::get_course_instance( $course_id )->get_provider_state( $provider, $student_id );
+			$migration_marker = $provider_state->get_stored_value( Sensei_Course_Manual_Enrolment_Provider::DATA_KEY_LEGACY_MIGRATION );
+		} finally {
+			remove_filter( 'sensei_is_legacy_enrolled', $legacy_filter );
+			Sensei_Enrolment_Provider_State_Store::reset();
+		}
+
+		self::assertFalse( $first_result, 'The user should not be enrolled when the legacy filter returns false' );
+		self::assertFalse( $second_result, 'The user should not be enrolled after reloading the migration marker' );
+		self::assertSame( 1, $filter_calls, 'Legacy migration should run only once per user and course' );
+		self::assertFalse( $migration_marker, 'The false legacy migration marker should persist' );
+	}
+
+	/**
 	 * Tests to make sure enrolment isn't provided on migration when the user doesn't have course progress.
 	 */
 	public function testIsEnrolledLegacyNoMigrateNoProgress() {

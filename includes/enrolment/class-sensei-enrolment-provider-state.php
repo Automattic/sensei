@@ -186,6 +186,6 @@ class Sensei_Enrolment_Provider_State implements JsonSerializable {
 			return false;
 		}
 
-		return null !== $value && false !== $value && '' !== $value;
+		return null !== $value && '' !== $value;
 	}
 }

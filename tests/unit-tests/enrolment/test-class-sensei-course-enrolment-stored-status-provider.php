@@ -32,6 +32,22 @@ class Sensei_Course_Enrolment_Stored_Status_Provider_Test extends WP_UnitTestCas
 	}
 
 	/**
+	 * Tests that checking enrolment with an initially false provider does not persist provider state.
+	 */
+	public function testIsEnrolled_InitiallyFalseProvider_DoesNotPersistProviderState() {
+		$student_id = $this->getStandardStudentUserId();
+		$course_id  = $this->getSimpleCourseId();
+		$provider   = new Sensei_Test_Enrolment_Provider_Stateful_Initially_False();
+
+		Sensei_Enrolment_Provider_State_Store::reset();
+		$provider->is_enrolled( $student_id, $course_id );
+
+		$persisted_set = get_user_meta( $student_id, Sensei_Enrolment_Provider_State_Store::get_provider_state_store_meta_key(), true );
+		self::assertSame( '', $persisted_set, 'Initial false enrolment should not persist provider state' );
+		Sensei_Enrolment_Provider_State_Store::reset();
+	}
+
+	/**
 	 * Tests to make sure the enrolled status can be cleared.
 	 *
 	 * @covers \Sensei_Course_Enrolment_Stored_Status_Provider::clear_enrolment_status

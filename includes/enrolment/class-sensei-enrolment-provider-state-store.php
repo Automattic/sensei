@@ -224,7 +224,13 @@ class Sensei_Enrolment_Provider_State_Store implements JsonSerializable {
 			return true;
 		}
 
-		$result = update_user_meta( $this->get_user_id(), self::get_provider_state_store_meta_key(), wp_slash( wp_json_encode( $data ) ) );
+		$encoded_data = wp_json_encode( $data );
+
+		if ( false === $encoded_data ) {
+			return false;
+		}
+
+		$result = update_user_meta( $this->get_user_id(), self::get_provider_state_store_meta_key(), wp_slash( $encoded_data ) );
 
 		if ( ! $result || is_wp_error( $result ) ) {
 			return false;
