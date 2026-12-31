@@ -19,10 +19,9 @@ not been specified.
 
 Always use the repository PR template, include a changelog entry or the
 appropriate label, assign a milestone, and accurately report testing.
-A request to open or create a PR authorizes the necessary branch, commit, push,
-and PR creation steps within the requested scope. Proceed to publication unless
-the developer has explicitly required approval first. A request to prepare a
-description or preview authorizes preparing that draft; publish when requested.
+A request to open a PR authorizes preparation within the requested scope.
+Follow the developer's instructions, including limits on commits or pushes.
+For a preview or a preparation-only request, stop after the requested work.
 
 ## 1. Inspect the work and prepare the branch
 
@@ -49,22 +48,22 @@ reuse an appropriate feature branch.
 
 ## 2. Prepare the changelog
 
-`changelogger.yml` requires a changelog change or the `No Changelog` label.
-Check for an existing entry in the committed diff and uncommitted work; ensure
-it describes the intended change rather than assuming any entry is sufficient.
+Follow the changelog policy in `AGENTS.md`. Check the committed diff and
+uncommitted work for an entry that describes the intended change.
 
-- **User-facing change:** reuse a suitable entry or create one, then include it
-  in the commit below:
+For user-facing changes, reuse a suitable entry or create one and include it
+in the commit. For example, for a backwards-compatible bug fix:
 
-  ```bash
-  ./vendor/bin/changelogger add --no-interaction --significance=<patch|minor|major> --type=<type> --entry="<message>"
-  ```
+```bash
+./vendor/bin/changelogger add --no-interaction --significance=patch --type=fixed --entry="<message>"
+```
 
-  Types are defined in `composer.json` under `extra.changelogger.types`. Write
-  one sentence describing the user-facing outcome. Use `patch` / `fixed` for
-  ordinary bug fixes, `minor` for new features, and `major` for breaking changes.
-- **Internal-only change** (tooling, tests, or refactoring with no user-facing
-  effect): omit the entry and apply `No Changelog` when opening the PR.
+Choose the significance and type for the change. Use `minor` for new features
+and `major` for breaking changes. See `extra.changelogger.types` in
+`composer.json`. Describe the outcome in one sentence.
+
+For internal changes with no release-note value, apply `No Changelog` when
+opening the PR.
 
 ## 3. Validate and commit
 
@@ -89,22 +88,33 @@ Fill it for the final change, removing unused placeholders and inapplicable
 sections as directed by the template. Do not maintain a separate body format in
 this skill.
 
-Write Testing Instructions with concrete steps and expected results. Report
-which checks were actually performed and what they showed, including failures,
-pending checks, and checks that could not run. Reuse earlier checks when their
-setup and scope still apply. A draft may be shared while testing is pending;
-expected results in reviewer instructions do not establish that checks passed.
+Write numbered Testing Instructions with manual steps, required setup and
+expected results. Omit the section if there are no meaningful manual checks.
+Report actual validation results and limitations in chat.
 
 Lead with the problem and resulting behavior. Cite only known
 issue references; do not imply that a partial fix resolves the whole issue.
-When including screenshots, upload them to a location GitHub can display;
-local file paths will not render. Report unavailable evidence accurately.
 Determine required labels from `AGENTS.md`.
 
-When the developer explicitly requires approval before publication, present the
-title, filled body, branch and commit, validation results and limitations, and
-applicable metadata, then wait for approval. Otherwise, publish in response to
-the request to open or create the PR.
+### Screenshots
+
+For visual changes, use the repository's local WordPress environment and
+Playwright or an available browser tool. Follow `.agents/skills/e2e-testing/SKILL.md` for setup and browser checks.
+
+Capture **Before** from the PR base and **After** from the final PR head.
+Use isolated checkouts to preserve the developer's working tree. Build the
+assets for each revision and reproduce the same view with matching data,
+user role, viewport, and interaction state. Check that the images show the
+change and contain no private data.
+
+For new UI with no previous view, use one **After** screenshot.
+If GitHub's Artifacts tab is available, use the Screenshots section to
+tell reviewers where to find the images and remove the empty table.
+Otherwise, embed the images in the PR description using URLs GitHub can display.
+
+If capture or upload is blocked, explain what is missing in chat and give the
+developer the local image paths when available and steps to reproduce the view.
+Remove empty placeholders from the PR body.
 
 ## 5. Publish and assign metadata
 
@@ -112,6 +122,17 @@ Every PR needs a milestone (`pr-validation.yml`). Use the next shipping mileston
 the lowest-versioned open release milestone. Compare versions numerically rather
 than lexically. If none is available, report the missing milestone as a blocker
 instead of inventing one.
+
+### Approval
+
+Before pushing the branch or opening the PR, show the developer the branch,
+commit, change summary, validation results and limitations, proposed title
+and body, and applicable metadata, including labels and milestone.
+
+If the developer or applicable instructions require approval, wait for the
+developer's explicit approval of this specific PR before pushing or opening
+it. In that case, the initial request to open a PR is not approval. Otherwise,
+proceed with the requested publication.
 
 Check whether a PR already exists for this branch; update it instead of creating
 a duplicate. Save the body to a temporary file with actual newlines. Push the
@@ -122,15 +143,44 @@ git push -u origin <branch>
 gh pr create --base trunk --head <branch> --title "<title>" --body-file <body-file> --assignee "@me"
 ```
 
-Choose draft status according to the developer's workflow and the PR's readiness.
 Capture the PR URL and number. Assign the selected milestone and any labels
 identified above with `gh pr edit`.
 
+After opening the PR, publish the labeled screenshots to the **Artifacts**
+tab if available. Verify that each image renders there. If publishing fails,
+use the PR description as the fallback and report the failure to the developer.
+
 ## 6. Report the result
 
-Return the PR URL and summarize the testing actually performed. If reporting
-CI status, associate it with the current PR head and distinguish passed,
-pending, failed, skipped, and unavailable checks. Earlier commits' results
-do not validate new code.
+CI follow-up applies only to this PR. The developer can request it before or
+after publication. Follow the requested level of support and any stricter
+approval or push restrictions. A CI request alone does not authorize opening
+or merging a PR.
+
+- **Open a PR** — Check CI status once for the current head and report it.
+  If checks have yet to appear, say so. Finish without polling, rerunning
+  jobs, or making fixes.
+- **Monitor CI** — Wait for checks to finish, inspect failed job logs, and
+  report the cause or what remains unclear. Leave reruns and fixes to the
+  developer unless separately authorized.
+- **Fix CI failures** — Monitor CI and fix failures caused by this PR.
+  Follow the repository's validation and commit rules, push only the relevant
+  fixes to the same branch, and verify the checks on the new head.
+
+For monitoring or fixes, use `gh pr view <PR_NUMBER> --json headRefOid,statusCheckRollup`
+and `gh pr checks <PR_NUMBER>`. Check at bounded intervals and inspect failures
+with `gh run view <RUN_ID> --log-failed`. Track the latest attempt for each check
+on the current head. Report stalled checks, missing permissions, and unrelated
+failures with links to the affected runs.
+
+For requested fixes, allow at most **two repair attempts per PR** across all
+jobs and follow-up requests. Count each pushed fix or rerun as one attempt.
+Rerun a clearly transient failure at most once. Stop sooner if a fix would
+expand the scope, change expected behavior or test expectations, or weaken a
+check. Explain the blocker and ask for direction. Report any remaining failures
+after the second attempt.
+
+Return the PR URL, current head, CI status, validation results, and any
+remaining blockers in chat.
 
 Merge only when separately requested.
