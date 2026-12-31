@@ -10,7 +10,7 @@
  * @author      Automattic
  * @package     Sensei
  * @category    Templates
- * @version     3.1.0
+ * @version     $$next-version$$
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -115,9 +115,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<?php
 							while ( sensei_module_has_lessons() ) :
 								the_post();
+
+								// Lesson image, when "Course Lesson Images" is enabled in the settings.
+								$sensei_lesson_thumbnail = Sensei()->lesson->lesson_image( get_the_ID() );
+
+								// The image markup is wrapped in a link even when there is no image, so skip it in that case.
+								if ( false === strpos( $sensei_lesson_thumbnail, '<img' ) ) {
+									$sensei_lesson_thumbnail = '';
+								}
 								?>
 
-								<li class="<?php sensei_the_lesson_status_class(); ?>">
+								<li class="<?php sensei_the_lesson_status_class(); ?><?php echo $sensei_lesson_thumbnail ? ' has-lesson-thumbnail' : ''; ?>">
+
+									<?php if ( $sensei_lesson_thumbnail ) : ?>
+										<span class="lesson-thumbnail"><?php echo wp_kses_post( $sensei_lesson_thumbnail ); ?></span>
+									<?php endif; ?>
 
 									<a href="<?php the_permalink(); ?>" title="<?php the_title_attribute(); ?>" >
 

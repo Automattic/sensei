@@ -165,9 +165,44 @@ $fontawesome: fontawesomesensei, fontawesome;
 					}
 				}
 
-				&.completed {
+				// Lesson image between the status icon and the lesson title.
+				.lesson-thumbnail {
+					position: absolute;
+					top: 50%;
+					left: 3.618em;
+					z-index: 1;
+					font-size: 1.1em;
+					line-height: 0;
+					transform: translateY(-50%);
 
 					a {
+						display: block;
+						padding: 0;
+						border: 0;
+						background: none;
+
+						&::before {
+							content: none;
+						}
+					}
+
+					img {
+						display: block;
+						float: none;
+						width: 2.25em;
+						height: 2.25em;
+						margin: 0;
+						object-fit: cover;
+					}
+				}
+
+				&.has-lesson-thumbnail > a {
+					padding-left: calc(3.618em + 2.25em + 0.618em);
+				}
+
+				&.completed {
+
+					> a {
 						color: rgba(0, 0, 0, 0.4);
 
 						&::before {
