@@ -54,7 +54,7 @@ $breakpoint: 783px;
 		&--sidebar-open {
 			overflow: hidden;
 
-			.sensei-course-theme__sidebar {
+			.sensei-course-theme__sidebar:not([inert]) {
 				opacity: 1;
 				top: calc(var(--sensei-wpadminbar-offset, 0px) + 90px);
 				pointer-events: all;
@@ -83,15 +83,12 @@ $breakpoint: 783px;
 			padding: 32px var(--content-padding) !important;
 			transition: opacity 300ms;
 			scrollbar-gutter: stable both-edges;
+			opacity: 0;
 			pointer-events: none;
 		}
 
 		&__secondary-sidebar {
 			top: unset;
-		}
-
-		&:not(&--sidebar-open) &__sidebar {
-			opacity: 0;
 		}
 	}
 }
