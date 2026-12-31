@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Restore mobile outline links in premium Learning Mode lessons and keep background controls inactive while the outline is open.

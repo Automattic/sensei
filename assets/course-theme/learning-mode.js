@@ -13,6 +13,7 @@ import './scroll-direction';
 import { initCompleteLessonTransition } from './complete-lesson-button';
 import { submitContactTeacher } from './contact-teacher';
 import { toggleFocusMode } from './focus-mode';
+import createSidebarInert from './sidebar-inert';
 
 if ( ! window.sensei ) {
 	window.sensei = {};
@@ -31,15 +32,20 @@ const toggleSidebar = () => {
 /**
  * Wrap Tab at the edges of the open navigation, including the header controls.
  *
- * @param {KeyboardEvent} event Key pressed in the open sidebar.
+ * @param {KeyboardEvent} event  Key pressed in the open sidebar.
+ * @param {Element}       toggle Outline toggle.
+ * @param {Element}       exit   Optional exit control.
  */
-const wrapSidebarFocus = ( event ) => {
+const wrapSidebarFocus = ( event, toggle, exit ) => {
 	const controls = focus.tabbable
 		.find( document.body )
-		.filter( ( element ) =>
-			element.closest(
-				'.sensei-course-theme__header, .sensei-course-theme__sidebar'
-			)
+		.filter(
+			( element ) =>
+				element === toggle ||
+				exit?.contains( element ) ||
+				element.closest(
+					'.sensei-course-theme__header, .sensei-course-theme__sidebar'
+				)
 		);
 	const first = controls[ 0 ];
 	const last = controls.at( -1 );
@@ -57,15 +63,24 @@ domReady( () => {
 	const toggle = document.querySelector(
 		'.sensei-course-theme__sidebar-toggle'
 	);
-	const sidebar = document.querySelector( '.sensei-course-theme__sidebar' );
+	const sidebars = Array.from(
+		document.querySelectorAll( '.sensei-course-theme__sidebar' )
+	);
+	const sidebar =
+		sidebars.find( ( panel ) =>
+			panel.querySelector( '.sensei-lms-course-navigation' )
+		) ?? sidebars[ 0 ];
 	if ( ! toggle || ! sidebar ) {
 		return;
 	}
 
-	const lesson = document.querySelector(
-		'.sensei-course-theme__main-content'
-	);
 	const exit = document.querySelector( '.wp-block-sensei-lms-exit-course' );
+	const setSidebarInert = createSidebarInert(
+		sidebar,
+		sidebars,
+		toggle,
+		exit
+	);
 
 	setSidebarOpen = ( open ) => {
 		const active = toggle.ownerDocument.activeElement;
@@ -73,9 +88,7 @@ domReady( () => {
 		const closed = mobile.matches && ! open;
 		document.body.classList.toggle( sidebarOpenClass, open );
 		toggle.setAttribute( 'aria-expanded', String( open ) );
-		sidebar.toggleAttribute( 'inert', closed );
-		exit?.toggleAttribute( 'inert', closed );
-		lesson?.toggleAttribute( 'inert', open );
+		setSidebarInert( { open, closed } );
 
 		// A breakpoint change can hide the control that currently has focus.
 		if ( ! mobile.matches ) {
@@ -89,7 +102,7 @@ domReady( () => {
 		} else if (
 			open ||
 			wasOpen ||
-			sidebar.contains( active ) ||
+			sidebars.some( ( panel ) => panel.contains( active ) ) ||
 			exit?.contains( active )
 		) {
 			toggle.focus();
@@ -110,7 +123,7 @@ domReady( () => {
 			event.preventDefault();
 			setSidebarOpen( false );
 		} else if ( 'Tab' === event.key ) {
-			wrapSidebarFocus( event );
+			wrapSidebarFocus( event, toggle, exit );
 		}
 	} );
 } );
