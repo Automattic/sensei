@@ -148,4 +148,106 @@ class Main_Test extends WP_UnitTestCase {
 		$subscribers = $mailpoet_api->getSubscribers( array( 'listId' => $list_id ) );
 		$this->assertGreaterThan( 2, $subscribers );
 	}
+
+	public function testGetListId_ListSavedUnderCutName_RenamesAndReusesList() {
+		/* Arrange. */
+		$course_id          = $this->factory->course->create( array( 'post_title' => 'Renamed ' . str_repeat( 'a', 80 ) ) );
+		$course             = get_post( $course_id );
+		$legacy_name        = Sensei\Emails\MailPoet\Repository::get_legacy_list_names( $course->post_title, 'course' )[0];
+		$mailpoet_api       = Sensei_MailPoet_API_Factory::MP();
+		$legacy_list_id     = $this->addMailPoetList( $mailpoet_api, $legacy_name );
+		$list_count         = count( $mailpoet_api->getLists() );
+		$sensei_mp_instance = Sensei\Emails\MailPoet\Main::get_instance( $mailpoet_api );
+		$mailpoet_lists     = $sensei_mp_instance->get_mailpoet_lists();
+
+		/* Act. */
+		$list_id = $sensei_mp_instance->get_list_id( $this->getSenseiList( $course ), $mailpoet_lists );
+
+		/* Assert. */
+		$lists     = array_column( $mailpoet_api->getLists(), null, 'name' );
+		$list_name = Sensei\Emails\MailPoet\Repository::get_list_name( $course->post_title, 'course', $course_id );
+		$this->assertSame( $legacy_list_id, $list_id, 'The list saved under the cut name should be reused.' );
+		$this->assertSame( $legacy_list_id, $lists[ $list_name ]['id'], 'The list should be renamed to the new name.' );
+		$this->assertArrayNotHasKey( $legacy_name, $lists, 'No list should be left under the cut name.' );
+		$this->assertCount( $list_count, $mailpoet_api->getLists(), 'No new list should be created.' );
+	}
+
+	public function testGetListId_TwoCoursesShareListSavedUnderCutName_OnlyFirstReusesList() {
+		/* Arrange. */
+		$title              = 'Shared ' . str_repeat( 'b', 80 );
+		$first_course       = get_post( $this->factory->course->create( array( 'post_title' => $title . ' one' ) ) );
+		$second_course      = get_post( $this->factory->course->create( array( 'post_title' => $title . ' two' ) ) );
+		$legacy_name        = Sensei\Emails\MailPoet\Repository::get_legacy_list_names( $first_course->post_title, 'course' )[0];
+		$mailpoet_api       = Sensei_MailPoet_API_Factory::MP();
+		$legacy_list_id     = $this->addMailPoetList( $mailpoet_api, $legacy_name );
+		$sensei_mp_instance = Sensei\Emails\MailPoet\Main::get_instance( $mailpoet_api );
+		$mailpoet_lists     = $sensei_mp_instance->get_mailpoet_lists();
+
+		/* Act. */
+		$first_list_id  = $sensei_mp_instance->get_list_id( $this->getSenseiList( $first_course ), $mailpoet_lists );
+		$second_list_id = $sensei_mp_instance->get_list_id( $this->getSenseiList( $second_course ), $mailpoet_lists );
+
+		/* Assert. */
+		$this->assertSame( $legacy_list_id, $first_list_id, 'The first course should reuse the list saved under the cut name.' );
+		$this->assertNotNull( $second_list_id, 'The second course should get a list.' );
+		$this->assertNotEquals( $legacy_list_id, $second_list_id, 'The second course should get its own list.' );
+	}
+
+	public function testGetListId_CutNameUsedByCourseWithShortTitle_CreatesNewList() {
+		/* Arrange. */
+		$long_title         = 'Taken ' . str_repeat( 'c', 80 );
+		$long_course        = get_post( $this->factory->course->create( array( 'post_title' => $long_title ) ) );
+		$short_course       = get_post( $this->factory->course->create( array( 'post_title' => mb_substr( $long_title, 0, 71 ) ) ) );
+		$short_list_name    = Sensei\Emails\MailPoet\Repository::get_list_name( $short_course->post_title, 'course', $short_course->ID );
+		$mailpoet_api       = Sensei_MailPoet_API_Factory::MP();
+		$short_list_id      = $this->addMailPoetList( $mailpoet_api, $short_list_name );
+		$sensei_mp_instance = Sensei\Emails\MailPoet\Main::get_instance( $mailpoet_api );
+		$mailpoet_lists     = $sensei_mp_instance->get_mailpoet_lists();
+
+		/* Act. */
+		$list_id = $sensei_mp_instance->get_list_id( $this->getSenseiList( $long_course ), $mailpoet_lists );
+
+		/* Assert. */
+		$lists = array_column( $mailpoet_api->getLists(), null, 'name' );
+		$this->assertNotNull( $list_id, 'The long-titled course should get a list.' );
+		$this->assertNotEquals( $short_list_id, $list_id, 'The long-titled course should not take the other course\'s list.' );
+		$this->assertSame( $short_list_id, $lists[ $short_list_name ]['id'], 'The other course\'s list should keep its name.' );
+	}
+
+	/**
+	 * Adds a list to the mocked MailPoet API.
+	 *
+	 * @param Sensei_MailPoetMockAPI_Test $mailpoet_api The mocked MailPoet API.
+	 * @param string                      $name         The list name.
+	 *
+	 * @return string The list ID.
+	 */
+	private function addMailPoetList( $mailpoet_api, $name ) {
+		$list_id               = wp_unique_id( 'list-' );
+		$mailpoet_api->lists[] = array(
+			'id'          => $list_id,
+			'name'        => $name,
+			'type'        => 'default',
+			'description' => '',
+			'subscribers' => array(),
+		);
+
+		return $list_id;
+	}
+
+	/**
+	 * Gets a course in the format used for Sensei lists.
+	 *
+	 * @param WP_Post $course The course.
+	 *
+	 * @return array
+	 */
+	private function getSenseiList( $course ) {
+		return array(
+			'id'          => $course->ID,
+			'post_type'   => $course->post_type,
+			'name'        => $course->post_title,
+			'description' => $course->post_excerpt,
+		);
+	}
 }

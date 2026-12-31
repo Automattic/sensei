@@ -12,6 +12,7 @@
  */
 class Repository_Test extends WP_UnitTestCase {
 	use Sensei_Course_Enrolment_Manual_Test_Helpers;
+
 	/**
 	 * Factory object.
 	 *
@@ -47,16 +48,91 @@ class Repository_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests generating a prefixed list name from a course title.
+	 * Tests generating a prefixed list name from a course title that fits the length MailPoet can store.
+	 *
+	 * @covers \Sensei\Emails\MailPoet\Repository::get_list_name
+	 * @dataProvider providerGetListName_CourseTitleGiven_ReturnsListName
+	 *
+	 * @param string $course_title  The course title.
+	 * @param string $expected_name The expected list name.
 	 */
-	public function testGetListName_CourseName_IsPrefixed() {
-		$course_id = $this->factory->course->create();
-		$post      = get_post( $course_id );
+	public function testGetListName_CourseTitleGiven_ReturnsListName( $course_title, $expected_name ) {
+		$list_name = Sensei\Emails\MailPoet\Repository::get_list_name( $course_title, 'course', 123 );
 
-		$list_name     = Sensei\Emails\MailPoet\Repository::get_list_name( $post->post_title, $post->post_type );
-		$expected_name = 'Sensei LMS Course: ' . $post->post_title;
+		self::assertSame( $expected_name, $list_name );
+	}
 
-		$this->assertEquals( $list_name, $expected_name );
+	/**
+	 * Data provider for testGetListName_CourseTitleGiven_ReturnsListName.
+	 *
+	 * The "Sensei LMS Course: " prefix is 19 characters, leaving 71 for the title. A shortened
+	 * name ends with the 7-character " (#123)" ID suffix, leaving 64 for the title.
+	 *
+	 * @return array
+	 */
+	public function providerGetListName_CourseTitleGiven_ReturnsListName(): array {
+		return array(
+			'short title'          => array(
+				'Life 101',
+				'Sensei LMS Course: Life 101',
+			),
+			'exact limit'          => array(
+				str_repeat( 'a', 71 ),
+				'Sensei LMS Course: ' . str_repeat( 'a', 71 ),
+			),
+			'over limit'           => array(
+				str_repeat( 'a', 72 ),
+				'Sensei LMS Course: ' . str_repeat( 'a', 64 ) . ' (#123)',
+			),
+			'trailing space'       => array(
+				str_repeat( 'a', 63 ) . ' bbbbbbbbbb',
+				'Sensei LMS Course: ' . str_repeat( 'a', 63 ) . ' (#123)',
+			),
+			'multibyte characters' => array(
+				str_repeat( 'é', 72 ),
+				'Sensei LMS Course: ' . str_repeat( 'é', 64 ) . ' (#123)',
+			),
+		);
+	}
+
+	/**
+	 * Tests getting the names a list may have been saved under before list names were shortened.
+	 *
+	 * @covers \Sensei\Emails\MailPoet\Repository::get_legacy_list_names
+	 * @dataProvider providerGetLegacyListNames_CourseTitleGiven_ReturnsLegacyNames
+	 *
+	 * @param string   $course_title   The course title.
+	 * @param string[] $expected_names The expected legacy names.
+	 */
+	public function testGetLegacyListNames_CourseTitleGiven_ReturnsLegacyNames( $course_title, $expected_names ) {
+		$legacy_names = Sensei\Emails\MailPoet\Repository::get_legacy_list_names( $course_title, 'course' );
+
+		self::assertSame( $expected_names, $legacy_names );
+	}
+
+	/**
+	 * Data provider for testGetLegacyListNames_CourseTitleGiven_ReturnsLegacyNames.
+	 *
+	 * @return array
+	 */
+	public function providerGetLegacyListNames_CourseTitleGiven_ReturnsLegacyNames(): array {
+		return array(
+			'exact limit'    => array(
+				str_repeat( 'a', 71 ),
+				array(),
+			),
+			'over limit'     => array(
+				str_repeat( 'a', 72 ),
+				array( 'Sensei LMS Course: ' . str_repeat( 'a', 71 ) ),
+			),
+			'trailing space' => array(
+				str_repeat( 'a', 70 ) . ' bbbbbbbbbb',
+				array(
+					'Sensei LMS Course: ' . str_repeat( 'a', 70 ) . ' ',
+					'Sensei LMS Course: ' . str_repeat( 'a', 70 ),
+				),
+			),
+		);
 	}
 
 	/**

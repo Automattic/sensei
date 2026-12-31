@@ -5489,7 +5489,7 @@
       <code><![CDATA[$student]]></code>
     </MissingClosureParamType>
     <MissingClosureReturnType>
-      <code><![CDATA[static function( $student ) {]]></code>
+      <code><![CDATA[static function ( $student ) {]]></code>
     </MissingClosureReturnType>
     <PossiblyInvalidArgument>
       <code><![CDATA[$students]]></code>
