@@ -20,11 +20,120 @@ body {
 	}
 }
 
-.sensei-course-theme .has-global-padding {
+$premium-templates: ":is(.sensei-modern, .sensei-video, .sensei-video-full)";
+$premium-content: ".wp-site-blocks > .wp-block-group.sensei-course-theme__main-content";
+
+.sensei-course-theme .has-global-padding:where(:not(.single-lesson#{$premium-templates} #{$premium-content})) {
 	--sensei-lm-content-padding: 0px;
 	padding: 0 var(--sensei-lm-content-padding);
 }
 
+// Lesson layouts
+.sensei-course-theme.single-lesson {
+	$layout-row: ".wp-block-columns:has(> .sensei-course-theme__empty-column, > .wp-block-column > .sensei-course-theme__sidebar)";
+
+	// Older saved Modern templates have an empty paragraph beside the title.
+	$legacy-spacer: ".wp-block-paragraph:only-child:empty";
+	$legacy-title-row: ".wp-block-columns:has(> .wp-block-column > .wp-block-post-title):has(> .wp-block-column > #{$legacy-spacer})";
+
+	.sensei-course-theme__post-pagination {
+		flex-wrap: wrap;
+		row-gap: 1rem;
+	}
+
+	&#{$premium-templates} {
+
+		@media screen and (min-width: 783px) {
+			--content-padding: 24px;
+		}
+
+		.sensei-course-theme__header > .wp-block-group,
+		#{$premium-content} {
+			margin-inline: auto;
+			max-width: calc(1000px + 2 * var(--content-padding));
+			width: 100%;
+		}
+
+		// WordPress switches to columns one pixel before the desktop sidebar.
+		@media screen and (width: 782px) {
+
+			#{$premium-content} > #{$layout-row},
+			&.sensei-modern #{$premium-content} > #{$legacy-title-row} {
+
+				&:not(.is-not-stacked-on-mobile) {
+					display: block;
+				}
+			}
+		}
+
+		@media screen and (min-width: 783px) {
+
+			#{$premium-content} > .wp-block-columns > .sensei-course-theme__empty-column,
+			#{$premium-content} > .wp-block-columns > .wp-block-column:has(> .sensei-course-theme__sidebar),
+			&.sensei-modern #{$premium-content} > #{$legacy-title-row} > .wp-block-column:has(> #{$legacy-spacer}) {
+				flex: 0 0 var(--sensei-lm-sidebar-width) !important;
+			}
+		}
+	}
+
+	@media screen and (max-width: 782px) {
+
+		&.sensei-video .sensei-course-theme__video-container .sensei-course-theme-lesson-video {
+			margin-block-start: 1.5rem;
+		}
+	}
+
+	@media screen and (min-width: 783px) {
+
+		&.sensei-default {
+			--wp--custom--layout--content-size: 720px;
+
+			.sensei-course-theme__columns,
+			.sensei-course-theme__columns .sensei-course-theme__sidebar {
+				--sensei-lm-sidebar-width: 360px;
+			}
+
+			// Let wide and full blocks use the space beyond the reading column.
+			.sensei-course-theme__main-content > .wp-block-post-content {
+				max-width: none !important;
+			}
+		}
+
+		&.sensei-modern #{$premium-content} {
+			--content-size: 720px;
+			--sensei-lm-sidebar-width: 256px;
+		}
+
+		&.sensei-video #{$premium-content} {
+			--content-size: 650px;
+			--sensei-lm-sidebar-width: 312px;
+
+			> #{$layout-row} {
+				column-gap: 38px;
+			}
+
+			.sensei-course-theme__video-container {
+				--sensei-lm-sidebar-width: inherit;
+				gap: 24px;
+				margin-block-start: 0;
+
+				// The pseudo-element reserves space for the absolute sidebar.
+				&::after {
+					--sensei-lm-sidebar-width: inherit;
+				}
+			}
+		}
+
+		&.sensei-video:not(.sensei-video-lesson) .sensei-course-theme__secondary-sidebar {
+			left: auto;
+		}
+
+		&.sensei-video-full #{$premium-content} {
+			--content-size: 612px;
+			--sensei-lm-sidebar-width: 288px;
+		}
+	}
+}
 
 .sensei-course-theme {
 
