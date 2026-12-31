@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix search page padding and horizontal overflow in the Course theme when a Learning Mode lesson appears first.

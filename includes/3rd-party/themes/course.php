@@ -9,16 +9,13 @@
  * Enqueue Course theme-specific Learning Mode styles.
  */
 function sensei_load_learning_mode_style_for_course_theme() {
-	$course_id       = Sensei_Utils::get_current_course();
 	$is_course_theme = 'course' === wp_get_theme()->get_template();
 
-	if ( empty( $course_id ) || ! $is_course_theme || 'course' === get_post_type() ) {
+	if ( ! $is_course_theme || ! Sensei_Course_Theme_Option::should_use_learning_mode() ) {
 		return false;
 	}
 
-	if ( Sensei_Course_Theme_Option::has_learning_mode_enabled( $course_id ) ) {
-		Sensei()->assets->enqueue( 'course-learning-mode', 'css/3rd-party/themes/course/learning-mode.css' );
-	}
+	Sensei()->assets->enqueue( 'course-learning-mode', 'css/3rd-party/themes/course/learning-mode.css' );
 }
 
 /**
