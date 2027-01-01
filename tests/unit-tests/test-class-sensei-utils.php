@@ -1615,6 +1615,31 @@ class Sensei_Utils_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Getting WooCommerce information when the plugin API returns an error should not emit warnings.
+	 *
+	 * @covers Sensei_Utils::get_woocommerce_plugin_information
+	 */
+	public function testGetWoocommercePluginInformation_PluginApiReturnsError_ReturnsEmptyFields(): void {
+		delete_transient( Sensei_Utils::WC_INFORMATION_TRANSIENT );
+		$return_error = function () {
+			return new WP_Error( 'plugins_api_failed', 'An unexpected error occurred.' );
+		};
+		add_filter( 'plugins_api', $return_error );
+
+		try {
+			$wc_information = Sensei_Utils::get_woocommerce_plugin_information();
+		} finally {
+			remove_filter( 'plugins_api', $return_error );
+			delete_transient( Sensei_Utils::WC_INFORMATION_TRANSIENT );
+		}
+
+		$this->assertSame( 'woocommerce', $wc_information->product_slug );
+		$this->assertSame( '', $wc_information->title );
+		$this->assertSame( '', $wc_information->excerpt );
+		$this->assertSame( '', $wc_information->version );
+	}
+
+	/**
 	 * Set a historical date on the real course progress comment.
 	 *
 	 * @param int               $course_id Course ID.

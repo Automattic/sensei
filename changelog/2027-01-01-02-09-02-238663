@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Avoid PHP warnings when WooCommerce plugin information is unavailable in the setup wizard.
