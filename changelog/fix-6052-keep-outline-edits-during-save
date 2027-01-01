@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Keep course outline changes made in the editor while the course is being saved.

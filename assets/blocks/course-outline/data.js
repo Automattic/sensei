@@ -6,7 +6,7 @@
  */
 import { createBlock } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
-import { curry, invert } from 'lodash';
+import { curry, invert, isEqual, pickBy } from 'lodash';
 
 /**
  * Course structure data.
@@ -157,6 +157,66 @@ export const extractStructure = ( blocks ) => {
 			};
 		} )
 		.filter( ( block ) => 'module' === block.type || !! block.title );
+};
+
+/**
+ * Get the attributes returned by the server for blocks edited during a save.
+ *
+ * Attributes changed since the structure was sent are left out.
+ *
+ * @param {CourseStructure} structure          Structure returned by the server.
+ * @param {Object[]}        sentBlocks         Blocks as they were when sent.
+ * @param {Function}        getBlockAttributes Gets the current attributes of a block.
+ * @return {Object} Attributes to update, by block client ID.
+ */
+export const getSavedAttributes = (
+	structure,
+	sentBlocks,
+	getBlockAttributes
+) => {
+	const isSameItem = ( block, item ) =>
+		blockTypes[ block.name ] === item.type &&
+		block.attributes.id === item.id;
+	const sentItems = sentBlocks.filter(
+		( block ) => extractStructure( [ block ] ).length
+	);
+	const newItems = structure.filter(
+		( item ) => ! sentItems.some( ( block ) => isSameItem( block, item ) )
+	);
+
+	return sentItems.reduce( ( result, block ) => {
+		const { clientId, attributes: sent, innerBlocks, name } = block;
+		const blockType = blockTypes[ name ];
+		let item = structure.find( ( value ) => isSameItem( block, value ) );
+
+		// The server keeps the order, and gives renamed modules a new ID.
+		if ( ! item && ( ! sent.id || 'module' === blockType ) ) {
+			item = newItems.find( ( value ) => value.type === blockType );
+			newItems.splice( newItems.indexOf( item ), item ? 1 : 0 );
+		}
+
+		if ( ! item ) {
+			return result;
+		}
+
+		const { type, lessons, ...attributes } = item;
+		const current = getBlockAttributes( clientId );
+
+		if ( current ) {
+			result[ clientId ] = pickBy( attributes, ( value, key ) =>
+				isEqual( current[ key ], sent[ key ] )
+			);
+		}
+
+		return {
+			...result,
+			...getSavedAttributes(
+				lessons || [],
+				innerBlocks,
+				getBlockAttributes
+			),
+		};
+	}, {} );
 };
 
 /**

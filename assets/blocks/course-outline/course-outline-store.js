@@ -1,6 +1,7 @@
 /**
  * External dependencies
  */
+import { isEqual } from 'lodash';
 
 /**
  * WordPress dependencies
@@ -17,6 +18,7 @@ import {
 	syncStructureToBlocks,
 	extractStructure,
 	getFirstBlockByName,
+	getSavedAttributes,
 } from './data';
 
 const getEditorOutlineBlock = () =>
@@ -25,12 +27,17 @@ const getEditorOutlineBlock = () =>
 		select( 'core/block-editor' ).getBlocks()
 	);
 
+// Outline blocks as they were when the structure was last read for saving.
+let sentBlocks = [];
+
 const getEditorOutlineStructure = () => {
 	const outlineBlock = getEditorOutlineBlock();
 
 	if ( ! outlineBlock ) {
 		return null;
 	}
+
+	sentBlocks = outlineBlock.innerBlocks;
 
 	return { structure: extractStructure( outlineBlock.innerBlocks ) };
 };
@@ -52,6 +59,25 @@ registerStructureStore( {
 
 		const blocks =
 			yield select( 'core/block-editor' ).getBlocks( clientId );
+
+		// Replacing the blocks would discard edits made during the save.
+		if (
+			select( COURSE_STORE ).getIsSavingStructure() &&
+			! isEqual( blocks, sentBlocks )
+		) {
+			const savedAttributes = getSavedAttributes(
+				structure,
+				sentBlocks,
+				select( 'core/block-editor' ).getBlockAttributes
+			);
+			yield dispatch( 'core/block-editor' ).updateBlockAttributes(
+				Object.keys( savedAttributes ),
+				savedAttributes,
+				{ uniqueByBlock: true }
+			);
+			return;
+		}
+
 		yield dispatch( 'core/block-editor' ).replaceInnerBlocks(
 			clientId,
 			syncStructureToBlocks( structure, blocks ),
