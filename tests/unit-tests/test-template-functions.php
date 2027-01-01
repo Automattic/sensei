@@ -271,7 +271,7 @@ class Sensei_Template_Functions_Test extends WP_UnitTestCase {
 		$back_link_course_id = null;
 		add_action(
 			'sensei_lesson_back_link',
-			function ( $course_id ) use ( &$back_link_course_id ) {
+			function ( $course_id ) use ( &$back_link_course_id ): void {
 				$back_link_course_id = $course_id;
 			}
 		);
@@ -298,7 +298,7 @@ class Sensei_Template_Functions_Test extends WP_UnitTestCase {
 		$back_link_course_id = null;
 		add_action(
 			'sensei_lesson_back_link',
-			function ( $course_id ) use ( &$back_link_course_id ) {
+			function ( $course_id ) use ( &$back_link_course_id ): void {
 				$back_link_course_id = $course_id;
 			}
 		);

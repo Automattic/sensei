@@ -228,7 +228,7 @@ class Sensei_Settings_Test extends WP_UnitTestCase {
 		$this->simulateSettingsRequest();
 
 		$has_logged_event = false;
-		$sensei_log_event = function( $log_event, $event_name, $event_properties ) use ( &$has_logged_event ) {
+		$sensei_log_event = function( $log_event, $event_name, $event_properties ) use ( &$has_logged_event ): void {
 			if ( 'hpps_status_change' === $event_name ) {
 				$has_logged_event = true;
 			}
@@ -259,7 +259,7 @@ class Sensei_Settings_Test extends WP_UnitTestCase {
 		$this->simulateSettingsRequest();
 
 		$has_logged_event = false;
-		$sensei_log_event = function( $log_event, $event_name, $event_properties ) use ( &$has_logged_event ) {
+		$sensei_log_event = function( $log_event, $event_name, $event_properties ) use ( &$has_logged_event ): void {
 			if ( 'hpps_repository_change' === $event_name ) {
 				$has_logged_event = true;
 			}

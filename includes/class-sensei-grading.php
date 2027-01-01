@@ -1033,7 +1033,7 @@ class Sensei_Grading {
 				 * @param {int} $lesson_id The lesson ID.
 				 */
 				if ( ! Course_Status_Updates::run(
-					static function () use ( $user_id, $quiz_lesson_id ) {
+					static function () use ( $user_id, $quiz_lesson_id ): void {
 						do_action( 'sensei_user_lesson_end', $user_id, $quiz_lesson_id );
 					}
 				) ) {

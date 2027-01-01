@@ -33,7 +33,7 @@ class Sensei_Export {
 
 			add_action(
 				'admin_print_scripts',
-				function() {
+				function(): void {
 					Sensei()->assets->enqueue( 'sensei-export', 'data-port/export.js', [], true );
 					Sensei()->assets->preload_data( [ '/sensei-internal/v1/export/active' ] );
 				}
@@ -41,7 +41,7 @@ class Sensei_Export {
 
 			add_action(
 				'admin_print_styles',
-				function() {
+				function(): void {
 					Sensei()->assets->enqueue( 'sensei-export', 'data-port/style.css', [ 'sensei-wp-components' ] );
 				}
 			);

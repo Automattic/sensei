@@ -159,7 +159,7 @@ class Sensei_Enrolment_Job_Scheduler {
 		}
 
 		$job                 = new Sensei_Enrolment_Learner_Calculation_Job();
-		$completion_callback = function() {
+		$completion_callback = function(): void {
 			$enrolment_manager = Sensei_Course_Enrolment_Manager::instance();
 
 			update_option(

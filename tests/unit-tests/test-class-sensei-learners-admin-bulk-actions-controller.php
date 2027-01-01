@@ -260,7 +260,7 @@ class Sensei_Learners_Admin_Bulk_Actions_Controller_Test extends WP_UnitTestCase
 		$users_removed = [];
 		add_action(
 			'sensei_user_course_reset',
-			function( $user_id, $course_id ) use ( &$users_removed ) {
+			function( $user_id, $course_id ) use ( &$users_removed ): void {
 				$users_removed[] = $user_id;
 			},
 			10,

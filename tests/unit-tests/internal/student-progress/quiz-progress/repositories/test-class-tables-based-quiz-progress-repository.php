@@ -108,7 +108,7 @@ class Tables_Based_Quiz_Progress_Repository_Test extends \WP_UnitTestCase {
 
 		$this->with_failed_cached_insert(
 			$GLOBALS['wpdb']->prefix . 'sensei_lms_progress',
-			function () use ( $repository ) {
+			function () use ( $repository ): void {
 				try {
 					$repository->create( 123, 456 );
 					self::fail( 'The required insert must report failure.' );

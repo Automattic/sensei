@@ -59,7 +59,7 @@ class Student_Sends_Message_Test extends \WP_UnitTestCase {
 		$email_data = array();
 		add_action(
 			'wp_mail_succeeded',
-			function ( $mail ) use ( &$email_data ) {
+			function ( $mail ) use ( &$email_data ): void {
 				$email_data = $mail;
 			}
 		);
@@ -116,7 +116,7 @@ class Student_Sends_Message_Test extends \WP_UnitTestCase {
 
 		add_action(
 			'sensei_email_send',
-			function ( $email_name, $replacements ) use ( &$email_data ) {
+			function ( $email_name, $replacements ) use ( &$email_data ): void {
 				$email_data['name'] = $email_name;
 				$email_data['data'] = $replacements;
 			},

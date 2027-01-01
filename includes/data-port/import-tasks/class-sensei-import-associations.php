@@ -110,7 +110,7 @@ class Sensei_Import_Associations
 			return;
 		}
 
-		$add_warning_helper = function( $message, $code ) use ( $line_number, $course_id, $post_title ) {
+		$add_warning_helper = function( $message, $code ) use ( $line_number, $course_id, $post_title ): void {
 			$model_key = Sensei_Import_Course_Model::MODEL_KEY;
 			$this->get_job()->add_line_warning(
 				$model_key,
@@ -251,7 +251,7 @@ class Sensei_Import_Associations
 
 		$lesson_id = (int) $lesson_id;
 
-		$add_warning_helper = function( $message, $code ) use ( $line_number, $lesson_id, $post_title ) {
+		$add_warning_helper = function( $message, $code ) use ( $line_number, $lesson_id, $post_title ): void {
 			$model_key = Sensei_Import_Lesson_Model::MODEL_KEY;
 
 			$this->get_job()->add_line_warning(

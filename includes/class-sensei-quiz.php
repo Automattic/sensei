@@ -1146,7 +1146,7 @@ class Sensei_Quiz {
 			 * @param {int} $lesson_id The lesson ID.
 			 */
 			if ( ! Course_Status_Updates::run(
-				static function () use ( $user_id, $lesson_id ) {
+				static function () use ( $user_id, $lesson_id ): void {
 					do_action( 'sensei_user_lesson_reset', $user_id, $lesson_id );
 				}
 			) ) {
@@ -1288,7 +1288,7 @@ class Sensei_Quiz {
 				 * @param {int} $lesson_id The lesson ID.
 				 */
 				if ( ! Course_Status_Updates::run(
-					static function () use ( $user_id, $lesson_id ) {
+					static function () use ( $user_id, $lesson_id ): void {
 						do_action( 'sensei_user_lesson_end', $user_id, $lesson_id );
 					}
 				) ) {

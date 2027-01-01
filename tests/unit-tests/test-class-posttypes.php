@@ -75,7 +75,7 @@ class Sensei_Class_PostTypes extends WP_UnitTestCase {
 	public function testFireActionAfterHooks() {
 		add_action(
 			'save_post',
-			function( $post_id ) {
+			function( $post_id ): void {
 				if ( 'course' === get_post_type( $post_id ) ) {
 					add_post_meta( $post_id, 'test_meta', 'test_value', true );
 				}
@@ -86,7 +86,7 @@ class Sensei_Class_PostTypes extends WP_UnitTestCase {
 		$test_suite = $this;
 		add_action(
 			'sensei_course_initial_publish',
-			function( $post ) use ( $test_suite ) {
+			function( $post ) use ( $test_suite ): void {
 				$meta_value = get_post_meta( $post->ID, 'test_meta', true );
 				$test_suite->assertEquals( 'test_value', $meta_value );
 			}

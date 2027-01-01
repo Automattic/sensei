@@ -60,7 +60,7 @@ class Persistence_Exception_Test extends \WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'lesson',
-			function () use ( $lesson_id, $user_id, $mode ) {
+			function () use ( $lesson_id, $user_id, $mode ): void {
 				$backend = 'tables' === $mode ? 'tables' : 'comments';
 
 				$actual = \Sensei_Utils::sensei_start_lesson( $lesson_id, $user_id );
@@ -87,7 +87,7 @@ class Persistence_Exception_Test extends \WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function () use ( $course_id, $user_id, $secondary ) {
+			function () use ( $course_id, $user_id, $secondary ): void {
 				try {
 					Sensei()->course_progress_repository->create( $course_id, $user_id );
 					self::fail( 'The existing secondary exception must still propagate.' );

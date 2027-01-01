@@ -486,7 +486,7 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 		$user_id  = $this->factory->user->create();
 		$quiz_id  = $data['quiz_ids'][0];
 		$observed = false;
-		$observer = static function () use ( &$observed ) {
+		$observer = static function () use ( &$observed ): void {
 			$observed = true;
 		};
 		update_post_meta( $quiz_id, '_quiz_lesson', $data['lesson_ids'][0] );
@@ -496,7 +496,7 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 			$this->with_failed_progress_insert(
 				$mode,
 				'course',
-				function () use ( $hook, $data, $user_id, $quiz_id ) {
+				function () use ( $hook, $data, $user_id, $quiz_id ): void {
 					$id = false !== strpos( $hook, 'quiz' ) ? $quiz_id : $data['lesson_ids'][0];
 					if ( 'sensei_user_quiz_grade' === $hook ) {
 						do_action( $hook, $user_id, $id, 100, 50, 'auto' );
@@ -529,7 +529,7 @@ class Sensei_Class_Course_Test extends WP_UnitTestCase {
 			'course',
 			static function () use ( $data, $user_id ) {
 				return \Sensei\Internal\Course_Status_Updates::run(
-					static function () use ( $data, $user_id ) {
+					static function () use ( $data, $user_id ): void {
 						do_action( 'sensei_user_quiz_grade', $user_id, $data['quiz_ids'][0], 100, 50, 'auto' );
 					}
 				);

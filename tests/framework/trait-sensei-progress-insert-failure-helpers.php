@@ -85,7 +85,7 @@ trait Sensei_Progress_Insert_Failure_Helpers {
 			true
 		);
 
-		$this->progress_comment_filter = static function ( $args ) use ( $comment, $post_id, $user_id, $type, $status ) {
+		$this->progress_comment_filter = static function ( $args ) use ( $comment, $post_id, $user_id, $type, $status ): void {
 			if ( $type === $args['type'] && $post_id === $args['post_id'] && $user_id === $args['user_id']
 				&& ( null === $status || $status === $args['status'] ) ) {
 				wp_delete_comment( $comment->comment_ID, true );

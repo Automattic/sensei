@@ -101,7 +101,7 @@ class Teacher_Message_Reply_Test extends \WP_UnitTestCase {
 
 		add_action(
 			'sensei_email_send',
-			function ( $email_name, $replacements ) use ( &$email_data ) {
+			function ( $email_name, $replacements ) use ( &$email_data ): void {
 				$email_data['name'] = $email_name;
 				$email_data['data'] = $replacements;
 			},
@@ -185,7 +185,7 @@ class Teacher_Message_Reply_Test extends \WP_UnitTestCase {
 
 		add_action(
 			'sensei_email_send',
-			function ( $email_name, $replacements ) use ( &$email_data ) {
+			function ( $email_name, $replacements ) use ( &$email_data ): void {
 				$email_data['name'] = $email_name;
 				$email_data['data'] = $replacements;
 			},

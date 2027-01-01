@@ -1,0 +1,4 @@
+Significance: patch
+Type: development
+
+Add void return types to closures that return nothing.

@@ -67,7 +67,7 @@ class Sensei_Scheduler {
 		$job = new $class_name( $args, $id );
 		self::instance()->run(
 			$job,
-			function() use ( $job ) {
+			function() use ( $job ): void {
 				$job->cleanup();
 			}
 		);

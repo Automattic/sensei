@@ -129,7 +129,7 @@ class Sensei_Functions_Test extends WP_UnitTestCase {
 		$user_id   = $this->factory->user->create();
 
 		$has_checks = false;
-		$filter     = function ( $can_view_lesson, $lesson_id, $user_id, $checks ) use ( &$has_checks ) {
+		$filter     = function ( $can_view_lesson, $lesson_id, $user_id, $checks ) use ( &$has_checks ): void {
 			$has_checks = is_array( $checks ) && isset(
 				$checks['login_not_required'],
 				$checks['user_has_all_access'],

@@ -91,7 +91,7 @@ class Student_Completes_Lesson_Test extends \WP_UnitTestCase {
 		$generator                  = new Student_Completes_Lesson( $email_repository, $lesson_progress_repository );
 
 		$filter_called = false;
-		$filter        = function() use ( &$filter_called ) {
+		$filter        = function() use ( &$filter_called ): void {
 			$filter_called = true;
 		};
 		add_filter( 'sensei_email_send', $filter, 10, 2 );
@@ -119,7 +119,7 @@ class Student_Completes_Lesson_Test extends \WP_UnitTestCase {
 		$generator = new Student_Completes_Lesson( $email_repository, $lesson_progress_repository );
 
 		$filter_called = false;
-		$filter        = function() use ( &$filter_called ) {
+		$filter        = function() use ( &$filter_called ): void {
 			$filter_called = true;
 		};
 		add_filter( 'sensei_email_send', $filter, 10, 2 );
@@ -172,7 +172,7 @@ class Student_Completes_Lesson_Test extends \WP_UnitTestCase {
 		$generator = new Student_Completes_Lesson( $email_repository, $lesson_progress_repository );
 
 		$actual_data = [];
-		$filter      = function( $email, $options ) use ( &$actual_data ) {
+		$filter      = function( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = [
 				'email'   => $email,
 				'options' => $options,
@@ -256,7 +256,7 @@ class Student_Completes_Lesson_Test extends \WP_UnitTestCase {
 		add_filter( 'sensei_email_course_teachers', $teachers_filter, 10, 2 );
 
 		$actual_data = [];
-		$filter      = function( $email, $options ) use ( &$actual_data ) {
+		$filter      = function( $email, $options ) use ( &$actual_data ): void {
 			$actual_data = [
 				'email'   => $email,
 				'options' => $options,

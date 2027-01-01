@@ -109,7 +109,7 @@ class Tables_Based_Lesson_Progress_Repository_Test extends Lesson_Progress_Repos
 		// SELECT 1 succeeds without inserting a row, leaving no valid insert ID.
 		$this->with_failed_cached_insert(
 			$this->get_insert_table(),
-			function () use ( $repository ) {
+			function () use ( $repository ): void {
 				$repository->create( 123, 456 );
 			},
 			'SELECT 1'

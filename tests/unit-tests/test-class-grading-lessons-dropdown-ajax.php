@@ -37,7 +37,7 @@ class Sensei_Grading_Lessons_Dropdown_AJAX_Test extends WP_Ajax_UnitTestCase {
 		add_filter(
 			'wp_die_ajax_handler',
 			function () {
-				return function ( $message, $title = '', $args = array() ) {
+				return function ( $message, $title = '', $args = array() ): void {
 					$this->die_status = $args['response'] ?? null;
 					$this->dieHandler( $message );
 				};

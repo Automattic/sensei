@@ -2261,7 +2261,7 @@ class Sensei_Course_Structure_Test extends WP_UnitTestCase {
 		$course_structure = Sensei_Course_Structure::instance( $course_id );
 
 		$lesson_created_action_fired = false;
-		$action                      = function( $lesson_id, $course_id ) use ( &$lesson_created_action_fired ) {
+		$action                      = function( $lesson_id, $course_id ) use ( &$lesson_created_action_fired ): void {
 			$lesson_created_action_fired = true;
 		};
 		add_action( 'sensei_course_structure_lesson_created', $action, 10, 2 );
@@ -2289,7 +2289,7 @@ class Sensei_Course_Structure_Test extends WP_UnitTestCase {
 		$course_structure = Sensei_Course_Structure::instance( $course_id );
 
 		$quiz_created_action_fired = false;
-		$action                    = function( $quiz, $lesson ) use ( &$quiz_created_action_fired ) {
+		$action                    = function( $quiz, $lesson ) use ( &$quiz_created_action_fired ): void {
 			$quiz_created_action_fired = true;
 		};
 		add_action( 'sensei_quiz_create', $action, 10, 2 );

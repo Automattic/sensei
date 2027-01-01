@@ -94,7 +94,7 @@ class Sensei_Scheduler_Action_Scheduler_Test extends WP_UnitTestCase {
 
 		// Setup job for failure.
 		$expected_exception = new Exception();
-		$job->run_callback  = function() use ( $expected_exception ) {
+		$job->run_callback  = function() use ( $expected_exception ): void {
 			throw $expected_exception;
 		};
 
@@ -118,7 +118,7 @@ class Sensei_Scheduler_Action_Scheduler_Test extends WP_UnitTestCase {
 		$scheduler = Sensei_Scheduler::instance();
 
 		$did_run_callback = false;
-		$callback         = function() use ( &$did_run_callback ) {
+		$callback         = function() use ( &$did_run_callback ): void {
 			$did_run_callback = true;
 		};
 

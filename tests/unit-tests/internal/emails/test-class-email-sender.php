@@ -570,7 +570,7 @@ class Email_Sender_Test extends \WP_UnitTestCase {
 	public function testSendEmail_WhenEmailIsSent_FiresSenseiEmailSentAction() {
 		/* Arrange. */
 		$fired    = array();
-		$callback = function ( $email_name, $recipient, $replacement ) use ( &$fired ) {
+		$callback = function ( $email_name, $recipient, $replacement ) use ( &$fired ): void {
 			$fired[] = array(
 				'email_name'  => $email_name,
 				'recipient'   => $recipient,
@@ -605,7 +605,7 @@ class Email_Sender_Test extends \WP_UnitTestCase {
 		add_filter( 'pre_wp_mail', '__return_false' );
 
 		$fired    = 0;
-		$callback = function () use ( &$fired ) {
+		$callback = function () use ( &$fired ): void {
 			++$fired;
 		};
 		add_action( 'sensei_email_sent', $callback );
@@ -634,7 +634,7 @@ class Email_Sender_Test extends \WP_UnitTestCase {
 		add_filter( 'sensei_send_emails', '__return_false' );
 
 		$fired    = 0;
-		$callback = function () use ( &$fired ) {
+		$callback = function () use ( &$fired ): void {
 			++$fired;
 		};
 		add_action( 'sensei_email_sent', $callback );

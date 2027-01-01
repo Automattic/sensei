@@ -79,7 +79,7 @@ class Sensei_Course_Enrolment_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'course',
-			function ( $fault_filter ) use ( $course_enrolment, $course_id, $user_id ) {
+			function ( $fault_filter ) use ( $course_enrolment, $course_id, $user_id ): void {
 				$first_check = $course_enrolment->is_enrolled( $user_id );
 				remove_filter( 'query', $fault_filter );
 				$retry_check = $course_enrolment->is_enrolled( $user_id );

@@ -248,7 +248,7 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'lesson',
-			function () use ( $lesson_id, $quiz_id, $answers, $user_id ) {
+			function () use ( $lesson_id, $quiz_id, $answers, $user_id ): void {
 				$result = Sensei_Quiz::save_user_answers( $answers, array(), $lesson_id, $user_id );
 
 				self::assertFalse( $result, 'Failed progress must stop answer processing.' );
@@ -276,7 +276,7 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 		/* Act. */
 		$this->with_failed_insert(
 			$GLOBALS['wpdb']->prefix . $table,
-			function () use ( $answers, $lesson_id, $user_id ) {
+			function () use ( $answers, $lesson_id, $user_id ): void {
 				$result = Sensei_Quiz::save_user_answers( $answers, array(), $lesson_id, $user_id );
 
 				/* Assert. */
@@ -770,7 +770,7 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'lesson',
-			function ( $fault_filter ) use ( $mode, $lesson_id, $quiz_id, $user_id, $answers ) {
+			function ( $fault_filter ) use ( $mode, $lesson_id, $quiz_id, $user_id, $answers ): void {
 				remove_filter( 'query', $fault_filter );
 				Sensei_Quiz::save_user_answers( $answers, array(), $lesson_id, $user_id );
 				$factory   = Sensei()->lesson_progress_repository_factory;
@@ -991,7 +991,7 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 		/* Act. */
 		$this->with_failed_insert(
 			$GLOBALS['wpdb']->prefix . 'sensei_lms_quiz_submissions',
-			function () use ( $lesson_id, $user_id, $reset_events ) {
+			function () use ( $lesson_id, $user_id, $reset_events ): void {
 				$result = Sensei()->quiz->reset_user_lesson_data( $lesson_id, $user_id );
 
 				/* Assert. */
@@ -1177,7 +1177,7 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'lesson',
-			function () use ( $ids ) {
+			function () use ( $ids ): void {
 				$submission_before = Sensei()->quiz_submission_repository->get( $ids['quiz_id'], $ids['user_id'] );
 
 				Sensei()->quiz->user_save_quiz_answers_listener();
@@ -1417,7 +1417,7 @@ class Sensei_Class_Quiz_Test extends WP_UnitTestCase {
 		$this->with_failed_progress_insert(
 			$mode,
 			'lesson',
-			function () use ( $lesson_id, $quiz_id, $answers, $user_id ) {
+			function () use ( $lesson_id, $quiz_id, $answers, $user_id ): void {
 				$result = Sensei_Quiz::submit_answers_for_grading( $answers, array(), $lesson_id, $user_id );
 
 				self::assertFalse( $result, 'Failed progress must stop answer processing.' );

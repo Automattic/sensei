@@ -539,7 +539,7 @@ class Meta_Based_Course_Lessons_Repository_Test extends \WP_UnitTestCase {
 		$set_object_terms_calls = array();
 		add_action(
 			'set_object_terms',
-			function ( $object_id ) use ( &$set_object_terms_calls ) {
+			function ( $object_id ) use ( &$set_object_terms_calls ): void {
 				$set_object_terms_calls[] = $object_id;
 			}
 		);

@@ -47,7 +47,7 @@ class Sensei_Import_File_Process_Task_Tests extends WP_UnitTestCase {
 			->method( 'process_line' )
 			->will(
 				$this->returnCallback(
-					function( $line_number, $line ) use ( $file_process_task ) {
+					function( $line_number, $line ) use ( $file_process_task ): void {
 						if ( 12 === $line_number ) {
 							for ( $i = 0; $i < 70; $i++ ) {
 								$file_process_task->add_post_process_task( 'something', [ $i ] );

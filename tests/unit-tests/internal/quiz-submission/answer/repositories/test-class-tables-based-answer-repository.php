@@ -102,7 +102,7 @@ class Tables_Based_Answer_Repository_Test extends \WP_UnitTestCase {
 		/* Act. */
 		$this->with_failed_cached_insert(
 			$GLOBALS['wpdb']->prefix . 'sensei_lms_quiz_answers',
-			function () use ( $repository, $submission ) {
+			function () use ( $repository, $submission ): void {
 				try {
 					$repository->create( $submission, 789, 'Saved answer' );
 
