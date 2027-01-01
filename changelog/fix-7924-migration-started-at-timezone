@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Fix migrated course and lesson start dates shifting when the site timezone changed after the progress was recorded.
