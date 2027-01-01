@@ -196,8 +196,8 @@ class Course_Translation_Test extends \WP_UnitTestCase {
 			2
 		);
 		// Every master lesson already has a translation...
-		add_filter( 'wpml_element_trid', fn() => 1 );
-		add_filter( 'wpml_get_element_translations', fn() => array( 'es' => true ), 10, 0 );
+		add_filter( 'wpml_element_trid', fn(): int => 1 );
+		add_filter( 'wpml_get_element_translations', fn(): array => array( 'es' => true ), 10, 0 );
 		// ...delivered as a WPML duplicate.
 		add_filter(
 			'wpml_post_duplicates',
@@ -336,9 +336,9 @@ class Course_Translation_Test extends \WP_UnitTestCase {
 			)
 		);
 		// WPML: every original lesson is already translated, so none is duplicated.
-		add_filter( 'wpml_element_trid', fn() => 1 );
-		add_filter( 'wpml_get_element_translations', fn() => array( 'es' => true ), 10, 0 );
-		add_filter( 'wpml_post_duplicates', fn() => array(), 10, 0 );
+		add_filter( 'wpml_element_trid', fn(): int => 1 );
+		add_filter( 'wpml_get_element_translations', fn(): array => array( 'es' => true ), 10, 0 );
+		add_filter( 'wpml_post_duplicates', fn(): array => array(), 10, 0 );
 
 		$course_translation = new Course_Translation();
 
