@@ -321,8 +321,6 @@ class Sensei_List_Table extends WP_List_Table {
 	 * Get the CSS class of the row.
 	 *
 	 * @param object|array $item The current item.
-	 *
-	 * @return string
 	 */
 	protected function get_row_class( $item ): string {
 		static $row_class = '';

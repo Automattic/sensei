@@ -520,8 +520,6 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Saved statuses with distinct course, lesson, and quiz normalization.
-	 *
-	 * @return array
 	 */
 	public static function trashed_progress_cases(): array {
 		return array(
@@ -687,8 +685,6 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Matching, missing, and different HPPS copies of duplicate progress.
-	 *
-	 * @return array
 	 */
 	public static function duplicate_comment_cases(): array {
 		$mismatch = array( 'Data mismatch between comments and tables based progress.' );
@@ -761,8 +757,6 @@ class Progress_Validation_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Repeated metadata is resolved independently of HPPS copy presence.
-	 *
-	 * @return array
 	 */
 	public static function duplicate_metadata_cases(): array {
 		return array(

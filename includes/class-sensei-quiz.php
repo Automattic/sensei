@@ -1848,8 +1848,6 @@ class Sensei_Quiz {
 	 *
 	 * @param int|null $quiz_id (Optional) The quiz post ID. Defaults to the current post ID.
 	 * @param int|null $user_id (Optional) The user ID. Defaults to the current user ID.
-	 *
-	 * @return bool
 	 */
 	public static function is_quiz_available( ?int $quiz_id = null, ?int $user_id = null ): bool {
 
@@ -1884,8 +1882,6 @@ class Sensei_Quiz {
 	 *
 	 * @param int|null $quiz_id (Optional) The quiz post ID. Defaults to the current post ID.
 	 * @param int|null $user_id (Optional) The user ID. Defaults to the current user ID.
-	 *
-	 * @return bool
 	 */
 	public static function is_quiz_completed( ?int $quiz_id = null, ?int $user_id = null ): bool {
 
@@ -2123,7 +2119,6 @@ class Sensei_Quiz {
 	 *
 	 * @param int   $quiz_id      Quiz ID.
 	 * @param int[] $question_ids IDs of the questions asked.
-	 * @return string
 	 */
 	private static function get_questions_asked_signature( int $quiz_id, array $question_ids ): string {
 		$question_ids = array_unique( array_map( 'intval', $question_ids ) );
@@ -2302,8 +2297,6 @@ class Sensei_Quiz {
 	 * @since 3.15.0
 	 *
 	 * @param int|null $quiz_id (Optional) The quiz post ID. Defaults to the current post ID.
-	 *
-	 * @return string
 	 */
 	public static function get_button_inline_styles( ?int $quiz_id = null ): string {
 
@@ -2446,7 +2439,6 @@ class Sensei_Quiz {
 	 *
 	 * @param  array $questions_answered The user answers.
 	 * @param  array $questions_asked    The ID's of all the asked quiz questions.
-	 * @return array
 	 */
 	private function merge_quiz_answers_with_questions_asked( array $questions_answered, array $questions_asked ): array {
 		$merged = [];
@@ -2504,8 +2496,6 @@ class Sensei_Quiz {
 	 * Filter out incomplete questions.
 	 *
 	 * @param array $questions  All questions.
-	 *
-	 * @return array
 	 */
 	private function filter_out_incomplete_questions( array $questions ): array {
 		$filtered_questions = [];
@@ -2526,8 +2516,6 @@ class Sensei_Quiz {
 	 * Return true if multiple choice question has valid answers
 	 *
 	 * @param int $question_id  question id.
-	 *
-	 * @return boolean
 	 */
 	private function is_multiple_choice_question_complete( int $question_id ): bool {
 		$right_answers = get_post_meta( $question_id, '_question_right_answer', true );
@@ -2557,8 +2545,6 @@ class Sensei_Quiz {
 	 * Return true if gap fill question has valid answers
 	 *
 	 * @param int $question_id  question id.
-	 *
-	 * @return boolean
 	 */
 	private function is_gap_fill_question_complete( int $question_id ): bool {
 		$gapfill_array = explode( '||', get_post_meta( $question_id, '_question_right_answer', true ) );
@@ -2703,8 +2689,6 @@ class Sensei_Quiz {
 	 * @since 3.15.0
 	 *
 	 * @param string $html The pagination html.
-	 *
-	 * @return string
 	 */
 	public function replace_pagination_links_with_buttons( $html ): string {
 		return preg_replace(

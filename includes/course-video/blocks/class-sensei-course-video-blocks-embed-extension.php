@@ -34,8 +34,6 @@ abstract class Sensei_Course_Video_Blocks_Embed_Extension {
 	 *
 	 * @param string $html Video HTML.
 	 * @param string $url  Video URL.
-	 *
-	 * @return string
 	 */
 	public function wrap_video( $html, $url ): string {
 		_deprecated_function( __METHOD__, '4.6.4' );
@@ -55,8 +53,6 @@ abstract class Sensei_Course_Video_Blocks_Embed_Extension {
 	 * @deprecated 4.6.4
 	 *
 	 * @param string $url Video URL.
-	 *
-	 * @return bool
 	 */
 	abstract protected function is_supported( string $url ): bool;
 
@@ -64,8 +60,6 @@ abstract class Sensei_Course_Video_Blocks_Embed_Extension {
 	 * Returns a class name for the extension.
 	 *
 	 * @deprecated 4.6.4
-	 *
-	 * @return string
 	 */
 	abstract protected function get_extension_class_name(): string;
 }

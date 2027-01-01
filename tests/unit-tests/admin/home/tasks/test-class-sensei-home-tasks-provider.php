@@ -82,8 +82,6 @@ class Sensei_Home_Tasks_Provider_Test extends WP_UnitTestCase {
 
 	/**
 	 * Override tasks with a single fake one.
-	 *
-	 * @return array
 	 */
 	public function overrideWithFakeTask() : array {
 		return [

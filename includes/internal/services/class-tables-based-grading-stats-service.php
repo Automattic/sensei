@@ -47,8 +47,6 @@ class Tables_Based_Grading_Stats_Service implements Grading_Stats_Service_Interf
 	 * Get the progress table name.
 	 *
 	 * @since 4.26.0
-	 *
-	 * @return string
 	 */
 	private function get_progress_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_progress';
@@ -58,8 +56,6 @@ class Tables_Based_Grading_Stats_Service implements Grading_Stats_Service_Interf
 	 * Get the quiz submissions table name.
 	 *
 	 * @since 4.26.0
-	 *
-	 * @return string
 	 */
 	private function get_submissions_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_quiz_submissions';
@@ -282,7 +278,6 @@ class Tables_Based_Grading_Stats_Service implements Grading_Stats_Service_Interf
 	 *
 	 * @param int[] $course_ids Optional. Filter by courses. Empty = all.
 	 * @param array $args       Arguments for the query (see interface).
-	 * @return float
 	 */
 	public function get_courses_average_grade( array $course_ids = array(), array $args = array() ): float {
 		$wpdb              = $this->wpdb;
@@ -342,7 +337,6 @@ class Tables_Based_Grading_Stats_Service implements Grading_Stats_Service_Interf
 	 * @since 4.26.0
 	 *
 	 * @param int[] $user_ids User IDs to include.
-	 * @return float
 	 */
 	public function get_users_average_grade( array $user_ids ): float {
 		if ( empty( $user_ids ) ) {

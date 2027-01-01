@@ -57,8 +57,6 @@ class Sensei_Import_Job_CLI_Test extends WP_UnitTestCase {
 
 	/**
 	 * Supported course CSV path forms.
-	 *
-	 * @return array
 	 */
 	public static function course_file_paths(): array {
 		return array(

@@ -345,7 +345,6 @@ class Meta_Based_Course_Lessons_Repository implements Course_Lessons_Repository_
 	 *
 	 * @param int $lesson_id Lesson ID.
 	 * @param int $term_id   Module term ID.
-	 * @return bool
 	 */
 	public function has_lesson_module( int $lesson_id, int $term_id ): bool {
 		return has_term( $term_id, 'module', $lesson_id );
@@ -576,7 +575,6 @@ class Meta_Based_Course_Lessons_Repository implements Course_Lessons_Repository_
 	 *
 	 * @param string $post_type The post type, course or lesson.
 	 * @param string $key       The meta key.
-	 * @return bool
 	 */
 	private function is_structure_meta( string $post_type, string $key ): bool {
 		if ( 'course' === $post_type ) {

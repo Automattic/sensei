@@ -438,7 +438,6 @@ class Sensei_Admin_Notices {
 	 * Check a PHP version condition.
 	 *
 	 * @param string $min_version Minimum PHP version.
-	 * @return bool
 	 */
 	private function condition_check_min_php( string $min_version ): bool {
 		return version_compare( phpversion(), $min_version, '>=' );
@@ -448,7 +447,6 @@ class Sensei_Admin_Notices {
 	 * Check a WP version condition.
 	 *
 	 * @param string $min_version Minimum WP version.
-	 * @return bool
 	 */
 	private function condition_check_min_wp( string $min_version ): bool {
 		return version_compare( get_bloginfo( 'version' ), $min_version, '>=' );
@@ -458,7 +456,6 @@ class Sensei_Admin_Notices {
 	 * Check a capability condition.
 	 *
 	 * @param array $allowed_caps Array of capabilities that the user must have.
-	 * @return bool
 	 */
 	private function condition_check_capabilities( array $allowed_caps ): bool {
 		$condition_pass = true;
@@ -482,8 +479,6 @@ class Sensei_Admin_Notices {
 	 *
 	 * @param array  $allowed_screens Array of allowed screen IDs. `sensei*` is a special screen ID for any Sensei screen.
 	 * @param string $screen_id       The screen ID.
-	 *
-	 * @return bool
 	 */
 	private function condition_check_screen( array $allowed_screens, $screen_id = null ): bool {
 		/**
@@ -520,8 +515,6 @@ class Sensei_Admin_Notices {
 	 * @since 4.10.0
 	 *
 	 * @param int|string $installed_since Time to check the installation time for.
-	 *
-	 * @return bool
 	 */
 	private function condition_installed_since( $installed_since ): bool {
 		$installed_at = get_option( 'sensei_installed_at' );
@@ -542,8 +535,6 @@ class Sensei_Admin_Notices {
 	 *
 	 * @param ?string $start_date_str Start date.
 	 * @param ?string $end_date_str   End date.
-	 *
-	 * @return bool
 	 */
 	private function condition_check_date_range( ?string $start_date_str, ?string $end_date_str ): bool {
 		$now = new DateTime();
@@ -572,8 +563,6 @@ class Sensei_Admin_Notices {
 	 * Check a plugin condition.
 	 *
 	 * @param array $allowed_plugins Array of the plugins to check for.
-	 *
-	 * @return bool
 	 */
 	private function condition_check_plugin( array $allowed_plugins ): bool {
 		$condition_pass = true;

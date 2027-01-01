@@ -139,7 +139,6 @@ class Progress_Query_Service_Factory_Test extends \WP_UnitTestCase {
 	 * @param bool   $hpps_enabled            Whether HPPS is enabled.
 	 * @param string $selected_repository     The selected repository setting.
 	 * @param bool   $synchronization_enabled Whether synchronization is enabled.
-	 * @return Progress_Query_Service_Factory
 	 */
 	private function create_factory( bool $hpps_enabled, string $selected_repository, bool $synchronization_enabled ): Progress_Query_Service_Factory {
 		$configuration = Progress_Storage_Configuration::resolve(

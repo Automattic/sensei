@@ -1176,8 +1176,6 @@ class Sensei_Main {
 	 * Helper function to check to see if any courses exist in the database.
 	 *
 	 * @deprecated 4.16.1
-	 *
-	 * @return bool
 	 */
 	private function course_exists(): bool {
 		_deprecated_function( __METHOD__, '4.16.1' );

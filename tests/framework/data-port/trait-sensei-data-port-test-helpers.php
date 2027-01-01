@@ -40,8 +40,6 @@ trait Sensei_Data_Port_Test_Helpers {
 
 	/**
 	 * Assert that a REST API response is valid.
-	 *
-	 * @param $result
 	 */
 	protected function assertResultValidJob( $result, $expected = [] ) {
 		$this->assertTrue( isset( $result['id'], $result['status'], $result['files'] ) );

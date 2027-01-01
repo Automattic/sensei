@@ -42,8 +42,6 @@ class Submission_Repository_Factory {
 	 * Create a repository for the quiz submissions.
 	 *
 	 * @internal
-	 *
-	 * @return Submission_Repository_Interface
 	 */
 	public function create(): Submission_Repository_Interface {
 		global $wpdb;

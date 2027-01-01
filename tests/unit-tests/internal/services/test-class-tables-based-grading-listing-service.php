@@ -75,7 +75,6 @@ class Tables_Based_Grading_Listing_Service_Test extends \WP_UnitTestCase {
 	 * Build default query args for get_lesson_progress_items.
 	 *
 	 * @param array $overrides Args to override.
-	 * @return array
 	 */
 	private function get_default_args( array $overrides = [] ): array {
 		return array_merge(

@@ -255,8 +255,6 @@ class Sensei_Unsupported_Theme_Handler_CPT implements Sensei_Unsupported_Theme_H
 	 * the lesson.
 	 *
 	 * @since 4.25.2
-	 *
-	 * @return bool
 	 */
 	private function should_show_comments(): bool {
 		return $this->is_lesson_cpt_in_block_fse_theme()

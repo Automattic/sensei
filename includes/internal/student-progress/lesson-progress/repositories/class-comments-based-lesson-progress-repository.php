@@ -117,7 +117,6 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 	 *
 	 * @param int $lesson_id The lesson ID.
 	 * @param int $user_id The user ID.
-	 * @return bool
 	 */
 	public function has( int $lesson_id, int $user_id ): bool {
 		if ( ! $user_id ) {
@@ -283,7 +282,6 @@ class Comments_Based_Lesson_Progress_Repository implements Lesson_Progress_Repos
 	 *
 	 * @param int $course_id The course ID.
 	 * @param int $user_id The user ID.
-	 * @return int
 	 */
 	public function count( int $course_id, int $user_id ): int {
 		if ( ! $user_id ) {

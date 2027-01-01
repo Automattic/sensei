@@ -191,7 +191,6 @@ class Table_Reading_Aggregate_Lesson_Progress_Repository implements Lesson_Progr
 	 *
 	 * @param int $course_id The course ID.
 	 * @param int $user_id   The user ID.
-	 * @return int
 	 */
 	public function count( int $course_id, int $user_id ): int {
 		return $this->tables_based_repository->count( $course_id, $user_id );

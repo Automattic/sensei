@@ -114,9 +114,6 @@ class Sensei_Settings extends Sensei_Settings_API {
 
 	/**
 	 * @since 1.9.0
-	 *
-	 * @param $setting
-	 * @param $new_value
 	 */
 	public function set( $setting, $new_value ) {
 

@@ -83,8 +83,6 @@ class Email_Seeder {
 	 *
 	 * @param string $identifier Email identifier.
 	 * @param bool   $force      Force creation.
-	 *
-	 * @return bool
 	 */
 	public function create_email( string $identifier, bool $force = false ): bool {
 		$email_exists = $this->email_repository->has( $identifier );
@@ -132,7 +130,6 @@ class Email_Seeder {
 	 * @internal
 	 *
 	 * @param bool $force Delete an old email if exists and re-create it with default data.
-	 * @return bool
 	 */
 	public function create_all( $force = false ): bool {
 		$result = true;
@@ -147,8 +144,6 @@ class Email_Seeder {
 
 	/**
 	 * Get all available email identifiers.
-	 *
-	 * @return array
 	 */
 	private function get_email_identifiers(): array {
 		return array_keys( $this->emails );

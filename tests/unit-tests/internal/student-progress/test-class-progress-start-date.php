@@ -29,8 +29,6 @@ class Progress_Start_Date_Test extends TestCase {
 
 	/**
 	 * Start dates as read from comment metadata and the progress table.
-	 *
-	 * @return array
 	 */
 	public static function stored_start_dates(): array {
 		return array(

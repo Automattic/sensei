@@ -86,8 +86,6 @@ abstract class Lesson_Progress_Repository_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Provides sort fields, directions, and the first matching lesson for each.
-	 *
-	 * @return array
 	 */
 	public static function provideFindOrdering(): array {
 		return array(

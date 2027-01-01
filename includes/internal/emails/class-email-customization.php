@@ -165,8 +165,6 @@ class Email_Customization {
 	 * @param Sensei_Settings|null                      $settings Sensei_Settings instance.
 	 * @param Sensei_Assets|null                        $assets Sensei_Assets instance.
 	 * @param Lesson_Progress_Repository_Interface|null $lesson_progress_repository Lesson_Progress_Repository_Interface instance.
-	 *
-	 * @return self
 	 */
 	public static function instance(
 		?Sensei_Settings $settings = null,

@@ -178,8 +178,6 @@ class Sensei_Home_Remote_Data_API {
 
 	/**
 	 * Get the primary plugin slug.
-	 *
-	 * @return string
 	 */
 	private function get_primary_plugin_slug() : string {
 		/**
@@ -197,8 +195,6 @@ class Sensei_Home_Remote_Data_API {
 
 	/**
 	 * Get the other plugin slugs.
-	 *
-	 * @return array
 	 */
 	private function get_other_plugins() : array {
 		/**
@@ -216,8 +212,6 @@ class Sensei_Home_Remote_Data_API {
 
 	/**
 	 * Get the API URL to use.
-	 *
-	 * @return string
 	 */
 	protected function get_api_url() : string {
 		$url = sprintf( self::API_BASE_URL . '%s.json', $this->get_primary_plugin_slug() );

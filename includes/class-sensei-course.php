@@ -193,7 +193,6 @@ class Sensei_Course {
 	 * @since $$next-version$$
 	 *
 	 * @param int $course_id Trashed course ID.
-	 * @return void
 	 */
 	public function clear_prerequisite_references( int $course_id ): void {
 		$dependent_ids = get_posts(

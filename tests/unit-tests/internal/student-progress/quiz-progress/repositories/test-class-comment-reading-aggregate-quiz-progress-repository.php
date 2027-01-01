@@ -313,7 +313,6 @@ class Comment_Reading_Aggregate_Quiz_Progress_Repository_Test extends \WP_UnitTe
 	 * Create a comments-based quiz progress.
 	 *
 	 * @param \DateTimeInterface|null $started_at Started at.
-	 * @return Comments_Based_Quiz_Progress
 	 */
 	public function create_comments_based_quiz_progress( $started_at = null ): Comments_Based_Quiz_Progress {
 		return new Comments_Based_Quiz_Progress(
@@ -332,7 +331,6 @@ class Comment_Reading_Aggregate_Quiz_Progress_Repository_Test extends \WP_UnitTe
 	 * Create a tables-based quiz progress.
 	 *
 	 * @param \DateTimeInterface|null $started_at Started at.
-	 * @return Tables_Based_Quiz_Progress
 	 */
 	public function create_tables_based_quiz_progress( $started_at = null ): Tables_Based_Quiz_Progress {
 		return new Tables_Based_Quiz_Progress(

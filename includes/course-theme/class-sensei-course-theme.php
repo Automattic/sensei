@@ -595,8 +595,6 @@ class Sensei_Course_Theme {
 	 * @since 4.7.0
 	 *
 	 * @param bool $do_link_to_module True if module should be linked to.
-	 *
-	 * @return bool
 	 */
 	public function prevent_link_to_module( bool $do_link_to_module ): bool {
 		if ( ! Sensei_Course_Theme_Option::should_use_learning_mode() ) {

@@ -22,9 +22,6 @@ class Sensei_Reports_Overview_List_Table_Factory_Test extends WP_UnitTestCase {
 	/**
 	 * Test create method success path
 	 *
-	 * @param string $type
-	 * @param string $expected_class
-	 *
 	 * @dataProvider providerCreate_TypeGiven_ReturnsExpectedInstance
 	 */
 	public function testCreate_TypeGiven_ReturnsExpectedInstance( string $type, string $expected_class ) {
@@ -70,8 +67,6 @@ class Sensei_Reports_Overview_List_Table_Factory_Test extends WP_UnitTestCase {
 
 	/**
 	 * Create a factory with injected query services.
-	 *
-	 * @return Sensei_Reports_Overview_List_Table_Factory
 	 */
 	private function create_factory(): Sensei_Reports_Overview_List_Table_Factory {
 		return Sensei_Reports_Overview_List_Table_Factory::create_with_dependencies(

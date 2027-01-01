@@ -168,7 +168,6 @@ class Comments_Based_Reports_Listing_Service implements Reports_Listing_Service_
 	 * @param \WP_Comment $comment   The activity comment.
 	 * @param string      $meta_kind         Numeric meta field to read: 'grade' or 'percent'.
 	 * @param int|null    $requested_post_id Requested post ID, if progress is stored under another ID.
-	 * @return Reports_Item
 	 */
 	private function item_from_comment( \WP_Comment $comment, string $meta_kind, ?int $requested_post_id = null ): Reports_Item {
 		$start_date = get_comment_meta( (int) $comment->comment_ID, 'start', true );

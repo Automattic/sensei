@@ -30,8 +30,6 @@ class Sensei_No_Users_Table_Relationship {
 
 	/**
 	 * Fetches an instance of the class.
-	 *
-	 * @return self
 	 */
 	public static function instance() : self {
 		if ( ! self::$instance ) {

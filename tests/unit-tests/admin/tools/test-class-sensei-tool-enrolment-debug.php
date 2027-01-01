@@ -76,7 +76,6 @@ class Sensei_Tool_Enrolment_Debug_Test extends WP_UnitTestCase {
 	 *
 	 * @param int $student_id Student ID.
 	 * @param int $course_id  Course ID.
-	 * @return string
 	 */
 	private function get_tool_output( int $student_id, int $course_id ): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preserve the test request state.

@@ -69,8 +69,6 @@ class Migration_Job {
 	 * @internal
 	 *
 	 * @since 4.17.0
-	 *
-	 * @return array
 	 */
 	public function get_errors(): array {
 		return $this->migration->get_errors();
@@ -82,8 +80,6 @@ class Migration_Job {
 	 * @internal
 	 *
 	 * @since 4.17.0
-	 *
-	 * @return bool
 	 */
 	public function is_complete(): bool {
 		return $this->is_complete;
@@ -95,8 +91,6 @@ class Migration_Job {
 	 * @internal
 	 *
 	 * @since 4.17.0
-	 *
-	 * @return string
 	 */
 	public function get_name(): string {
 		return $this->name;
@@ -108,7 +102,6 @@ class Migration_Job {
 	 * @since 4.26.0
 	 *
 	 * @param float $seconds Maximum seconds this run should take.
-	 * @return void
 	 */
 	public function set_time_budget( float $seconds ): void {
 		$this->migration->set_time_budget( $seconds );

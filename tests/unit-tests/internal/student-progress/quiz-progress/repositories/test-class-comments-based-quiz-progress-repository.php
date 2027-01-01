@@ -91,8 +91,6 @@ class Comments_Based_Quiz_Progress_Repository_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Storage modes and the table state retained after a failed comment insert.
-	 *
-	 * @return array
 	 */
 	public static function missing_comment_save_modes(): array {
 		if ( self::is_hpps_tables_mode() ) {

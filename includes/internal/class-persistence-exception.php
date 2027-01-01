@@ -87,7 +87,6 @@ class Persistence_Exception extends \RuntimeException {
 	 * @since 4.27.0
 	 *
 	 * @param string $operation Application action handling the failure.
-	 * @return void
 	 */
 	public function log( string $operation = 'creating progress' ): void {
 		if ( $this->logged ) {

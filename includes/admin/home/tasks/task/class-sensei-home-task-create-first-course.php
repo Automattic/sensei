@@ -20,8 +20,6 @@ class Sensei_Home_Task_Create_First_Course implements Sensei_Home_Task {
 
 	/**
 	 * The ID for the task.
-	 *
-	 * @return string
 	 */
 	public static function get_id(): string {
 		return 'create-first-course';
@@ -29,8 +27,6 @@ class Sensei_Home_Task_Create_First_Course implements Sensei_Home_Task {
 
 	/**
 	 * Number used to sort in frontend.
-	 *
-	 * @return int
 	 */
 	public function get_priority(): int {
 		return 200;
@@ -38,8 +34,6 @@ class Sensei_Home_Task_Create_First_Course implements Sensei_Home_Task {
 
 	/**
 	 * Task title.
-	 *
-	 * @return string
 	 */
 	public function get_title(): string {
 		return __( 'Create your first course', 'sensei-lms' );
@@ -56,8 +50,6 @@ class Sensei_Home_Task_Create_First_Course implements Sensei_Home_Task {
 
 	/**
 	 * Whether the task is completed or not.
-	 *
-	 * @return bool
 	 */
 	public function is_completed(): bool {
 		global $wpdb;

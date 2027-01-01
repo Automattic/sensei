@@ -132,8 +132,6 @@ class Quiz_Submission_Validation {
 	 * @internal
 	 *
 	 * @since 4.19.2
-	 *
-	 * @return bool
 	 */
 	public function has_errors(): bool {
 		return (bool) $this->errors;
@@ -164,8 +162,6 @@ class Quiz_Submission_Validation {
 
 	/**
 	 * Check if the progress migration is complete.
-	 *
-	 * @return bool
 	 */
 	private function is_progress_migration_complete(): bool {
 		return (bool) get_option( Migration_Job_Scheduler::COMPLETED_OPTION_NAME, false );
@@ -374,8 +370,6 @@ class Quiz_Submission_Validation {
 	 * Get the submission data.
 	 *
 	 * @param Submission_Interface $submission Submission.
-	 *
-	 * @return array
 	 */
 	private function get_submission_data( Submission_Interface $submission ): array {
 		// The HPPS column stores two decimal places. A missing grade remains distinct from zero.
@@ -392,8 +386,6 @@ class Quiz_Submission_Validation {
 	 * Get the answer data.
 	 *
 	 * @param Answer_Interface $answer Answer.
-	 *
-	 * @return array
 	 */
 	private function get_answer_data( Answer_Interface $answer ): array {
 		return array(
@@ -406,8 +398,6 @@ class Quiz_Submission_Validation {
 	 * Get the grade data.
 	 *
 	 * @param Grade_Interface $grade Grade.
-	 *
-	 * @return array
 	 */
 	private function get_grade_data( Grade_Interface $grade ): array {
 		return array(

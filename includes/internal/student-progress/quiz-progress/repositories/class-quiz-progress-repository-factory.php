@@ -39,8 +39,6 @@ class Quiz_Progress_Repository_Factory {
 	 * Create a new quiz progress repository.
 	 *
 	 * @internal
-	 *
-	 * @return Quiz_Progress_Repository_Interface
 	 */
 	public function create(): Quiz_Progress_Repository_Interface {
 		global $wpdb;
@@ -69,8 +67,6 @@ class Quiz_Progress_Repository_Factory {
 	 * @internal
 	 *
 	 * @since 4.17.0
-	 *
-	 * @return Tables_Based_Quiz_Progress_Repository
 	 */
 	public function create_tables_based_repository(): Tables_Based_Quiz_Progress_Repository {
 		global $wpdb;

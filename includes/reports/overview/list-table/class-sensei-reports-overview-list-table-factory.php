@@ -58,7 +58,6 @@ class Sensei_Reports_Overview_List_Table_Factory {
 	 * @param Progress_Clauses_Service_Interface     $progress_clauses_service Progress clauses service.
 	 * @param Progress_Aggregation_Service_Interface $aggregation_service      Progress aggregation service.
 	 * @param Grading_Stats_Service_Interface        $grading_stats_service    Grading statistics service.
-	 * @return self
 	 */
 	public static function create_with_dependencies( Sensei_Course $course, Progress_Clauses_Service_Interface $progress_clauses_service, Progress_Aggregation_Service_Interface $aggregation_service, Grading_Stats_Service_Interface $grading_stats_service ): self {
 		$instance                           = new self();
@@ -126,8 +125,6 @@ class Sensei_Reports_Overview_List_Table_Factory {
 
 	/**
 	 * Get the injected course functionality or the legacy default when needed.
-	 *
-	 * @return Sensei_Course
 	 */
 	private function get_course(): Sensei_Course {
 		return $this->course ??= Sensei()->course;

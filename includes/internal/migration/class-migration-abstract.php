@@ -54,7 +54,6 @@ abstract class Migration_Abstract {
 	 * @since 4.26.0
 	 *
 	 * @param float $seconds Maximum seconds this run should take.
-	 * @return void
 	 */
 	public function set_time_budget( float $seconds ): void {
 		$this->time_budget       = $seconds;
@@ -68,8 +67,6 @@ abstract class Migration_Abstract {
 	 * Returns false if no budget has been set.
 	 *
 	 * @since 4.26.0
-	 *
-	 * @return bool
 	 */
 	public function is_time_exceeded(): bool {
 		if ( null === $this->time_budget || null === $this->time_budget_start ) {
@@ -84,8 +81,6 @@ abstract class Migration_Abstract {
 	 * Return the errors that occurred during the migration.
 	 *
 	 * @since 4.17.0
-	 *
-	 * @return array
 	 */
 	public function get_errors(): array {
 		return $this->errors;

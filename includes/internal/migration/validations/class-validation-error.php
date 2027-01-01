@@ -51,8 +51,6 @@ class Validation_Error {
 	 * @internal
 	 *
 	 * @since 4.19.1
-	 *
-	 * @return string
 	 */
 	public function get_message(): string {
 		return $this->message;
@@ -64,8 +62,6 @@ class Validation_Error {
 	 * @internal
 	 *
 	 * @since 4.19.1
-	 *
-	 * @return array
 	 */
 	public function get_data(): array {
 		return $this->data;
@@ -77,8 +73,6 @@ class Validation_Error {
 	 * @internal
 	 *
 	 * @since 4.19.1
-	 *
-	 * @return bool
 	 */
 	public function has_data(): bool {
 		return (bool) $this->data;

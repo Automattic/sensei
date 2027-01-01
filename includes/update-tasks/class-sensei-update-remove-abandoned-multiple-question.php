@@ -16,8 +16,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Sensei_Update_Remove_Abandoned_Multiple_Question extends Sensei_Background_Job_Batch {
 	/**
 	 * Get the job batch size.
-	 *
-	 * @return int
 	 */
 	protected function get_batch_size() : int {
 		return 30;
@@ -25,8 +23,6 @@ class Sensei_Update_Remove_Abandoned_Multiple_Question extends Sensei_Background
 
 	/**
 	 * Can multiple instances be enqueued at the same time?
-	 *
-	 * @return bool
 	 */
 	protected function allow_multiple_instances() : bool {
 		return false;
@@ -58,8 +54,6 @@ class Sensei_Update_Remove_Abandoned_Multiple_Question extends Sensei_Background
 	 * Check to see if a post is abandoned.
 	 *
 	 * @param WP_Post $question Question post to check.
-	 *
-	 * @return bool
 	 */
 	private function is_abandoned( WP_Post $question ) : bool {
 		$quizzes    = array_filter( get_post_meta( $question->ID, '_quiz_id', false ) );
@@ -79,8 +73,6 @@ class Sensei_Update_Remove_Abandoned_Multiple_Question extends Sensei_Background
 	 * Get the abandoned `multiple_question` posts.
 	 *
 	 * @param int $offset Current offset.
-	 *
-	 * @return WP_Query
 	 */
 	protected function get_multiple_question_query( int $offset ) : WP_Query {
 		return new WP_Query(

@@ -124,8 +124,6 @@ class Tables_Based_Course_Lessons_Repository_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Courses to keep and the courses left for the lesson.
-	 *
-	 * @return array
 	 */
 	public function providerDeleteForLesson(): array {
 		return array(
@@ -154,8 +152,6 @@ class Tables_Based_Course_Lessons_Repository_Test extends \WP_UnitTestCase {
 
 	/**
 	 * Get a database object whose prefix has no course lessons table.
-	 *
-	 * @return \wpdb
 	 */
 	private function get_wpdb_without_table(): \wpdb {
 		global $wpdb;
@@ -188,7 +184,6 @@ class Tables_Based_Course_Lessons_Repository_Test extends \WP_UnitTestCase {
 	 * Drop the columns whose value the test does not control.
 	 *
 	 * @param array $row A table row.
-	 * @return array
 	 */
 	private function without_id_and_dates( array $row ): array {
 		unset( $row['id'], $row['created_at'], $row['updated_at'] );

@@ -33,8 +33,6 @@ class Email_Seeder_Data {
 	 * Get all available emails with corresponding data.
 	 *
 	 * @internal
-	 *
-	 * @return array
 	 */
 	public function get_email_data(): array {
 		if ( ! empty( $this->emails ) ) {

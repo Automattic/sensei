@@ -1246,9 +1246,6 @@ function sensei_courses_per_row() {
  * Wrapper function for Sensei_Templates::get_template( $template_name, $args, $path )
  *
  * @since 1.9.0
- * @param $template_name
- * @param $args
- * @param $path
  */
 function sensei_get_template( $template_name, $args, $path ) {
 

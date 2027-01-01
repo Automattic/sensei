@@ -95,8 +95,6 @@ class Submission_Abstract implements Submission_Interface {
 	 * Get the submission ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_id(): int {
 		return $this->id;
@@ -106,8 +104,6 @@ class Submission_Abstract implements Submission_Interface {
 	 * Get the quiz ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_quiz_id(): int {
 		return $this->quiz_id;
@@ -117,8 +113,6 @@ class Submission_Abstract implements Submission_Interface {
 	 * Get the user ID.
 	 *
 	 * @internal
-	 *
-	 * @return int
 	 */
 	public function get_user_id(): int {
 		return $this->user_id;
@@ -128,8 +122,6 @@ class Submission_Abstract implements Submission_Interface {
 	 * Get the final grade.
 	 *
 	 * @internal
-	 *
-	 * @return float|null
 	 */
 	public function get_final_grade(): ?float {
 		return $this->final_grade;

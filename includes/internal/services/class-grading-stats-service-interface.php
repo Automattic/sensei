@@ -103,7 +103,6 @@ interface Grading_Stats_Service_Interface {
 	 *
 	 *     @type string[] $exclude_user_login_prefixes User login prefixes to exclude; none by default.
 	 * }
-	 * @return float
 	 */
 	public function get_courses_average_grade( array $course_ids = array(), array $args = array() ): float;
 
@@ -113,7 +112,6 @@ interface Grading_Stats_Service_Interface {
 	 * @since 4.26.0
 	 *
 	 * @param int[] $user_ids User IDs to include.
-	 * @return float
 	 */
 	public function get_users_average_grade( array $user_ids ): float;
 }

@@ -402,8 +402,6 @@ class Tables_Based_Submission_Repository implements Submission_Repository_Interf
 
 	/**
 	 * Get the quiz submission table name.
-	 *
-	 * @return string
 	 */
 	private function get_table_name(): string {
 		return $this->wpdb->prefix . 'sensei_lms_quiz_submissions';

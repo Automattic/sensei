@@ -243,8 +243,6 @@ class Course_Lessons_Sync_Service_Test extends \WP_UnitTestCase {
 
 	/**
 	 * WPML language details of a translation and of an original, and the rows each one gets.
-	 *
-	 * @return array
 	 */
 	public function providerWpmlLanguageDetails(): array {
 		return array(

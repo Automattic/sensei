@@ -436,8 +436,6 @@ class Sensei_REST_API_Questions_Controller_Tests extends WP_Test_REST_TestCase {
 	/**
 	 * Request question for editing, and return blocks parsed from content.
 	 *
-	 * @param int $question_id
-	 *
 	 * @return array[]
 	 */
 	private function request_question( int $question_id ): array {
