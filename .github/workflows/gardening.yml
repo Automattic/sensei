@@ -26,12 +26,12 @@ jobs:
          persist-credentials: false
 
      - name: Setup Node
-       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
        with:
          node-version-file: '.nvmrc'
 
      - name: Wait for prior instances of the workflow to finish
-       uses: softprops/turnstyle@3805450be63b8c80577dc253e8c17e9132036df4 # v3.3.3
+       uses: softprops/turnstyle@ec9869921df7799d5afea364f4026770f3760342 # v3.3.5
        env:
          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
