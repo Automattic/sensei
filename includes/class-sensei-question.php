@@ -979,6 +979,17 @@ class Sensei_Question {
 
 		$answer_grade   = (int) Sensei()->quiz->get_user_question_grade( $lesson_id, $question_id, get_current_user_id() );
 		$answer_correct = $answer_grade > 0;
+		$question_grade = Sensei()->question->get_question_grade( $question_id );
+
+		if ( 0 === (int) $question_grade ) {
+			// A correct answer to a zero-grade question earns no points, so
+			// evaluate the stored answer instead of relying on the grade.
+			$answer_correct = Sensei_Grading::is_answer_correct(
+				$question_id,
+				Sensei()->question->get_question_type( $question_id ),
+				Sensei()->quiz->get_user_question_answer( $lesson_id, $question_id, get_current_user_id() )
+			);
+		}
 
 		$answer_notes_classnames = [];
 		$answer_feedback_title   = '';

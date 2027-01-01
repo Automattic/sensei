@@ -100,7 +100,55 @@ class Sensei_Question_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<div class="sensei-lms-question__answer-feedback__answer-notes">', $output );
 	}
 
-	private function create_graded_quiz_with_metas_including_one_question_and_return_question_id( $metas ) {
+	/**
+	 * Tests that a correct answer to a zero-grade question shows correct feedback.
+	 *
+	 * @covers Sensei_Question::the_answer_feedback
+	 * @covers Sensei_Grading::is_answer_correct
+	 */
+	public function testTheAnswerFeedback_ZeroGradeQuestionAnsweredCorrectly_ShowsCorrectFeedback() {
+		/* Arrange. */
+		$this->login_as_student();
+		$question_id = $this->create_graded_quiz_with_metas_including_one_question_and_return_question_id(
+			[],
+			[ '_question_grade' => '0' ]
+		);
+
+		/* Act. */
+		ob_start();
+		Sensei_Question::the_answer_feedback( $question_id );
+		$output = ob_get_clean();
+
+		/* Assert. */
+		$this->assertStringContainsString( 'Correct', $output );
+		$this->assertStringNotContainsString( 'Incorrect', $output );
+	}
+
+	/**
+	 * Tests that a wrong answer to a zero-grade question shows incorrect feedback.
+	 *
+	 * @covers Sensei_Question::the_answer_feedback
+	 * @covers Sensei_Grading::is_answer_correct
+	 */
+	public function testTheAnswerFeedback_ZeroGradeQuestionAnsweredIncorrectly_ShowsIncorrectFeedback() {
+		/* Arrange. */
+		$this->login_as_student();
+		$question_id = $this->create_graded_quiz_with_metas_including_one_question_and_return_question_id(
+			[],
+			[ '_question_grade' => '0' ],
+			'wrong-answer'
+		);
+
+		/* Act. */
+		ob_start();
+		Sensei_Question::the_answer_feedback( $question_id );
+		$output = ob_get_clean();
+
+		/* Assert. */
+		$this->assertStringContainsString( 'Incorrect', $output );
+	}
+
+	private function create_graded_quiz_with_metas_including_one_question_and_return_question_id( $metas, $question_metas = [], $answer = null ) {
 		// Create a quiz with a question.
 		$lesson_id   = $this->factory->lesson->create();
 		$meta_input  = wp_parse_args(
@@ -115,7 +163,12 @@ class Sensei_Question_Test extends WP_UnitTestCase {
 				'meta_input'  => $meta_input,
 			]
 		);
-		$question_id = $this->factory->question->create( [ 'quiz_id' => $quiz_id ] );
+		$question_id = $this->factory->question->create(
+			[
+				'quiz_id'    => $quiz_id,
+				'meta_input' => $question_metas,
+			]
+		);
 		$user_id     = wp_get_current_user()->ID;
 
 		// Set current post as the quiz.
@@ -123,6 +176,10 @@ class Sensei_Question_Test extends WP_UnitTestCase {
 
 		// Create quiz answers.
 		$user_quiz_answers = $this->factory->generate_user_quiz_answers( $quiz_id );
+
+		if ( null !== $answer ) {
+			$user_quiz_answers = [ $question_id => $answer ];
+		}
 		Sensei()->quiz->save_user_answers( $user_quiz_answers, array(), $lesson_id, $user_id );
 
 		// Grade the quiz.
