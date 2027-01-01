@@ -2970,12 +2970,12 @@ class Sensei_Utils {
 
 			$wc_information = (object) [
 				'product_slug' => $wc_slug,
-				'title'        => $plugin_information->name,
-				'excerpt'      => $plugin_information->short_description,
+				'title'        => $plugin_information->name ?? '',
+				'excerpt'      => $plugin_information->short_description ?? '',
 				'plugin_file'  => 'woocommerce/woocommerce.php',
 				'link'         => 'https://wordpress.org/plugins/' . $wc_slug,
 				'unselectable' => true,
-				'version'      => $plugin_information->version,
+				'version'      => $plugin_information->version ?? '',
 			];
 
 			set_transient( self::WC_INFORMATION_TRANSIENT, $wc_information, DAY_IN_SECONDS );
