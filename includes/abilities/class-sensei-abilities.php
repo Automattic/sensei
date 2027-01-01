@@ -1276,7 +1276,7 @@ class Sensei_Abilities {
 			return $order_error;
 		}
 
-		$result = Sensei_Course_Structure::instance( $course->ID )->save( $structure );
+		$result = Sensei_Course_Structure::instance( $course->ID )->save( $structure, true );
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -1626,7 +1626,7 @@ class Sensei_Abilities {
 	public static function can_set_course_structure( $input = array() ): bool {
 		$structure = self::strip_structure_bookkeeping( is_array( $input['structure'] ?? null ) ? $input['structure'] : array() );
 
-		return Sensei_Course_Structure::can_current_user_save( (int) ( $input['course'] ?? 0 ), $structure );
+		return Sensei_Course_Structure::can_current_user_save( (int) ( $input['course'] ?? 0 ), $structure, true );
 	}
 
 	/**

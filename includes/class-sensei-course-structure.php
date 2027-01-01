@@ -70,7 +70,7 @@ class Sensei_Course_Structure {
 	 *
 	 * @return bool Whether the user can save the structure.
 	 */
-	public static function can_current_user_save( int $course_id, array $raw_structure ): bool {
+	public static function can_current_user_save( int $course_id, array $raw_structure, bool $allow_lesson_moves = false ): bool {
 		// get_post( 0 ) falls back to the global post, which must never stand in for a course id.
 		if ( $course_id <= 0 ) {
 			return false;
@@ -351,8 +351,8 @@ class Sensei_Course_Structure {
 	 *
 	 * @return bool|WP_Error
 	 */
-	public function save( array $raw_structure ) {
-		$structure = $this->sanitize_structure( $raw_structure );
+	public function save( array $raw_structure, bool $allow_lesson_moves = false ) {
+		$structure = $this->sanitize_structure( $raw_structure, $allow_lesson_moves );
 		if ( is_wp_error( $structure ) ) {
 			return $structure;
 		}
@@ -922,7 +922,7 @@ class Sensei_Course_Structure {
 	 *
 	 * @return WP_Error|array False if the input is invalid.
 	 */
-	private function sanitize_structure( array $raw_structure ) {
+	private function sanitize_structure( array $raw_structure, bool $allow_lesson_moves = false ) {
 		list( $lesson_ids, $module_ids, $module_titles ) = $this->flatten_structure( $raw_structure );
 		$module_titles                                   = array_filter( $module_titles );
 
@@ -953,7 +953,7 @@ class Sensei_Course_Structure {
 				);
 			}
 
-			$item = $this->sanitize_item( $raw_item );
+			$item = $this->sanitize_item( $raw_item, $allow_lesson_moves );
 			if ( is_wp_error( $item ) ) {
 				return $item;
 			}
@@ -974,7 +974,7 @@ class Sensei_Course_Structure {
 	 *
 	 * @return array|WP_Error
 	 */
-	private function sanitize_item( array $raw_item ) {
+	private function sanitize_item( array $raw_item, bool $allow_lesson_moves = false ) {
 		$validate = $this->validate_item_structure( $raw_item );
 		if ( is_wp_error( $validate ) ) {
 			return $validate;
@@ -1065,7 +1065,7 @@ class Sensei_Course_Structure {
 			}
 
 			foreach ( $raw_item['lessons'] as $raw_lesson ) {
-				$lesson = $this->sanitize_item( $raw_lesson );
+				$lesson = $this->sanitize_item( $raw_lesson, $allow_lesson_moves );
 				if ( is_wp_error( $lesson ) ) {
 					return $lesson;
 				}
@@ -1090,6 +1090,18 @@ class Sensei_Course_Structure {
 					);
 				}
 			}
+			if ( $item['id'] && ! $allow_lesson_moves ) {
+				$lesson_course_id = absint( Sensei()->lesson->get_course_id( $item['id'] ) );
+
+				if ( $lesson_course_id && $lesson_course_id !== $this->course_id ) {
+					return new WP_Error(
+						'sensei_course_structure_lesson_in_another_course',
+						// translators: Placeholder is ID for lesson.
+						sprintf( __( 'Lesson with id "%d" already belongs to another course and cannot be moved by saving this course structure.', 'sensei-lms' ), $item['id'] )
+					);
+				}
+			}
+
 			$item['initialContent'] = ! empty( $raw_item['initialContent'] ) ? trim( wp_kses_post( $raw_item['initialContent'] ) ) : null;
 		}
 
